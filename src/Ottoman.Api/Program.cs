@@ -56,6 +56,7 @@ try
     builder.Services.AddControllers(o =>
     {
         o.Filters.Add<TextSafetyFilter>();
+        o.Filters.Add<SearchLengthFilter>();
         o.Filters.Add<ValidationFilter>();
         o.Filters.Add<AuditFilter>();
     }).ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = InvalidModelState.Respond);
