@@ -103,6 +103,39 @@ abstract final class Validators {
         : t.invalidUrl;
   }
 
+  static final _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+
+  /// One day of a barber's working hours, as the server checks it: "HH:mm" times, the end after the start, and a
+  /// break (both ends or neither) inside the day. Break fields may be empty. (The server also keeps hours inside
+  /// the salon's opening time and on its time grid.)
+  static String? workingDay(
+    AppLocalizations t, {
+    required String start,
+    required String end,
+    String breakStart = '',
+    String breakEnd = '',
+  }) {
+    final s = start.trim(), e = end.trim();
+    final bs = breakStart.trim(), be = breakEnd.trim();
+    bool bad(String v) => !_hhmm.hasMatch(v);
+    if (bad(s) ||
+        bad(e) ||
+        (bs.isNotEmpty && bad(bs)) ||
+        (be.isNotEmpty && bad(be))) {
+      return t.invalidTimeOfDay;
+    }
+    // "HH:mm" strings of equal length compare in time order.
+    if (e.compareTo(s) <= 0) return t.workDayEndBeforeStart;
+    if (bs.isEmpty != be.isEmpty) return t.breakIncomplete;
+    if (bs.isNotEmpty) {
+      if (be.compareTo(bs) <= 0) return t.breakBackwards;
+      if (bs.compareTo(s) < 0 || be.compareTo(e) > 0) {
+        return t.breakOutsideWorkDay;
+      }
+    }
+    return null;
+  }
+
   /// The password policy of the server: 8 to 128 characters with an upper and a lower case letter, a digit and a symbol.
   static String? newPassword(AppLocalizations t, String? v) {
     final s = v ?? '';

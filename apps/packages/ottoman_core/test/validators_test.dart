@@ -238,4 +238,42 @@ void main() {
       expect(Validators.url(t, 'www.ottoman.ba'), isNotNull);
     });
   });
+
+  group('workingDay', () {
+    String? check(String s, String e, [String bs = '', String be = '']) =>
+        Validators.workingDay(
+          t,
+          start: s,
+          end: e,
+          breakStart: bs,
+          breakEnd: be,
+        );
+
+    test('accepts a day with and without a break', () {
+      expect(check('09:00', '17:00'), isNull);
+      expect(check('09:00', '17:00', '12:00', '12:30'), isNull);
+      expect(check(' 09:00 ', '17:00'), isNull);
+    });
+
+    test('refuses times that are not HH:mm', () {
+      for (final bad in ['9:00', '25:00', '09:60', 'abc', '', '09.00']) {
+        expect(check(bad, '17:00'), t.invalidTimeOfDay, reason: bad);
+        expect(check('09:00', bad), t.invalidTimeOfDay, reason: bad);
+      }
+      expect(check('09:00', '17:00', 'x', '12:30'), t.invalidTimeOfDay);
+    });
+
+    test('the end must be after the start', () {
+      expect(check('17:00', '09:00'), t.workDayEndBeforeStart);
+      expect(check('09:00', '09:00'), t.workDayEndBeforeStart);
+    });
+
+    test('a break needs both ends, in order, inside the day', () {
+      expect(check('09:00', '17:00', '12:00', ''), t.breakIncomplete);
+      expect(check('09:00', '17:00', '', '12:30'), t.breakIncomplete);
+      expect(check('09:00', '17:00', '13:00', '12:00'), t.breakBackwards);
+      expect(check('09:00', '17:00', '08:00', '09:30'), t.breakOutsideWorkDay);
+      expect(check('09:00', '17:00', '16:30', '17:30'), t.breakOutsideWorkDay);
+    });
+  });
 }

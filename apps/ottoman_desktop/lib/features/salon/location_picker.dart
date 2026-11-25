@@ -127,8 +127,10 @@ class _LocationPickerState extends State<LocationPicker> {
               child: TextField(
                 key: const Key('location_query'),
                 controller: _query,
+                maxLength: FieldLimits.salonAddress,
                 onSubmitted: (_) => _find(),
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: t.searchAddress,
                   errorText: _notFound,
                 ),

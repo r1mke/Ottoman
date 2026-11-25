@@ -175,4 +175,70 @@ void main() {
       expect(closed, isTrue);
     },
   );
+
+  testWidgets(
+    'hours that cannot be right are refused before anything is sent',
+    (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(1400, 1000);
+      addTearDown(tester.view.reset);
+      final api = _Api();
+      final client = ApiClient(
+        baseUrl: 'http://test',
+        dio: Dio()..httpClientAdapter = api,
+        readToken: () async => 't',
+      );
+      const barber = Employee(
+        id: 'e1',
+        firstName: 'Kerim',
+        lastName: 'Begić',
+        title: 'Barber',
+        isActive: true,
+        serviceIds: [],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WorkspaceTheme.build(),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('bs'),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showDialog<bool>(
+                  context: context,
+                  builder: (_) => WorkingHoursDialog(
+                    catalog: CatalogApi(client),
+                    employee: barber,
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      // Monday is the one enabled day: its end is typed before its start.
+      await tester.enterText(find.byType(TextField).at(1), '08:00');
+      await tester.tap(find.byKey(const Key('hours_save')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('poslije početka'), findsOneWidget);
+      expect(api.count('PUT', '/working-hours'), 0);
+
+      await tester.enterText(find.byType(TextField).at(1), '9:5');
+      await tester.tap(find.byKey(const Key('hours_save')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('HH:mm'), findsWidgets);
+      expect(api.count('PUT', '/working-hours'), 0);
+    },
+  );
 }

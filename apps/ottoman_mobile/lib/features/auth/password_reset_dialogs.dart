@@ -136,14 +136,20 @@ class _ResetPasswordDialogState extends State<ResetPasswordDialog> {
             TextField(
               key: const Key('reset_code'),
               controller: _code,
-              decoration: InputDecoration(labelText: t.resetCode),
+              maxLength: 2048, // the server's limit for a one-time code
+              decoration: InputDecoration(
+                labelText: t.resetCode,
+                counterText: '',
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               key: const Key('reset_password'),
               controller: _password,
               obscureText: true,
+              maxLength: FieldLimits.passwordMax,
               decoration: InputDecoration(
+                counterText: '',
                 labelText: t.newPassword,
                 helperText: t.passwordRules,
                 helperMaxLines: 2,

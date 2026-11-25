@@ -1164,6 +1164,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidUrl => 'Enter a valid web address (https://...).';
 
   @override
+  String get invalidTimeOfDay => 'Enter the time as HH:mm (e.g. 09:00).';
+
+  @override
+  String get workDayEndBeforeStart =>
+      'The end of the working day must be after its start.';
+
+  @override
+  String get breakIncomplete => 'A break needs both a start and an end.';
+
+  @override
+  String get breakBackwards => 'The break must end after it starts.';
+
+  @override
+  String get breakOutsideWorkDay => 'The break must be within working hours.';
+
+  @override
   String get hoursOrder => 'Opening time must be before closing time.';
 
   @override

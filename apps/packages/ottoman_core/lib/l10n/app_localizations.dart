@@ -2306,6 +2306,36 @@ abstract class AppLocalizations {
   /// **'Unesite ispravnu web adresu (https://...).'**
   String get invalidUrl;
 
+  /// No description provided for @invalidTimeOfDay.
+  ///
+  /// In bs, this message translates to:
+  /// **'Vrijeme unesite kao HH:mm (npr. 09:00).'**
+  String get invalidTimeOfDay;
+
+  /// No description provided for @workDayEndBeforeStart.
+  ///
+  /// In bs, this message translates to:
+  /// **'Kraj radnog vremena mora biti poslije početka.'**
+  String get workDayEndBeforeStart;
+
+  /// No description provided for @breakIncomplete.
+  ///
+  /// In bs, this message translates to:
+  /// **'Pauza mora imati i početak i kraj.'**
+  String get breakIncomplete;
+
+  /// No description provided for @breakBackwards.
+  ///
+  /// In bs, this message translates to:
+  /// **'Kraj pauze mora biti poslije početka pauze.'**
+  String get breakBackwards;
+
+  /// No description provided for @breakOutsideWorkDay.
+  ///
+  /// In bs, this message translates to:
+  /// **'Pauza mora biti unutar radnog vremena.'**
+  String get breakOutsideWorkDay;
+
   /// No description provided for @hoursOrder.
   ///
   /// In bs, this message translates to:

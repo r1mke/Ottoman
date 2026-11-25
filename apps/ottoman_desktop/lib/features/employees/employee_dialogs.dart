@@ -493,6 +493,21 @@ class _WorkingHoursDialogState extends State<WorkingHoursDialog> {
   }
 
   Future<void> _save() async {
+    final t = AppLocalizations.of(context);
+    final names = _dayNames(t);
+    for (final r in _rows!.where((r) => r.enabled)) {
+      final problem = Validators.workingDay(
+        t,
+        start: r.start.text,
+        end: r.end.text,
+        breakStart: r.breakStart.text,
+        breakEnd: r.breakEnd.text,
+      );
+      if (problem != null) {
+        setState(() => _error = '${names[r.dayOfWeek]}: $problem');
+        return; // nothing is sent
+      }
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -530,7 +545,9 @@ class _WorkingHoursDialogState extends State<WorkingHoursDialog> {
         child: TextField(
           controller: c,
           enabled: enabled,
+          maxLength: 5,
           decoration: InputDecoration(
+            counterText: '',
             labelText: label,
             isDense: true,
             hintText: 'HH:mm',

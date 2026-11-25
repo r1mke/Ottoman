@@ -373,7 +373,12 @@ class _StockDialogState extends State<StockDialog> {
               controller: _delta,
               autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(signed: true),
-              decoration: InputDecoration(labelText: t.stockChange),
+              // "-100000" is the longest change the server accepts.
+              maxLength: 7,
+              decoration: InputDecoration(
+                labelText: t.stockChange,
+                counterText: '',
+              ),
               onSubmitted: (_) => _apply(),
             ),
             if (_error != null)

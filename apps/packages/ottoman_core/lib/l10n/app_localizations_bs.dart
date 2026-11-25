@@ -1164,6 +1164,22 @@ class AppLocalizationsBs extends AppLocalizations {
   String get invalidUrl => 'Unesite ispravnu web adresu (https://...).';
 
   @override
+  String get invalidTimeOfDay => 'Vrijeme unesite kao HH:mm (npr. 09:00).';
+
+  @override
+  String get workDayEndBeforeStart =>
+      'Kraj radnog vremena mora biti poslije početka.';
+
+  @override
+  String get breakIncomplete => 'Pauza mora imati i početak i kraj.';
+
+  @override
+  String get breakBackwards => 'Kraj pauze mora biti poslije početka pauze.';
+
+  @override
+  String get breakOutsideWorkDay => 'Pauza mora biti unutar radnog vremena.';
+
+  @override
   String get hoursOrder => 'Vrijeme otvaranja mora biti prije zatvaranja.';
 
   @override

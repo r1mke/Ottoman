@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../network/app_exception.dart';
+import '../validation/field_limits.dart';
 import 'auth_controller.dart';
 import 'auth_models.dart';
 
@@ -150,7 +151,11 @@ class _LoginFormState extends State<LoginForm> {
                 autofillHints: const [AutofillHints.username],
                 textInputAction: TextInputAction.next,
                 // An e-mail or a user name (the demo accounts "desktop" and "mobile").
-                decoration: InputDecoration(labelText: t.emailOrUsername),
+                maxLength: 256, // the server's limit for the sign-in name
+                decoration: InputDecoration(
+                  labelText: t.emailOrUsername,
+                  counterText: '',
+                ),
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? t.requiredField : null,
               ),
@@ -163,7 +168,9 @@ class _LoginFormState extends State<LoginForm> {
               obscureText: _obscure,
               autofillHints: const [AutofillHints.password],
               onFieldSubmitted: (_) => _submit(),
+              maxLength: FieldLimits.passwordMax,
               decoration: InputDecoration(
+                counterText: '',
                 labelText: t.password,
                 suffixIcon: IconButton(
                   icon: Icon(
