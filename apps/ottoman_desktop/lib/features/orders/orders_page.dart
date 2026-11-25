@@ -15,6 +15,23 @@ class _OrdersPageState extends State<OrdersPage> {
   String? _status;
   int _version = 0;
 
+  /// The table shows one page; a new filter starts again from the first.
+  static const _pageSize = 20;
+  int _page = 1;
+  int _total = 0;
+
+  Future<Paged<ShopOrder>> _loadPage() async {
+    final page = await widget.shop.orders(
+      status: _status,
+      page: _page,
+      pageSize: _pageSize,
+    );
+    if (mounted && page.totalCount != _total) {
+      setState(() => _total = page.totalCount);
+    }
+    return page;
+  }
+
   void _refresh() => setState(() => _version++);
 
   void _say(String message) =>
@@ -98,6 +115,7 @@ class _OrdersPageState extends State<OrdersPage> {
               ],
               onChanged: (v) {
                 _status = v;
+                _page = 1;
                 _refresh();
               },
             ),
@@ -105,8 +123,8 @@ class _OrdersPageState extends State<OrdersPage> {
           const SizedBox(height: 16),
           Expanded(
             child: AsyncView<Paged<ShopOrder>>(
-              key: ValueKey(_version),
-              load: () => widget.shop.orders(status: _status, pageSize: 100),
+              key: ValueKey('$_version-$_page'),
+              load: _loadPage,
               skeleton: const ListSkeleton(),
               isEmpty: (p) => p.items.isEmpty,
               emptyMessage: t.noOrders,
@@ -254,6 +272,13 @@ class _OrdersPageState extends State<OrdersPage> {
                 ),
               ),
             ),
+          ),
+          PageBar(
+            page: _page,
+            pageSize: _pageSize,
+            total: _total,
+            keyPrefix: 'orders',
+            onPage: (p) => setState(() => _page = p),
           ),
         ],
       ),

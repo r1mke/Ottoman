@@ -37,12 +37,14 @@ class ReservationsApi {
     DateTime? to,
     String? employeeId,
     String? status,
+    bool? ascending,
     int page = 1,
     int pageSize = 50,
   }) async {
     final data = await _api.get<Map<String, dynamic>>(
       '/api/v1/reservations',
       query: {
+        'ascending': ?ascending,
         'upcoming': ?upcoming,
         if (from != null) 'fromDate': _date(from),
         if (to != null) 'toDate': _date(to),

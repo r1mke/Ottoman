@@ -25,6 +25,9 @@ class NotificationsPage extends StatefulWidget {
 class _NotificationsPageState extends State<NotificationsPage> {
   int _version = 0;
 
+  /// Read in this visit: shown as read without reloading the list (the reader keeps the pages they loaded).
+  final _readIds = <int>{};
+
   Future<void> _markAll() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -42,10 +45,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
       try {
         await widget.api.markRead(n.id);
         widget.onChanged?.call();
+        if (mounted) setState(() => _readIds.add(n.id));
       } on AppException {
         // Reading still works; the badge refreshes on the next poll.
       }
-      if (mounted) setState(() => _version++);
     }
     if (!mounted) return;
     await showDialog<void>(
@@ -83,94 +86,83 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
 
-    final body = AsyncView<Paged<AppNotification>>(
+    final body = LoadMoreList<AppNotification>(
       key: ValueKey(_version),
       // New messages appear on their own; nobody has to pull to refresh.
       refreshEvery: const Duration(seconds: 30),
-      load: () => widget.api.list(),
+      load: (page, size) => widget.api.list(page: page, pageSize: size),
       skeleton: const ListSkeleton(rowHeight: 84),
-      isEmpty: (p) => p.items.isEmpty,
       emptyMessage: t.noNotifications,
-      builder: (context, page, reload) => RefreshIndicator(
-        onRefresh: () async {
-          widget.onChanged?.call();
-          await reload();
-        },
-        child: ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: page.items.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (context, i) {
-            final n = page.items[i];
-            return Card(
-              key: Key('notification_${n.id}'),
-              color: n.isRead ? null : scheme.primaryContainer,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (n.imageUrl != null)
-                    InkWell(
-                      onTap: () => _open(n),
-                      child: NetworkPicture(
-                        key: Key('notification_picture_${n.id}'),
-                        url: n.imageUrl,
-                        height: 150,
-                      ),
-                    ),
-                  ListTile(
-                    onTap: () => _open(n),
-                    leading: Icon(notificationIcon(n.kind)),
-                    title: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (n.category != null)
-                          Container(
-                            key: Key('notification_category_${n.id}'),
-                            margin: const EdgeInsets.only(bottom: 4),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.secondaryContainer,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              announcementCategoryLabel(t, n.category!),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSecondaryContainer,
-                              ),
-                            ),
-                          ),
-                        Text(
-                          n.title,
+      spacing: 8,
+      itemBuilder: (context, item, _) {
+        final n = _readIds.contains(item.id) ? item.asRead() : item;
+        return Card(
+          key: Key('notification_${n.id}'),
+          color: n.isRead ? null : scheme.primaryContainer,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (n.imageUrl != null)
+                InkWell(
+                  onTap: () => _open(n),
+                  child: NetworkPicture(
+                    key: Key('notification_picture_${n.id}'),
+                    url: n.imageUrl,
+                    height: 150,
+                  ),
+                ),
+              ListTile(
+                onTap: () => _open(n),
+                leading: Icon(notificationIcon(n.kind)),
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (n.category != null)
+                      Container(
+                        key: Key('notification_category_${n.id}'),
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          announcementCategoryLabel(t, n.category!),
                           style: TextStyle(
-                            fontWeight: n.isRead
-                                ? FontWeight.w500
-                                : FontWeight.w800,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSecondaryContainer,
                           ),
                         ),
-                      ],
+                      ),
+                    Text(
+                      n.title,
+                      style: TextStyle(
+                        fontWeight: n.isRead
+                            ? FontWeight.w500
+                            : FontWeight.w800,
+                      ),
                     ),
-                    subtitle: Text(
-                      n.body,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Text(
-                      formatWhen(n.createdAtUtc),
-                      style: TextStyle(color: scheme.outline, fontSize: 11),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
+                subtitle: Text(
+                  n.body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Text(
+                  formatWhen(n.createdAtUtc),
+                  style: TextStyle(color: scheme.outline, fontSize: 11),
+                ),
               ),
-            );
-          },
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
 
     if (widget.embedded) {

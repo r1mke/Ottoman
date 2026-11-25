@@ -63,6 +63,9 @@ Map<String, dynamic> _order(
 class _Api implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   int stockStatus = 200;
+
+  /// The total the orders list reports; null = just the fixtures.
+  int? ordersTotal;
   List<Map<String, dynamic>> products = [
     _product(1, 'Dandy Pomade', 25),
     _product(2, 'Beard Balm', 3),
@@ -132,7 +135,7 @@ class _Api implements HttpClientAdapter {
       final items = f == null
           ? orders
           : orders.where((x) => x['status'] == f).toList();
-      body = {'items': items, 'totalCount': items.length};
+      body = {'items': items, 'totalCount': ordersTotal ?? items.length};
     } else if (path.endsWith('/fulfil')) {
       body = _order(11, 'Fulfilled');
     } else if (path.endsWith('/cancel')) {
@@ -427,4 +430,30 @@ void main() {
     expect(find.byKey(const Key('pay_status_13')), findsOneWidget);
     expect(find.byKey(const Key('pay_status_11')), findsNothing);
   });
+
+  testWidgets(
+    'orders: the next page is asked for with the same filter, and a new filter starts at page 1',
+    (tester) async {
+      final api = await _open(tester, 'Narudžbe');
+      api.ordersTotal = 45;
+      // Reload so the bar knows the total.
+      await tester.tap(find.byKey(const Key('order_status_filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zaprimljena').last);
+      await tester.pumpAndSettle();
+      expect(find.text('45  ·  1 / 3'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('orders_next')));
+      await tester.pumpAndSettle();
+      final asked = api.where('GET', '/orders').last.queryParameters;
+      expect(asked['page'], 2);
+      expect(asked['status'], 'Placed');
+
+      await tester.tap(find.byKey(const Key('order_status_filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preuzeta').last);
+      await tester.pumpAndSettle();
+      expect(api.where('GET', '/orders').last.queryParameters['page'], 1);
+    },
+  );
 }

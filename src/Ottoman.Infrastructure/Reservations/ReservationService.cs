@@ -211,7 +211,9 @@ public class ReservationService(
             query = query.Where(r => !(r.EndUtc > now && (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Pending)));
 
         var total = await query.CountAsync(ct);
-        var ordered = f.Upcoming == true
+        // Pages follow one order chosen by the server: earliest first for what is coming (or when asked, e.g. a day or
+        // week schedule paged through), otherwise newest first.
+        var ordered = f.Upcoming == true || f.Ascending == true
             ? query.OrderBy(r => r.StartUtc).ThenBy(r => r.Id)
             : query.OrderByDescending(r => r.StartUtc).ThenByDescending(r => r.Id);
 

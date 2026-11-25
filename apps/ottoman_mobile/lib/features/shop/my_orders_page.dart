@@ -100,34 +100,25 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     final t = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.myOrders)),
-      body: AsyncView<Paged<ShopOrder>>(
+      // All orders, a page at a time ("Load more").
+      body: LoadMoreList<ShopOrder>(
         key: ValueKey(_version),
-        load: () => widget.shop.orders(),
+        load: (page, size) => widget.shop.orders(page: page, pageSize: size),
         skeleton: const ListSkeleton(rowHeight: 110),
-        isEmpty: (p) => p.items.isEmpty,
         emptyMessage: t.noOrders,
-        builder: (context, page, reload) => RefreshIndicator(
-          onRefresh: reload,
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: page.items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, i) {
-              final o = page.items[i];
-              // The server's word wins: once it reports the order paid or closed, the hint is dropped.
-              if (!o.awaitsPayment) AwaitingPayments.ids.remove(o.id);
-              final awaiting = AwaitingPayments.ids.contains(o.id);
-              return OrderCard(
-                order: o,
-                awaitingConfirmation: awaiting,
-                onCancel: o.clientCanCancel ? () => _cancel(o) : null,
-                onPay: o.awaitsPayment && !awaiting && _paying == null
-                    ? () => _pay(o)
-                    : null,
-              );
-            },
-          ),
-        ),
+        itemBuilder: (context, o, _) {
+          // The server's word wins: once it reports the order paid or closed, the hint is dropped.
+          if (!o.awaitsPayment) AwaitingPayments.ids.remove(o.id);
+          final awaiting = AwaitingPayments.ids.contains(o.id);
+          return OrderCard(
+            order: o,
+            awaitingConfirmation: awaiting,
+            onCancel: o.clientCanCancel ? () => _cancel(o) : null,
+            onPay: o.awaitsPayment && !awaiting && _paying == null
+                ? () => _pay(o)
+                : null,
+          );
+        },
       ),
     );
   }

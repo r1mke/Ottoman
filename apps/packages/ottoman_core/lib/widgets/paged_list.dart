@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -25,7 +27,12 @@ class LoadMoreList<T> extends StatefulWidget {
     this.skeleton = const ListSkeleton(),
     this.padding = const EdgeInsets.all(16),
     this.spacing = 12,
+    this.refreshEvery,
   });
+
+  /// Reloads the first page this often while only the first page is shown (an inbox picks up new messages);
+  /// once more pages are loaded it waits, so the reader does not lose their place.
+  final Duration? refreshEvery;
 
   /// Loads one page (1-based) of [pageSize] items.
   final Future<Paged<T>> Function(int page, int pageSize) load;
@@ -49,10 +56,24 @@ class _LoadMoreListState<T> extends State<LoadMoreList<T>> {
   bool _started = false;
   Object? _error;
 
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
     _reload();
+    final every = widget.refreshEvery;
+    if (every != null) {
+      _timer = Timer.periodic(every, (_) {
+        if (_page <= 1 && !_loading) _reload();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   /// From the first page again (pull to refresh, or after an action changed the data).

@@ -808,6 +808,27 @@ public class ReservationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_period_can_be_paged_from_the_earliest_with_the_same_filter_on_every_page()
+    {
+        var admin = await Admin();
+        var (_, client, _) = await NewClient();
+        var kerim = await KerimId();
+        var day = Days.Next();
+        var sisanje = await ServiceId("Šišanje");
+        foreach (var h in new[] { 15, 10, 13 })
+            (await Book(client, kerim, At(day, h), [sisanje])).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        async Task<PagedResult<ReservationDto>> Page(int p) => (await admin.GetFromJsonAsync<PagedResult<ReservationDto>>(
+            $"/api/v1/reservations?fromDate={day:yyyy-MM-dd}&toDate={day:yyyy-MM-dd}&employeeId={kerim}&ascending=true&page={p}&pageSize=2"))!;
+
+        var first = await Page(1);
+        var second = await Page(2);
+        first.TotalCount.Should().Be(3);
+        first.Items.Select(r => r.StartUtc).Should().Equal(At(day, 10), At(day, 13));
+        second.Items.Select(r => r.StartUtc).Should().Equal(At(day, 15));
+    }
+
+    [Fact]
     public async Task A_client_rescheduling_emits_an_event_that_names_the_client()
     {
         var (_, client, _) = await NewClient();

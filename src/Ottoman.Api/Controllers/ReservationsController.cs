@@ -42,12 +42,13 @@ public class ReservationsController(IReservationService reservations) : Controll
         [FromQuery] bool? upcoming,
         [FromQuery] DateOnly? fromDate,
         [FromQuery] DateOnly? toDate,
+        [FromQuery] bool? ascending,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken ct = default) =>
         reservations.ListAsync(
             User.ToActor(),
-            new ReservationFilter(fromUtc, toUtc, employeeId, clientId, status, upcoming, fromDate, toDate),
+            new ReservationFilter(fromUtc, toUtc, employeeId, clientId, status, upcoming, fromDate, toDate, ascending),
             new PageQuery(page, pageSize), ct);
 
     [HttpGet("summary")]

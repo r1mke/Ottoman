@@ -242,9 +242,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       controller: _address,
                       maxLength: 200,
                       textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: t.deliveryAddress,
-                      ),
+                      decoration: InputDecoration(labelText: t.deliveryAddress),
                       onChanged: (_) => _attempt = newIdempotencyKey(),
                       validator: (v) => (v ?? '').trim().length < 5
                           ? t.deliveryAddressRequired

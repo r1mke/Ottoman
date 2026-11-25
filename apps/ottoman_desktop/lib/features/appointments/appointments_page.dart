@@ -30,6 +30,26 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
   int _version = 0;
   late final Future<List<Employee>> _employees = widget.catalog.employees();
 
+  /// The table shows one page; a new filter starts again from the first.
+  static const _pageSize = 20;
+  int _page = 1;
+  int _total = 0;
+
+  Future<Paged<Reservation>> _loadPage(DateTime from, DateTime to) async {
+    final page = await widget.reservations.list(
+      from: from,
+      to: to,
+      employeeId: _employeeId,
+      ascending: true, // the schedule reads from the earliest, page after page
+      page: _page,
+      pageSize: _pageSize,
+    );
+    if (mounted && page.totalCount != _total) {
+      setState(() => _total = page.totalCount);
+    }
+    return page;
+  }
+
   (DateTime, DateTime) get _range {
     final n = DateTime.now();
     final today = DateTime(n.year, n.month, n.day);
@@ -167,7 +187,10 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                             child: Text(e.fullName),
                           ),
                       ],
-                      onChanged: (v) => setState(() => _employeeId = v),
+                      onChanged: (v) => setState(() {
+                        _employeeId = v;
+                        _page = 1;
+                      }),
                     ),
                   ),
                 ),
@@ -182,7 +205,10 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                   ButtonSegment(value: _Period.month, label: Text(t.monthly)),
                 ],
                 selected: {_period},
-                onSelectionChanged: (s) => setState(() => _period = s.first),
+                onSelectionChanged: (s) => setState(() {
+                  _period = s.first;
+                  _page = 1;
+                }),
               ),
               const Spacer(),
               if (widget.isAdmin)
@@ -258,19 +284,13 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
           const SizedBox(height: 8),
           Expanded(
             child: AsyncView<Paged<Reservation>>(
-              key: ValueKey('list-$_employeeId-$_period-$_version'),
-              load: () => widget.reservations.list(
-                from: from,
-                to: to,
-                employeeId: _employeeId,
-                pageSize: 100,
-              ),
+              key: ValueKey('list-$_employeeId-$_period-$_version-$_page'),
+              load: () => _loadPage(from, to),
               skeleton: const ListSkeleton(rowHeight: 48),
               isEmpty: (p) => p.items.isEmpty,
               emptyMessage: t.noAppointments,
               builder: (context, page, _) {
-                final items = [...page.items]
-                  ..sort((a, b) => a.startUtc.compareTo(b.startUtc));
+                final items = page.items; // already in time order (server)
                 return Card(
                   child: SingleChildScrollView(
                     child: SizedBox(
@@ -399,6 +419,14 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                 );
               },
             ),
+          ),
+          PageBar(
+            key: const Key('appointments_pages'),
+            page: _page,
+            pageSize: _pageSize,
+            total: _total,
+            keyPrefix: 'appointments',
+            onPage: (p) => setState(() => _page = p),
           ),
         ],
       ),

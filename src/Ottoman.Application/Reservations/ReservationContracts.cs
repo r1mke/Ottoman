@@ -68,7 +68,8 @@ public record ReservationFilter(
     ReservationStatus? Status = null,
     bool? Upcoming = null,
     DateOnly? FromDate = null,
-    DateOnly? ToDate = null);
+    DateOnly? ToDate = null,
+    bool? Ascending = null);
 
 public record ReservationSummaryDto(int Upcoming, int Completed, int Cancelled, int NoShow, int TotalClients);
 

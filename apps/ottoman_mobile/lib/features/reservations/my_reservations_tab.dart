@@ -172,31 +172,23 @@ class _ListState extends State<_List> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return AsyncView<Paged<Reservation>>(
+    // All of them, a page at a time ("Load more"): a long history is not cut off after the first page.
+    return LoadMoreList<Reservation>(
       key: ValueKey(_version),
-      load: () => widget.reservations.list(upcoming: widget.upcoming),
+      load: (page, size) => widget.reservations.list(
+        upcoming: widget.upcoming,
+        page: page,
+        pageSize: size,
+      ),
       skeleton: const ListSkeleton(rowHeight: 110),
-      isEmpty: (p) => p.items.isEmpty,
       emptyMessage: t.noAppointments,
-      builder: (context, page, reload) => RefreshIndicator(
-        onRefresh: reload,
-        child: ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: page.items.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, i) => ReservationCard(
-            reservation: page.items[i],
-            onCancel: page.items[i].canCancel
-                ? () => _cancel(page.items[i])
-                : null,
-            onReschedule: page.items[i].canReschedule
-                ? () => _reschedule(page.items[i])
-                : null,
-            onReview: page.items[i].status == ReservationStatus.completed
-                ? () => _review(page.items[i])
-                : null,
-          ),
-        ),
+      itemBuilder: (context, r, _) => ReservationCard(
+        reservation: r,
+        onCancel: r.canCancel ? () => _cancel(r) : null,
+        onReschedule: r.canReschedule ? () => _reschedule(r) : null,
+        onReview: r.status == ReservationStatus.completed
+            ? () => _review(r)
+            : null,
       ),
     );
   }

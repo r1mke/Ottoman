@@ -15,6 +15,23 @@ class _ReviewsPageState extends State<ReviewsPage> {
   bool _onlyHidden = false;
   int _version = 0;
 
+  /// One page at a time; a new filter starts again from the first.
+  static const _pageSize = 20;
+  int _page = 1;
+  int _total = 0;
+
+  Future<Paged<Review>> _loadPage() async {
+    final page = await widget.api.all(
+      onlyHidden: _onlyHidden,
+      page: _page,
+      pageSize: _pageSize,
+    );
+    if (mounted && page.totalCount != _total) {
+      setState(() => _total = page.totalCount);
+    }
+    return page;
+  }
+
   void _refresh() => setState(() => _version++);
 
   void _say(String message) =>
@@ -91,14 +108,15 @@ class _ReviewsPageState extends State<ReviewsPage> {
             selected: _onlyHidden,
             onSelected: (v) {
               _onlyHidden = v;
+              _page = 1;
               _refresh();
             },
           ),
           const SizedBox(height: 16),
           Expanded(
             child: AsyncView<Paged<Review>>(
-              key: ValueKey(_version),
-              load: () => widget.api.all(onlyHidden: _onlyHidden),
+              key: ValueKey('$_version-$_page'),
+              load: _loadPage,
               skeleton: const ListSkeleton(),
               isEmpty: (p) => p.items.isEmpty,
               emptyMessage: t.noReviews,
@@ -160,6 +178,13 @@ class _ReviewsPageState extends State<ReviewsPage> {
                 },
               ),
             ),
+          ),
+          PageBar(
+            page: _page,
+            pageSize: _pageSize,
+            total: _total,
+            keyPrefix: 'reviews',
+            onPage: (p) => setState(() => _page = p),
           ),
         ],
       ),
