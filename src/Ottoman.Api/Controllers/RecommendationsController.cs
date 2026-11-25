@@ -19,9 +19,11 @@ public class RecommendationsController(IRecommendationService recommendations) :
     public Task<IReadOnlyList<Recommended<ProductDto>>> Products([FromQuery] int count = 6, CancellationToken ct = default) =>
         recommendations.ProductsAsync(User.UserId(), Clamp(count), ct);
 
+    /// <summary>Ranked services with the reason; <c>employeeId</c> limits them to what that barber does.</summary>
     [HttpGet("recommendations/services")]
-    public Task<IReadOnlyList<Recommended<ServiceDto>>> Services([FromQuery] int count = 6, CancellationToken ct = default) =>
-        recommendations.ServicesAsync(User.UserId(), Clamp(count), ct);
+    public Task<IReadOnlyList<Recommended<ServiceDto>>> Services(
+        [FromQuery] string? employeeId, [FromQuery] int count = 6, CancellationToken ct = default) =>
+        recommendations.ServicesAsync(User.UserId(), Clamp(count), employeeId, ct);
 
     [HttpGet("recommendations/employees")]
     public Task<IReadOnlyList<Recommended<EmployeeDto>>> Employees([FromQuery] int count = 4, CancellationToken ct = default) =>

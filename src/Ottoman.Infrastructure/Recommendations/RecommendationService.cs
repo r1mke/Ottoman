@@ -92,10 +92,12 @@ public class RecommendationService(
 
     // ---------------------------------------------------------------- services
 
-    public async Task<IReadOnlyList<Recommended<ServiceDto>>> ServicesAsync(string userId, int count, CancellationToken ct)
+    public async Task<IReadOnlyList<Recommended<ServiceDto>>> ServicesAsync(
+        string userId, int count, string? employeeId, CancellationToken ct)
     {
         var index = await ServiceIndexAsync();
-        var active = await services.ListAsync(null, false, ct);
+        // The candidates: every active service, or only the chosen barber's (the same list the booking step offers).
+        var active = await services.ListAsync(string.IsNullOrWhiteSpace(employeeId) ? null : employeeId, false, ct);
         var candidates = active.Select(s => s.Id).ToHashSet();
 
         var lines = await db.Reservations.AsNoTracking()

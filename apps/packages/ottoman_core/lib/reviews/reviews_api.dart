@@ -229,8 +229,16 @@ class RecommendationsApi {
   Future<List<Recommended<Product>>> products({int count = 6}) =>
       _list('/api/v1/recommendations/products', count, Product.fromJson);
 
-  Future<List<Recommended<Service>>> services({int count = 6}) =>
-      _list('/api/v1/recommendations/services', count, Service.fromJson);
+  /// Ranked services with the reason; [employeeId] keeps only that barber's services (booking with a chosen barber).
+  Future<List<Recommended<Service>>> services({
+    int count = 6,
+    String? employeeId,
+  }) => _list(
+    '/api/v1/recommendations/services',
+    count,
+    Service.fromJson,
+    extra: {'employeeId': ?employeeId},
+  );
 
   Future<List<Recommended<Employee>>> employees({int count = 4}) =>
       _list('/api/v1/recommendations/employees', count, Employee.fromJson);
@@ -243,8 +251,10 @@ class RecommendationsApi {
   Future<List<Recommended<T>>> _list<T>(
     String path,
     int count,
-    T Function(Map<String, dynamic>) parse,
-  ) async => (await _api.get<List<dynamic>>(path, query: {'count': count}))
-      .map((e) => Recommended.fromJson(e as Map<String, dynamic>, parse))
-      .toList();
+    T Function(Map<String, dynamic>) parse, {
+    Map<String, dynamic> extra = const {},
+  }) async =>
+      (await _api.get<List<dynamic>>(path, query: {'count': count, ...extra}))
+          .map((e) => Recommended.fromJson(e as Map<String, dynamic>, parse))
+          .toList();
 }

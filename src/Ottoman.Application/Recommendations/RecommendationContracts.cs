@@ -11,7 +11,8 @@ namespace Ottoman.Application.Recommendations;
 public interface IRecommendationService
 {
     Task<IReadOnlyList<Recommended<ProductDto>>> ProductsAsync(string userId, int count, CancellationToken ct);
-    Task<IReadOnlyList<Recommended<ServiceDto>>> ServicesAsync(string userId, int count, CancellationToken ct);
+    /// <param name="employeeId">When booking with a chosen barber: only that barber's active services are ranked.</param>
+    Task<IReadOnlyList<Recommended<ServiceDto>>> ServicesAsync(string userId, int count, string? employeeId, CancellationToken ct);
     Task<IReadOnlyList<Recommended<EmployeeDto>>> EmployeesAsync(string userId, int count, CancellationToken ct);
 
     /// <summary>"Similar products" for a detail page.</summary>

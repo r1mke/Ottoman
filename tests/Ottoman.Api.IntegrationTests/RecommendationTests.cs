@@ -177,6 +177,22 @@ public class RecommendationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Service_recommendations_for_a_chosen_barber_offer_only_that_barbers_services_with_a_reason()
+    {
+        var (_, client) = await NewClient();
+        var barbers = (await client.GetFromJsonAsync<List<EmployeeDto>>("/api/v1/employees"))!;
+        foreach (var barber in barbers)
+        {
+            var own = (await client.GetFromJsonAsync<List<ServiceDto>>($"/api/v1/services?employeeId={barber.Id}"))!
+                .Select(s => s.Id).ToHashSet();
+            var picks = (await client.GetFromJsonAsync<List<Ottoman.Application.Recommendations.Recommended<ServiceDto>>>(
+                $"/api/v1/recommendations/services?employeeId={barber.Id}&count=20"))!;
+            picks.Should().OnlyContain(p => own.Contains(p.Item.Id), $"{barber.FullName} does only these");
+            picks.Should().OnlyContain(p => !string.IsNullOrWhiteSpace(p.Reason.Text));
+        }
+    }
+
+    [Fact]
     public async Task Service_and_barber_recommendations_work_for_new_and_returning_clients()
     {
         var (clientId, client) = await NewClient();

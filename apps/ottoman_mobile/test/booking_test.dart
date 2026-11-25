@@ -33,6 +33,35 @@ class _Adapter implements HttpClientAdapter {
       };
     } else if (o.path.contains('/gallery')) {
       body = {'items': [], 'totalCount': 0};
+    } else if (o.path.endsWith('/recommendations/services')) {
+      // Ranked by the server for the chosen barber; service 3 is one Kerim does not do.
+      Map<String, dynamic> svc(int id, String name, num price) => {
+        'id': id,
+        'name': name,
+        'description': null,
+        'price': price,
+        'durationMinutes': 30,
+        'imageUrl': null,
+        'isActive': true,
+      };
+      body = [
+        {
+          'item': svc(2, 'Uređivanje brade', 15),
+          'reason': {
+            'kind': 'Similar',
+            'sourceName': 'Šišanje',
+            'text': 'Slično usluzi Šišanje koju ste već koristili.',
+          },
+        },
+        {
+          'item': svc(3, 'Bojenje brade', 20),
+          'reason': {
+            'kind': 'Popular',
+            'sourceName': null,
+            'text': 'Popularno.',
+          },
+        },
+      ];
     } else if (o.path.contains('/recommendations') ||
         o.path.contains('/reviews')) {
       body = [];
@@ -266,4 +295,35 @@ void main() {
     expect(find.text('Bojenje brade'), findsOneWidget);
     expect(find.textContaining('25.00 KM'), findsOneWidget);
   });
+
+  testWidgets(
+    'step 2 suggests some of the barber services with the reason, and a tap selects one',
+    (tester) async {
+      final adapter = await _signedIn(tester);
+      await _startBooking(tester);
+      await _chooseBarber(tester, 'e1');
+
+      expect(
+        adapter.calls.any(
+          (c) =>
+              c.contains('/recommendations/services') &&
+              c.contains('employeeId=e1'),
+        ),
+        isTrue,
+      );
+      expect(find.byKey(const Key('recommended_services')), findsOneWidget);
+      expect(find.byKey(const Key('reco_service_2')), findsOneWidget);
+      expect(
+        find.text('Slično usluzi Šišanje koju ste već koristili.'),
+        findsOneWidget,
+      );
+      // Not one of Kerim's services: not offered even if the server suggested it.
+      expect(find.byKey(const Key('reco_service_3')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('reco_service_2')));
+      await tester.pump();
+      expect(find.byKey(const Key('selection_total')), findsOneWidget);
+      expect(find.text('15.00 KM'), findsOneWidget);
+    },
+  );
 }
