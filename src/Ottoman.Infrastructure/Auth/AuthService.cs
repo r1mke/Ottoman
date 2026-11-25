@@ -253,10 +253,21 @@ public class AuthService(
         if (user is null)
             return AuthResult<bool>.Fail(AuthFailure.InvalidToken, GenericTokenError);
 
+        // Guessing the current password here must cost the same as guessing it at login: it counts towards the
+        // lockout, and a locked account cannot be probed. (Without this a stolen access token could be used to guess it.)
+        if (await users.IsLockedOutAsync(user))
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, "Pogrešna lozinka.");
+        if (!await users.CheckPasswordAsync(user, request.CurrentPassword))
+        {
+            await users.AccessFailedAsync(user);
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, "Pogrešna lozinka.");
+        }
+
         var result = await users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
         if (!result.Succeeded)
             return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, result.Errors.Select(e => e.Description).ToArray());
 
+        await users.ResetAccessFailedCountAsync(user);
         await RevokeAllAsync(user.Id, ct);
         await ForgetDevicesAsync(user.Id, ct);
         return AuthResult<bool>.Ok(true);

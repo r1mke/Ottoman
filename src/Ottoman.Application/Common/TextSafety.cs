@@ -15,6 +15,11 @@ public static class TextSafety
         || c is >= '\u202A' and <= '\u202E'
         || c is >= '\u2066' and <= '\u2069';
 
+    /// <summary>At least one character a person can see: not a space and not an invisible format mark (zero-width, direction).</summary>
+    public static bool HasVisibleText(string? text) =>
+        !string.IsNullOrEmpty(text)
+        && text.Any(c => !char.IsWhiteSpace(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format);
+
     public static bool IsSafe(string? text)
     {
         if (string.IsNullOrEmpty(text)) return true;

@@ -20,7 +20,7 @@ public sealed class RejectOversizedUploadAttribute : Attribute, IResourceFilter
         {
             Status = StatusCodes.Status413PayloadTooLarge,
             Title = "Zahtjev je prevelik.",
-            Detail = $"Slika može imati najviše {ImageUpload.RequestLimit / 1_000_000} MB.",
+            Detail = $"Slika može imati najviše {new Ottoman.Application.Images.ImageOptions().MaxBytes / (1024 * 1024)} MB.",
         })
         { StatusCode = StatusCodes.Status413PayloadTooLarge };
     }

@@ -330,6 +330,9 @@ public class EmployeeManagement(
 
         var start = DateTime.SpecifyKind(r.StartUtc, DateTimeKind.Utc);
         var end = DateTime.SpecifyKind(r.EndUtc, DateTimeKind.Utc);
+        // Time off that is already over blocks nothing and only clutters the list.
+        if (end <= clock.GetUtcNow().UtcDateTime)
+            return new TimeOffOutcome(Result<TimeOffDto>.Invalid("Odsustvo mora završiti u budućnosti."), []);
         var clashes = await ClashesAsync(id, start, end, ct);
         if (clashes.Count > 0 && !r.Force)
         {

@@ -30,7 +30,11 @@ try
 
     // A small default cap blunts cheap memory abuse; the picture upload endpoints raise it for themselves
     // ([RequestSizeLimit] + [RejectOversizedUpload]).
-    builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 1_000_000);
+    builder.WebHost.ConfigureKestrel(o =>
+    {
+        o.Limits.MaxRequestBodySize = 1_000_000;
+        o.AddServerHeader = false; // no need to tell the world which server this is
+    });
 
     // Behind a reverse proxy every request would otherwise look like it comes from the proxy, which would make
     // the per-IP rate limits useless. Only proxies listed in config are trusted to set X-Forwarded-For.
@@ -93,6 +97,10 @@ try
         ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
         ctx.Response.Headers["X-Frame-Options"] = "DENY";
         ctx.Response.Headers["Cache-Control"] = "no-store";
+        // This is a JSON API: it never needs to load or run anything, so a browser that is tricked into rendering a
+        // response may load nothing at all (the API reference page under /scalar is the only HTML page, and only in Development).
+        if (!ctx.Request.Path.StartsWithSegments("/scalar") && !ctx.Request.Path.StartsWithSegments("/openapi"))
+            ctx.Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
         await next();
     });
 

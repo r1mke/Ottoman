@@ -33,7 +33,7 @@ public class AddEmployeeTitleRequestValidator : AbstractValidator<AddEmployeeTit
 {
     public AddEmployeeTitleRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).Must(Ottoman.Application.Common.TextSafety.HasVisibleText).WithMessage("Naziv mora imati vidljive znakove.").WithName("Titula");
     }
 }
 
@@ -41,6 +41,6 @@ public class UpdateEmployeeTitleRequestValidator : AbstractValidator<UpdateEmplo
 {
     public UpdateEmployeeTitleRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).Must(Ottoman.Application.Common.TextSafety.HasVisibleText).WithMessage("Naziv mora imati vidljive znakove.").WithName("Titula");
     }
 }

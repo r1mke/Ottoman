@@ -167,6 +167,13 @@ public class CreateEmployeeRequestValidator : AbstractValidator<CreateEmployeeRe
         RuleFor(x => x.Title).MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
         RuleFor(x => x.Gender).Must(GenderNames.IsValid).WithMessage("Spol mora biti Male ili Female.");
         RuleFor(x => x.Bio).MaximumLength(Ottoman.Domain.FieldLimits.Bio).WithName("Opis");
+        // The same rules as when the services are changed later (SetEmployeeServicesRequestValidator).
+        RuleFor(x => x.ServiceIds)
+            .Must(ids => ids!.Count <= SetEmployeeServicesRequestValidator.MaxServices).WithMessage($"Najviše {SetEmployeeServicesRequestValidator.MaxServices} usluga.")
+            .Must(ids => ids!.All(id => id > 0)).WithMessage("Neispravna oznaka usluge.")
+            .Must(ids => ids!.Distinct().Count() == ids!.Count).WithMessage("Ista usluga je navedena više puta.")
+            .When(x => x.ServiceIds is not null)
+            .WithName("Usluge");
     }
 }
 
@@ -206,6 +213,8 @@ public class SetWorkingHoursRequestValidator : AbstractValidator<SetWorkingHours
             .WithMessage("Svaki dan se smije pojaviti najviše jednom.");
         RuleForEach(x => x.Days).ChildRules(day =>
         {
+            // JSON accepts any number for an enum; only Sunday (0) to Saturday (6) are days.
+            day.RuleFor(d => d.DayOfWeek).IsInEnum().WithMessage("Dan u sedmici nije ispravan.");
             day.RuleFor(d => d).Custom((d, ctx) =>
             {
                 if (!HhMm.TryParse(d.Start, out var start) || !HhMm.TryParse(d.End, out var end))

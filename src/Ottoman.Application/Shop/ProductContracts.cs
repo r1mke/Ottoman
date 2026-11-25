@@ -14,7 +14,7 @@ public class NameRequestValidator : AbstractValidator<NameRequest>
 {
     public NameRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Naziv");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).Must(Ottoman.Application.Common.TextSafety.HasVisibleText).WithMessage("Naziv mora imati vidljive znakove.").WithName("Naziv");
         RuleFor(x => x.Description).MaximumLength(Ottoman.Domain.FieldLimits.ShortDescription).WithName("Opis");
     }
 }
@@ -54,7 +54,7 @@ public class ProductUpsertRequestValidator : AbstractValidator<ProductUpsertRequ
 {
     public ProductUpsertRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ProductName).WithName("Naziv");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ProductName).Must(Ottoman.Application.Common.TextSafety.HasVisibleText).WithMessage("Naziv mora imati vidljive znakove.").WithName("Naziv");
         RuleFor(x => x.Description).MaximumLength(Ottoman.Domain.FieldLimits.ProductDescription).WithName("Opis");
         RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(Ottoman.Domain.FieldLimits.ProductPriceMax).PrecisionScale(18, 2, false).WithName("Cijena");
         RuleFor(x => x.SalePrice).GreaterThan(0).PrecisionScale(18, 2, false)

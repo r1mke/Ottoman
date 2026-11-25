@@ -12,7 +12,7 @@ public static partial class PhoneRules
     /// <summary>Optional phone in the Bosnian format; spaces, dashes, slashes and brackets are allowed as separators.</summary>
     public static IRuleBuilderOptions<T, string?> BosnianPhone<T>(this IRuleBuilder<T, string?> rule) => rule
         .MaximumLength(Ottoman.Domain.FieldLimits.Phone)
-        .Must(p => string.IsNullOrEmpty(p) || Bosnian().IsMatch(Regex.Replace(p.Trim(), @"[\s/().\-]", "")))
+        .Must(p => string.IsNullOrWhiteSpace(p) || Bosnian().IsMatch(Regex.Replace(p.Trim(), @"[ /().\-]", "")))
         .WithMessage("Unesite ispravan broj telefona, npr. 061 123 456 ili +387 61 123 456.");
 }
 

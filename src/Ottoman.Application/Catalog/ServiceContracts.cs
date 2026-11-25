@@ -23,7 +23,7 @@ public class ServiceUpsertRequestValidator : AbstractValidator<ServiceUpsertRequ
 {
     public ServiceUpsertRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ServiceName).WithName("Naziv");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ServiceName).Must(Ottoman.Application.Common.TextSafety.HasVisibleText).WithMessage("Naziv mora imati vidljive znakove.").WithName("Naziv");
         RuleFor(x => x.Description).MaximumLength(Ottoman.Domain.FieldLimits.ServiceDescription).WithName("Opis");
         RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(Ottoman.Domain.FieldLimits.ServicePriceMax).PrecisionScale(18, 2, false).WithName("Cijena");
         RuleFor(x => x.DurationMinutes).InclusiveBetween(Ottoman.Domain.FieldLimits.ServiceMinutesMin, Ottoman.Domain.FieldLimits.ServiceMinutesMax)
