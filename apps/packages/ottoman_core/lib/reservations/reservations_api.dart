@@ -75,6 +75,10 @@ class ReservationsApi {
     ),
   );
 
+  Future<Reservation> get(int id) async => Reservation.fromJson(
+    await _api.get<Map<String, dynamic>>('/api/v1/reservations/$id'),
+  );
+
   Future<Reservation> cancel(int id, {String? reason}) async =>
       Reservation.fromJson(
         await _api.post<Map<String, dynamic>>(

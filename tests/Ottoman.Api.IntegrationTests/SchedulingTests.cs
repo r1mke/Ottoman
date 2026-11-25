@@ -211,6 +211,79 @@ public class SchedulingTests(ApiFixture api)
         (await client.GetAsync(AvailabilityUrl(created.Id, Monday, false, serviceId))).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    /// <summary>A new barber working Monday 09-17 with one booked client at Monday <paramref name="hour"/>:00.</summary>
+    private async Task<(HttpClient Admin, EmployeeDto Barber, int ReservationId)> BarberWithBooking(int hour)
+    {
+        var admin = await Admin();
+        var serviceId = await ServiceId(admin, "Šišanje");
+        var barber = (await (await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
+            "Raspored", "Frizer", TestClient.UniqueEmail("hours"), null, "Emp_Pass123!", "Barber", null, [serviceId])))
+            .Content.ReadFromJsonAsync<EmployeeDto>())!;
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours", new SetWorkingHoursRequest(
+            [new(DayOfWeek.Monday, "09:00", "17:00", null, null)]))).EnsureSuccessStatusCode();
+        var client = await Client();
+        var booked = await client.PostAsJsonAsync("/api/v1/reservations",
+            new Ottoman.Application.Reservations.CreateReservationRequest(barber.Id, [serviceId], Utc(Monday, hour), null));
+        booked.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await booked.Content.ReadFromJsonAsync<Ottoman.Application.Reservations.ReservationDto>())!.Id;
+        return (admin, barber, id);
+    }
+
+    [Fact]
+    public async Task Shortening_a_shift_over_a_booking_is_refused_with_the_booking_listed_until_it_is_moved_or_cancelled()
+    {
+        var (admin, barber, reservationId) = await BarberWithBooking(15);
+        var shorter = new SetWorkingHoursRequest([new(DayOfWeek.Monday, "09:00", "13:00", null, null)]);
+
+        var refused = await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours", shorter);
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var body = await refused.Content.ReadAsStringAsync();
+        body.Should().Contain("clashes").And.Contain($"\"reservationId\":{reservationId}").And.Contain("Pomjerite ili otkažite");
+        // Nothing was saved.
+        (await admin.GetFromJsonAsync<List<WorkingHoursDto>>($"/api/v1/employees/{barber.Id}/working-hours"))!
+            .Single().End.Should().Be("17:00");
+
+        // A change that still covers the booking goes through.
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours", new SetWorkingHoursRequest(
+            [new(DayOfWeek.Monday, "10:00", "17:00", null, null)]))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Through the existing flow (the client is told), then the shorter shift is accepted.
+        (await admin.PostAsJsonAsync($"/api/v1/reservations/{reservationId}/cancel",
+            new Ottoman.Application.Reservations.CancelReservationRequest("Frizer skraćuje smjenu"))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours", shorter)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_new_break_or_day_off_over_a_booking_is_refused_too()
+    {
+        var (admin, barber, _) = await BarberWithBooking(12);
+
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours", new SetWorkingHoursRequest(
+            [new(DayOfWeek.Monday, "09:00", "17:00", "12:00", "12:30")]))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours", new SetWorkingHoursRequest(
+            [new(DayOfWeek.Tuesday, "09:00", "17:00", null, null)]))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Deactivating_a_barber_with_future_bookings_is_refused_with_the_list()
+    {
+        var (admin, barber, reservationId) = await BarberWithBooking(10);
+        var deactivate = new UpdateEmployeeRequest("Raspored", "Frizer", null, "Barber", null, IsActive: false);
+
+        var refused = await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}", deactivate);
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain($"\"reservationId\":{reservationId}");
+        (await admin.GetFromJsonAsync<EmployeeDto>($"/api/v1/employees/{barber.Id}"))!.IsActive.Should().BeTrue();
+
+        // Other edits of an active barber with bookings are not blocked.
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}", deactivate with { IsActive = true, Bio = "Novo" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await admin.PostAsJsonAsync($"/api/v1/reservations/{reservationId}/cancel",
+            new Ottoman.Application.Reservations.CancelReservationRequest("Uposlenik odlazi iz salona"))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}", deactivate)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     // ------------------------------------------------------------ working hours
 
     [Fact]

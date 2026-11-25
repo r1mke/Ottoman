@@ -229,7 +229,7 @@ class _DesktopShellState extends State<DesktopShell> {
       (t) => t.employees,
       group: (t) => t.groupSalon,
       adminOnly: true,
-      body: (d) => EmployeesPage(catalog: d.catalog),
+      body: (d) => EmployeesPage(catalog: d.catalog, reservations: d.reservations),
     ),
     _Section(
       Icons.photo_library_outlined,

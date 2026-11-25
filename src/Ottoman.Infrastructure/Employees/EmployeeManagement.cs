@@ -148,14 +148,23 @@ public class EmployeeManagement(
         return await GetAsync(user.Id, true, ct);
     }
 
-    public async Task<Result<EmployeeDto>> UpdateAsync(string id, UpdateEmployeeRequest r, CancellationToken ct)
+    public async Task<ScheduleChangeOutcome<EmployeeDto>> UpdateAsync(string id, UpdateEmployeeRequest r, CancellationToken ct)
     {
-        if (!await db.EmployeeProfiles.AnyAsync(p => p.UserId == id, ct)) return Result<EmployeeDto>.NotFound();
+        if (!await db.EmployeeProfiles.AnyAsync(p => p.UserId == id, ct)) return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.NotFound());
         if (await titles.FindAsync(r.TitleId, r.Title, ct) is not { } titleId)
-            return Result<EmployeeDto>.Invalid(EmployeeTitleChoice.Unknown);
+            return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.Invalid(EmployeeTitleChoice.Unknown));
         var profile = await db.EmployeeProfiles.FirstOrDefaultAsync(p => p.UserId == id, ct);
         var user = await users.FindByIdAsync(id);
-        if (profile is null || user is null) return Result<EmployeeDto>.NotFound();
+        if (profile is null || user is null) return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.NotFound());
+
+        // Deactivating hides the barber from booking; their future bookings would be left with nobody to do them.
+        if (profile.IsActive && !r.IsActive)
+        {
+            var clashes = (await FutureBookingsAsync(id, ct)).Select(b => b.Dto).ToList();
+            if (clashes.Count > 0)
+                return new ScheduleChangeOutcome<EmployeeDto>(
+                    Result<EmployeeDto>.Conflict(ScheduleClashes.Message(clashes, deactivating: true)), clashes);
+        }
 
         user.FirstName = r.FirstName.Trim();
         user.LastName = r.LastName.Trim();
@@ -168,7 +177,7 @@ public class EmployeeManagement(
 
         await users.UpdateAsync(user);
         await db.SaveChangesAsync(ct);
-        return await GetAsync(id, true, ct);
+        return ScheduleChangeOutcome<EmployeeDto>.Of(await GetAsync(id, true, ct));
     }
 
     public async Task<Result<bool>> UpdateOwnProfileAsync(string userId, UpdateOwnEmployeeProfileRequest r, CancellationToken ct)
@@ -226,32 +235,72 @@ public class EmployeeManagement(
         return Result<IReadOnlyList<WorkingHoursDto>>.Ok(rows.Select(ToDto).ToList());
     }
 
-    public async Task<Result<IReadOnlyList<WorkingHoursDto>>> SetWorkingHoursAsync(
+    public async Task<ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>> SetWorkingHoursAsync(
         string id, SetWorkingHoursRequest request, CancellationToken ct)
     {
         var profile = await db.EmployeeProfiles.Include(p => p.WorkingHours).FirstOrDefaultAsync(p => p.UserId == id, ct);
-        if (profile is null) return Result<IReadOnlyList<WorkingHoursDto>>.NotFound();
+        if (profile is null) return ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>.Of(Result<IReadOnlyList<WorkingHoursDto>>.NotFound());
 
         // Replaces the whole week: days that are absent from the request are days off.
-        profile.WorkingHours.Clear();
+        var week = new Dictionary<DayOfWeek, WorkingDay>();
         foreach (var d in request.Days)
         {
             HhMm.TryParse(d.Start, out var start);
             HhMm.TryParse(d.End, out var end);
             TimeOnly? bs = HhMm.TryParse(d.BreakStart, out var b1) ? b1 : null;
             TimeOnly? be = HhMm.TryParse(d.BreakEnd, out var b2) ? b2 : null;
+            week[d.DayOfWeek] = new WorkingDay(start, end, bs, be);
+        }
+
+        // Before anything is saved: future bookings the new week no longer covers are listed, not silently stranded.
+        var future = await FutureBookingsAsync(id, ct);
+        var misfits = ScheduleFit.Misfits(future.Select(b => b.Local), week).ToHashSet();
+        var clashes = future.Where(b => misfits.Contains(b.Local.Id)).Select(b => b.Dto).ToList();
+        if (clashes.Count > 0)
+            return new ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>(
+                Result<IReadOnlyList<WorkingHoursDto>>.Conflict(ScheduleClashes.Message(clashes, deactivating: false)), clashes);
+
+        profile.WorkingHours.Clear();
+        foreach (var (day, w) in week)
             profile.WorkingHours.Add(new WorkingHours
             {
                 EmployeeId = id,
-                DayOfWeek = d.DayOfWeek,
-                Start = start,
-                End = end,
-                BreakStart = bs,
-                BreakEnd = be,
+                DayOfWeek = day,
+                Start = w.Start,
+                End = w.End,
+                BreakStart = w.BreakStart,
+                BreakEnd = w.BreakEnd,
             });
-        }
         await db.SaveChangesAsync(ct);
-        return await GetWorkingHoursAsync(id, ct);
+        return ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>.Of(await GetWorkingHoursAsync(id, ct));
+    }
+
+    private sealed record FutureBooking(LocalAppointment Local, TimeOffClashDto Dto);
+
+    /// <summary>The barber's pending or confirmed bookings that have not started yet, in salon-local time.</summary>
+    private async Task<IReadOnlyList<FutureBooking>> FutureBookingsAsync(string employeeId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var rows = await db.Reservations.AsNoTracking()
+            .Where(x => x.EmployeeId == employeeId && x.StartUtc > now
+                        && (x.Status == ReservationStatus.Pending || x.Status == ReservationStatus.Confirmed))
+            .OrderBy(x => x.StartUtc)
+            .Join(db.Users, x => x.ClientId, u => u.Id,
+                (x, u) => new { x.Id, x.StartUtc, x.EndUtc, u.FirstName, u.LastName })
+            .ToListAsync(ct);
+        if (rows.Count == 0) return [];
+
+        var zoneId = await db.SalonSettings.AsNoTracking().Select(s => s.TimeZoneId).FirstAsync(ct);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
+        return rows.Select(x =>
+        {
+            var start = LocalTime.ToLocal(x.StartUtc, zone);
+            return new FutureBooking(
+                new LocalAppointment(x.Id, start, LocalTime.ToLocal(x.EndUtc, zone)),
+                new TimeOffClashDto(x.Id, $"{x.FirstName} {x.LastName}".Trim(),
+                    DateTime.SpecifyKind(x.StartUtc, DateTimeKind.Utc), DateTime.SpecifyKind(x.EndUtc, DateTimeKind.Utc),
+                    start.ToString("dd.MM.yyyy. HH:mm", System.Globalization.CultureInfo.InvariantCulture)));
+        }).ToList();
     }
 
     private static WorkingHoursDto ToDto(WorkingHours w) => new(

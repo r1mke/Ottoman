@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import '../images/picture_editor.dart';
+import 'affected_bookings_dialog.dart';
 
 /// Create (no [employee]) or edit an employee.
 class EmployeeDialog extends StatefulWidget {
@@ -10,10 +11,14 @@ class EmployeeDialog extends StatefulWidget {
     required this.catalog,
     this.employee,
     this.chooser = const FileImageChooser(),
+    this.reservations,
   });
 
   final CatalogApi catalog;
   final Employee? employee;
+
+  /// Lets the admin move or cancel bookings that block a deactivation.
+  final ReservationsApi? reservations;
   final ImageChooser chooser;
 
   @override
@@ -103,9 +108,27 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
       if (mounted) Navigator.pop(context, true);
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.detail);
+      if (await _resolved(e) && mounted) {
+        setState(() => _busy = false);
+        return _save(); // all affected bookings handled: save the change again
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// A deactivation refused over future bookings: list them so each can be moved or cancelled.
+  Future<bool> _resolved(AppException e) async {
+    final clashes = BookingClash.fromError(e);
+    final reservations = widget.reservations;
+    if (clashes.isEmpty || reservations == null || !mounted) return false;
+    return resolveAffectedBookings(
+      context,
+      catalog: widget.catalog,
+      reservations: reservations,
+      message: e.message,
+      clashes: clashes,
+    );
   }
 
   @override
@@ -374,10 +397,14 @@ class WorkingHoursDialog extends StatefulWidget {
     super.key,
     required this.catalog,
     required this.employee,
+    this.reservations,
   });
 
   final CatalogApi catalog;
   final Employee employee;
+
+  /// Lets the admin move or cancel bookings the new hours would no longer cover.
+  final ReservationsApi? reservations;
 
   @override
   State<WorkingHoursDialog> createState() => _WorkingHoursDialogState();
@@ -468,6 +495,21 @@ class _WorkingHoursDialogState extends State<WorkingHoursDialog> {
       if (mounted) Navigator.pop(context, true);
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.detail);
+      final clashes = BookingClash.fromError(e);
+      final reservations = widget.reservations;
+      if (clashes.isNotEmpty && reservations != null && mounted) {
+        final handled = await resolveAffectedBookings(
+          context,
+          catalog: widget.catalog,
+          reservations: reservations,
+          message: e.message,
+          clashes: clashes,
+        );
+        if (handled && mounted) {
+          setState(() => _busy = false);
+          return _save(); // every affected booking was moved or cancelled
+        }
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

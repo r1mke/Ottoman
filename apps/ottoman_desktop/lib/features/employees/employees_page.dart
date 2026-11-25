@@ -7,9 +7,12 @@ import 'employee_dialogs.dart';
 
 /// Admin: staff list with edit, service assignment and working-hours actions.
 class EmployeesPage extends StatefulWidget {
-  const EmployeesPage({super.key, required this.catalog});
+  const EmployeesPage({super.key, required this.catalog, this.reservations});
 
   final CatalogApi catalog;
+
+  /// For moving or cancelling bookings that block a change of hours or a deactivation.
+  final ReservationsApi? reservations;
 
   @override
   State<EmployeesPage> createState() => _EmployeesPageState();
@@ -112,6 +115,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                               EmployeeDialog(
                                 catalog: widget.catalog,
                                 employee: e,
+                                reservations: widget.reservations,
                               ),
                             ),
                           ),
@@ -133,6 +137,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                               WorkingHoursDialog(
                                 catalog: widget.catalog,
                                 employee: e,
+                                reservations: widget.reservations,
                               ),
                             ),
                           ),

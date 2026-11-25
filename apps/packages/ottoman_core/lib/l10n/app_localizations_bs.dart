@@ -1861,4 +1861,17 @@ class AppLocalizationsBs extends AppLocalizations {
   String currentBookingTime(String when) {
     return 'Sadašnji termin: $when';
   }
+
+  @override
+  String get affectedBookingsTitle => 'Pogođeni termini';
+
+  @override
+  String get affectedBookingsHint =>
+      'Pomjerite ili otkažite svaki termin (klijent dobija obavijest), pa sačuvajte promjenu ponovo.';
+
+  @override
+  String get affectedBookingsResolved => 'Svi pogođeni termini su riješeni.';
+
+  @override
+  String get saveAgain => 'Sačuvaj ponovo';
 }

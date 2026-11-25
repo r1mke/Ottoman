@@ -47,7 +47,7 @@ public class EmployeesController(
     [HttpPut("{id}")]
     [Authorize(Policy = Policies.AdminOnly)]
     public async Task<ActionResult<EmployeeDto>> Update(string id, UpdateEmployeeRequest request, CancellationToken ct) =>
-        this.ToActionResult(await employees.UpdateAsync(id, request, ct));
+        ScheduleChange(await employees.UpdateAsync(id, request, ct), "Uposlenik ima buduće rezervacije.");
 
     [HttpPut("{id}/services")]
     [Authorize(Policy = Policies.AdminOnly)]
@@ -85,7 +85,25 @@ public class EmployeesController(
     [Authorize(Policy = Policies.AdminOnly)]
     public async Task<ActionResult<IReadOnlyList<WorkingHoursDto>>> SetWorkingHours(
         string id, SetWorkingHoursRequest request, CancellationToken ct) =>
-        this.ToActionResult(await employees.SetWorkingHoursAsync(id, request, ct));
+        ScheduleChange(await employees.SetWorkingHoursAsync(id, request, ct), "Novo radno vrijeme ne pokriva buduće rezervacije.");
+
+    /// <summary>
+    /// A refused change carries the affected bookings (same shape as for time off), so the app can list them and let
+    /// the admin move or cancel each one before saving again.
+    /// </summary>
+    private ActionResult<T> ScheduleChange<T>(ScheduleChangeOutcome<T> outcome, string title)
+    {
+        if (outcome.Result.Status != ResultStatus.Conflict || outcome.Clashes.Count == 0)
+            return this.ToActionResult(outcome.Result);
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = title,
+            Detail = outcome.Result.Error,
+        };
+        problem.Extensions["clashes"] = outcome.Clashes;
+        return Conflict(problem);
+    }
 
     [HttpGet("{id}/time-off")]
     [Authorize(Policy = Policies.Staff)]

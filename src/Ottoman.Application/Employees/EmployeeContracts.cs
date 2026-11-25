@@ -95,6 +95,31 @@ public record TimeOffClashDto(int ReservationId, string ClientName, DateTime Sta
 /// <summary>The created time off, or why not; <see cref="Clashes"/> lists the bookings it overlaps (refused or forced).</summary>
 public record TimeOffOutcome(Result<TimeOffDto> Result, IReadOnlyList<TimeOffClashDto> Clashes);
 
+/// <summary>
+/// A change of a barber's working hours or status, or why not. When future bookings would no longer fit, the change is
+/// refused and <see cref="Clashes"/> lists them, so the admin moves or cancels them first (each client is told then).
+/// </summary>
+public record ScheduleChangeOutcome<T>(Result<T> Result, IReadOnlyList<TimeOffClashDto> Clashes)
+{
+    public static ScheduleChangeOutcome<T> Of(Result<T> result) => new(result, []);
+}
+
+public static class ScheduleClashes
+{
+    /// <summary>The refusal shown to the admin when new hours or deactivation would strand bookings.</summary>
+    public static string Message(IReadOnlyList<TimeOffClashDto> clashes, bool deactivating)
+    {
+        const int shown = 5;
+        var list = string.Join("; ", clashes.Take(shown).Select(c => $"{c.ClientName}, {c.LocalStart}"));
+        var more = clashes.Count > shown ? $" i još {clashes.Count - shown}" : "";
+        var what = deactivating
+            ? "Uposlenik ima buduće rezervacije"
+            : "Novo radno vrijeme ne pokriva buduće rezervacije";
+        return $"{what} ({clashes.Count}): {list}{more}. Pomjerite ili otkažite te termine (klijenti dobijaju obavijest), " +
+               "pa sačuvajte promjenu ponovo.";
+    }
+}
+
 public static class TimeOffClashes
 {
     /// <summary>The refusal shown to the admin: how many bookings, who and when, and what to do.</summary>
@@ -221,11 +246,13 @@ public interface IEmployeeService
     /// <summary>A barber changing their own gender, bio and photo zoom. NotFound for anybody without a barber profile.</summary>
     Task<Result<bool>> UpdateOwnProfileAsync(string userId, UpdateOwnEmployeeProfileRequest request, CancellationToken ct);
 
-    Task<Result<EmployeeDto>> UpdateAsync(string id, UpdateEmployeeRequest request, CancellationToken ct);
+    /// <summary>Refused (with the list) while deactivating would leave future bookings with an inactive barber.</summary>
+    Task<ScheduleChangeOutcome<EmployeeDto>> UpdateAsync(string id, UpdateEmployeeRequest request, CancellationToken ct);
     Task<Result<EmployeeDto>> SetServicesAsync(string id, IReadOnlyList<int> serviceIds, CancellationToken ct);
 
     Task<Result<IReadOnlyList<WorkingHoursDto>>> GetWorkingHoursAsync(string id, CancellationToken ct);
-    Task<Result<IReadOnlyList<WorkingHoursDto>>> SetWorkingHoursAsync(string id, SetWorkingHoursRequest request, CancellationToken ct);
+    /// <summary>Refused (with the list) while future bookings would fall outside the new hours.</summary>
+    Task<ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>> SetWorkingHoursAsync(string id, SetWorkingHoursRequest request, CancellationToken ct);
 
     Task<Result<PagedResult<TimeOffDto>>> PageTimeOffAsync(string id, PageQuery page, CancellationToken ct);
     Task<TimeOffOutcome> AddTimeOffAsync(string id, CreateTimeOffRequest request, CancellationToken ct);

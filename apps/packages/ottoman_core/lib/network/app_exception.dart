@@ -8,6 +8,7 @@ class AppException implements Exception {
     this.statusCode,
     this.errors = const {},
     this.isNetwork = false,
+    this.body,
   });
 
   final String message;
@@ -16,6 +17,9 @@ class AppException implements Exception {
   /// Field validation errors: field name -> messages.
   final Map<String, List<String>> errors;
   final bool isNetwork;
+
+  /// The whole ProblemDetails body, for answers that carry more than a message (e.g. the bookings a change affects).
+  final Map<String, dynamic>? body;
 
   /// The server's field messages, one per line ('' when there are none).
   String get fieldErrors => errors.values.expand((x) => x).join('\n');
@@ -49,7 +53,12 @@ class AppException implements Exception {
           ? detail
           : (errs.values.expand((x) => x).firstOrNull ??
                 _fallback(res.statusCode));
-      return AppException(message, statusCode: res.statusCode, errors: errs);
+      return AppException(
+        message,
+        statusCode: res.statusCode,
+        errors: errs,
+        body: data,
+      );
     }
     return AppException(_fallback(res.statusCode), statusCode: res.statusCode);
   }

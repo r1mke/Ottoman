@@ -1863,4 +1863,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String currentBookingTime(String when) {
     return 'Current time: $when';
   }
+
+  @override
+  String get affectedBookingsTitle => 'Affected appointments';
+
+  @override
+  String get affectedBookingsHint =>
+      'Move or cancel each appointment (the client is notified), then save the change again.';
+
+  @override
+  String get affectedBookingsResolved =>
+      'All affected appointments are handled.';
+
+  @override
+  String get saveAgain => 'Save again';
 }

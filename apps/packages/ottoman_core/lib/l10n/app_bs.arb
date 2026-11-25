@@ -711,5 +711,9 @@
   "rescheduledPending": "Termin je promijenjen na {when}. Novi termin čeka potvrdu salona.",
   "@rescheduledPending": {"placeholders": {"when": {"type": "String"}}},
   "currentBookingTime": "Sadašnji termin: {when}",
-  "@currentBookingTime": {"placeholders": {"when": {"type": "String"}}}
+  "@currentBookingTime": {"placeholders": {"when": {"type": "String"}}},
+  "affectedBookingsTitle": "Pogođeni termini",
+  "affectedBookingsHint": "Pomjerite ili otkažite svaki termin (klijent dobija obavijest), pa sačuvajte promjenu ponovo.",
+  "affectedBookingsResolved": "Svi pogođeni termini su riješeni.",
+  "saveAgain": "Sačuvaj ponovo"
 }

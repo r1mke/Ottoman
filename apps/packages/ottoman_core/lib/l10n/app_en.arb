@@ -700,5 +700,9 @@
   "rescheduledPending": "The appointment was moved to {when}. The new time waits for the salon to confirm it.",
   "@rescheduledPending": {"placeholders": {"when": {"type": "String"}}},
   "currentBookingTime": "Current time: {when}",
-  "@currentBookingTime": {"placeholders": {"when": {"type": "String"}}}
+  "@currentBookingTime": {"placeholders": {"when": {"type": "String"}}},
+  "affectedBookingsTitle": "Affected appointments",
+  "affectedBookingsHint": "Move or cancel each appointment (the client is notified), then save the change again.",
+  "affectedBookingsResolved": "All affected appointments are handled.",
+  "saveAgain": "Save again"
 }

@@ -1,3 +1,5 @@
+import '../network/app_exception.dart';
+
 class ReservationItem {
   const ReservationItem({
     required this.serviceId,
@@ -198,4 +200,36 @@ class ClientItem {
         ? null
         : DateTime.parse(j['lockedUntilUtc'] as String),
   );
+}
+
+/// A future booking that a change of the barber's schedule (new hours, deactivation, time off) would leave uncovered.
+/// The server refuses the change with a list of these; the admin moves or cancels each one first.
+class BookingClash {
+  const BookingClash({
+    required this.reservationId,
+    required this.clientName,
+    required this.localStart,
+  });
+
+  final int reservationId;
+  final String clientName;
+
+  /// Salon-local "dd.MM.yyyy. HH:mm".
+  final String localStart;
+
+  factory BookingClash.fromJson(Map<String, dynamic> j) => BookingClash(
+    reservationId: j['reservationId'] as int,
+    clientName: j['clientName'] as String,
+    localStart: j['localStart'] as String,
+  );
+
+  /// The bookings listed in a refusal, or none when the error is something else.
+  static List<BookingClash> fromError(AppException e) {
+    if (!e.isConflict) return const [];
+    final raw = e.body == null ? null : e.body!['clashes'];
+    if (raw is! List) return const [];
+    return raw
+        .map((x) => BookingClash.fromJson(x as Map<String, dynamic>))
+        .toList();
+  }
 }

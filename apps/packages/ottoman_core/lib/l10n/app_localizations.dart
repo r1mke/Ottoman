@@ -3577,6 +3577,30 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Sadašnji termin: {when}'**
   String currentBookingTime(String when);
+
+  /// No description provided for @affectedBookingsTitle.
+  ///
+  /// In bs, this message translates to:
+  /// **'Pogođeni termini'**
+  String get affectedBookingsTitle;
+
+  /// No description provided for @affectedBookingsHint.
+  ///
+  /// In bs, this message translates to:
+  /// **'Pomjerite ili otkažite svaki termin (klijent dobija obavijest), pa sačuvajte promjenu ponovo.'**
+  String get affectedBookingsHint;
+
+  /// No description provided for @affectedBookingsResolved.
+  ///
+  /// In bs, this message translates to:
+  /// **'Svi pogođeni termini su riješeni.'**
+  String get affectedBookingsResolved;
+
+  /// No description provided for @saveAgain.
+  ///
+  /// In bs, this message translates to:
+  /// **'Sačuvaj ponovo'**
+  String get saveAgain;
 }
 
 class _AppLocalizationsDelegate
