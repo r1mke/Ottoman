@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Ottoman.Domain;
 using Ottoman.Domain.Entities;
 using Ottoman.Infrastructure.Identity;
 
@@ -61,10 +62,10 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 
         b.Entity<AppUser>(e =>
         {
-            e.Property(x => x.FirstName).HasMaxLength(100);
-            e.Property(x => x.LastName).HasMaxLength(100);
+            e.Property(x => x.FirstName).HasMaxLength(FieldLimits.PersonName);
+            e.Property(x => x.LastName).HasMaxLength(FieldLimits.PersonName);
             e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(10);
-            e.Property(x => x.Bio).HasMaxLength(500);
+            e.Property(x => x.Bio).HasMaxLength(FieldLimits.Bio);
             e.Property(x => x.PhotoZoom).HasDefaultValue(1.0);
         });
 
@@ -73,7 +74,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
             e.HasKey(x => x.UserId);
             e.HasOne<AppUser>().WithOne().HasForeignKey<EmployeeProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Title).WithMany().HasForeignKey(x => x.TitleId).OnDelete(DeleteBehavior.Restrict);
-            e.Property(x => x.Bio).HasMaxLength(500);
+            e.Property(x => x.Bio).HasMaxLength(FieldLimits.Bio);
             e.HasMany(x => x.WorkingHours).WithOne().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.TimeOff).WithOne().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -92,19 +93,19 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
         {
             e.Property(x => x.Id).ValueGeneratedNever();
             e.ToTable(t => t.HasCheckConstraint("CK_SalonSettings_SingleRow", "[Id] = 1"));
-            e.Property(x => x.Name).HasMaxLength(150);
+            e.Property(x => x.Name).HasMaxLength(FieldLimits.SalonName);
             e.Property(x => x.TimeZoneId).HasMaxLength(64);
-            e.Property(x => x.Currency).HasMaxLength(3);
-            e.Property(x => x.Description).HasMaxLength(1000);
-            e.Property(x => x.MapsUrl).HasMaxLength(500);
-            e.Property(x => x.InstagramUrl).HasMaxLength(300);
-            e.Property(x => x.FacebookUrl).HasMaxLength(300);
+            e.Property(x => x.Currency).HasMaxLength(FieldLimits.Currency);
+            e.Property(x => x.Description).HasMaxLength(FieldLimits.SalonDescription);
+            e.Property(x => x.MapsUrl).HasMaxLength(FieldLimits.MapsUrl);
+            e.Property(x => x.InstagramUrl).HasMaxLength(FieldLimits.SocialUrl);
+            e.Property(x => x.FacebookUrl).HasMaxLength(FieldLimits.SocialUrl);
             e.Property(x => x.LogoKey).HasMaxLength(200);
         });
 
         b.Entity<HaircutCategory>(e =>
         {
-            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Name).HasMaxLength(FieldLimits.ShortName);
             e.HasIndex(x => x.Name).IsUnique();
         });
 
@@ -112,7 +113,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
         {
             e.Property(x => x.ImageKey).HasMaxLength(200);
             e.Property(x => x.ContentHash).HasMaxLength(64);
-            e.Property(x => x.Caption).HasMaxLength(200);
+            e.Property(x => x.Caption).HasMaxLength(FieldLimits.GalleryCaption);
             e.Property(x => x.EmployeeId).HasMaxLength(450);
             e.HasIndex(x => x.ContentHash).IsUnique().HasFilter("[ContentHash] IS NOT NULL");
             e.HasIndex(x => new { x.CategoryId, x.CreatedAtUtc });
@@ -131,18 +132,18 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 
         b.Entity<Service>(e =>
         {
-            e.Property(x => x.Name).HasMaxLength(150);
-            e.Property(x => x.Description).HasMaxLength(1000);
+            e.Property(x => x.Name).HasMaxLength(FieldLimits.ServiceName);
+            e.Property(x => x.Description).HasMaxLength(FieldLimits.ServiceDescription);
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.ToTable(t => t.HasCheckConstraint("CK_Service_Duration", "[DurationMinutes] > 0 AND [DurationMinutes] % 5 = 0"));
         });
 
-        b.Entity<Brand>(e => { e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.LogoKey).HasMaxLength(300); e.HasIndex(x => x.Name).IsUnique(); });
-        b.Entity<Category>(e => { e.Property(x => x.Name).HasMaxLength(100); e.HasIndex(x => x.Name).IsUnique(); });
+        b.Entity<Brand>(e => { e.Property(x => x.Name).HasMaxLength(FieldLimits.ShortName); e.Property(x => x.LogoKey).HasMaxLength(300); e.HasIndex(x => x.Name).IsUnique(); });
+        b.Entity<Category>(e => { e.Property(x => x.Name).HasMaxLength(FieldLimits.ShortName); e.HasIndex(x => x.Name).IsUnique(); });
 
         b.Entity<Product>(e =>
         {
-            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Name).HasMaxLength(FieldLimits.ProductName);
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.Property(x => x.SalePrice).HasPrecision(18, 2);
             e.Ignore(x => x.EffectivePrice);
@@ -185,7 +186,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
         {
             e.Property(x => x.TotalPrice).HasPrecision(18, 2);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
-            e.Property(x => x.Note).HasMaxLength(500);
+            e.Property(x => x.Note).HasMaxLength(FieldLimits.Note);
             e.Property(x => x.ConfirmedBy).HasMaxLength(20);
             e.Property(x => x.CompletedBy).HasMaxLength(20);
             e.Property(x => x.RowVersion).IsRowVersion();
@@ -199,7 +200,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 
         b.Entity<ReservationItem>(e =>
         {
-            e.Property(x => x.ServiceName).HasMaxLength(150);
+            e.Property(x => x.ServiceName).HasMaxLength(FieldLimits.ServiceName);
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.HasOne<Service>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -209,7 +210,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 
         b.Entity<EmployeeTitle>(e =>
         {
-            e.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Name).HasMaxLength(FieldLimits.ShortName).IsRequired();
             e.HasIndex(x => x.Name).IsUnique(); // the default collation is case-insensitive
         });
 
@@ -245,10 +246,10 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Fulfilment).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(20);
-            e.Property(x => x.Note).HasMaxLength(500);
+            e.Property(x => x.Note).HasMaxLength(FieldLimits.Note);
             e.Property(x => x.DeliveryAddress).HasMaxLength(Ottoman.Domain.Orders.DeliveryRules.MaxAddressLength);
             e.Property(x => x.DeliveryCity).HasMaxLength(Ottoman.Domain.Orders.DeliveryRules.MaxCityLength);
-            e.Property(x => x.DeliveryPhone).HasMaxLength(30);
+            e.Property(x => x.DeliveryPhone).HasMaxLength(FieldLimits.Phone);
             e.Property(x => x.CancelReason).HasMaxLength(Ottoman.Domain.Reservations.CancellationRules.MaxReasonLength);
             e.Property(x => x.TotalPrice).HasPrecision(18, 2);
             e.Property(x => x.RowVersion).IsRowVersion();
@@ -261,7 +262,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 
         b.Entity<OrderItem>(e =>
         {
-            e.Property(x => x.ProductName).HasMaxLength(200);
+            e.Property(x => x.ProductName).HasMaxLength(FieldLimits.ProductName);
             e.Property(x => x.UnitPrice).HasPrecision(18, 2);
             e.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_OrderItem_Quantity", "[Quantity] > 0"));
@@ -272,8 +273,8 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
             e.Property(x => x.TargetType).HasConversion<string>().HasMaxLength(20);
             e.Ignore(x => x.TargetKey);
             e.Property(x => x.EmployeeProfileId).HasMaxLength(450);
-            e.Property(x => x.Comment).HasMaxLength(1000);
-            e.Property(x => x.ReplyText).HasMaxLength(1000);
+            e.Property(x => x.Comment).HasMaxLength(FieldLimits.ReviewComment);
+            e.Property(x => x.ReplyText).HasMaxLength(FieldLimits.ReviewReply);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Cascade);
             // Restrict: products and services are deactivated, never deleted, and a barber is removed by deactivating
             // the profile; a review is never silently lost with its target.
@@ -337,8 +338,8 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 
         b.Entity<UserNotification>(e =>
         {
-            e.Property(x => x.Title).HasMaxLength(120);
-            e.Property(x => x.Body).HasMaxLength(2000);
+            e.Property(x => x.Title).HasMaxLength(FieldLimits.AnnouncementTitle);
+            e.Property(x => x.Body).HasMaxLength(FieldLimits.AnnouncementBody);
             e.Property(x => x.Kind).HasMaxLength(50);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Announcement>().WithMany().HasForeignKey(x => x.AnnouncementId).OnDelete(DeleteBehavior.SetNull);
@@ -348,8 +349,8 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 
         b.Entity<Announcement>(e =>
         {
-            e.Property(x => x.Title).HasMaxLength(120);
-            e.Property(x => x.Body).HasMaxLength(2000);
+            e.Property(x => x.Title).HasMaxLength(FieldLimits.AnnouncementTitle);
+            e.Property(x => x.Body).HasMaxLength(FieldLimits.AnnouncementBody);
             e.Property(x => x.ImageKey).HasMaxLength(300);
             e.Property(x => x.Audience).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20).HasDefaultValue(Ottoman.Domain.AnnouncementCategory.News);

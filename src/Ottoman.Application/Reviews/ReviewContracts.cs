@@ -56,7 +56,7 @@ public class CreateReviewRequestValidator : AbstractValidator<CreateReviewReques
             .When(x => !string.IsNullOrEmpty(x.TargetKey))
             .WithMessage("Neispravna oznaka stavke.").WithName("Stavka");
         RuleFor(x => x.Rating).InclusiveBetween(1, 5).WithName("Ocjena");
-        RuleFor(x => x.Comment).MaximumLength(1000).WithName("Komentar");
+        RuleFor(x => x.Comment).MaximumLength(Ottoman.Domain.FieldLimits.ReviewComment).WithName("Komentar");
     }
 }
 
@@ -65,13 +65,13 @@ public class UpdateReviewRequestValidator : AbstractValidator<UpdateReviewReques
     public UpdateReviewRequestValidator()
     {
         RuleFor(x => x.Rating).InclusiveBetween(1, 5).WithName("Ocjena");
-        RuleFor(x => x.Comment).MaximumLength(1000).WithName("Komentar");
+        RuleFor(x => x.Comment).MaximumLength(Ottoman.Domain.FieldLimits.ReviewComment).WithName("Komentar");
     }
 }
 
 public class ReplyRequestValidator : AbstractValidator<ReplyRequest>
 {
-    public ReplyRequestValidator() => RuleFor(x => x.Text).NotEmpty().MaximumLength(1000).WithName("Odgovor");
+    public ReplyRequestValidator() => RuleFor(x => x.Text).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ReviewReply).WithName("Odgovor");
 }
 
 public record ReviewDto(

@@ -6,7 +6,7 @@ public static class BookingPolicy
     public const int MaxAdvanceDays = 90;
     public const int MaxActiveReservationsPerClient = 5;
     public const int MaxServicesPerReservation = 10;
-    public const int MaxNoteLength = 500;
+    public const int MaxNoteLength = FieldLimits.Note;
 
     public static readonly string OutsideWindowMessage =
         $"Termini se mogu birati od danas do najviše {MaxAdvanceDays} dana unaprijed.";

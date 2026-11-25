@@ -21,7 +21,7 @@ public record HaircutCategoryRequest(string Name);
 public class HaircutCategoryRequestValidator : AbstractValidator<HaircutCategoryRequest>
 {
     public HaircutCategoryRequestValidator() =>
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(100).WithName("Naziv");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Naziv");
 }
 
 /// <summary>What the admin can change about a picture already in the gallery (the picture itself is replaced by deleting it).</summary>
@@ -32,7 +32,7 @@ public class UpdateGalleryItemRequestValidator : AbstractValidator<UpdateGallery
     public UpdateGalleryItemRequestValidator()
     {
         RuleFor(x => x.CategoryId).GreaterThan(0).WithMessage("Odaberite kategoriju frizure.");
-        RuleFor(x => x.Caption).MaximumLength(200).WithName("Opis");
+        RuleFor(x => x.Caption).MaximumLength(Ottoman.Domain.FieldLimits.GalleryCaption).WithName("Opis");
     }
 }
 

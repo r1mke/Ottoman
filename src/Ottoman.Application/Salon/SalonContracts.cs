@@ -39,18 +39,18 @@ public class UpdateSalonProfileRequestValidator : AbstractValidator<UpdateSalonP
 {
     public UpdateSalonProfileRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(150).WithName("Naziv");
-        RuleFor(x => x.Description).MaximumLength(1000).WithName("Opis");
-        RuleFor(x => x.Address).MaximumLength(300).WithName("Adresa");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.SalonName).WithName("Naziv");
+        RuleFor(x => x.Description).MaximumLength(Ottoman.Domain.FieldLimits.SalonDescription).WithName("Opis");
+        RuleFor(x => x.Address).MaximumLength(Ottoman.Domain.FieldLimits.SalonAddress).WithName("Adresa");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
-        RuleFor(x => x.MapsUrl).MaximumLength(500)
+        RuleFor(x => x.MapsUrl).MaximumLength(Ottoman.Domain.FieldLimits.MapsUrl)
             .Must(u => string.IsNullOrWhiteSpace(u) || IsWebUrl(u))
             .WithMessage("Unesite ispravnu web adresu (https://...).")
             .WithName("Google lokacija");
-        RuleFor(x => x.InstagramUrl).MaximumLength(300)
+        RuleFor(x => x.InstagramUrl).MaximumLength(Ottoman.Domain.FieldLimits.SocialUrl)
             .Must(u => string.IsNullOrWhiteSpace(u) || IsWebUrl(u))
             .WithMessage("Unesite ispravnu web adresu (https://...).").WithName("Instagram");
-        RuleFor(x => x.FacebookUrl).MaximumLength(300)
+        RuleFor(x => x.FacebookUrl).MaximumLength(Ottoman.Domain.FieldLimits.SocialUrl)
             .Must(u => string.IsNullOrWhiteSpace(u) || IsWebUrl(u))
             .WithMessage("Unesite ispravnu web adresu (https://...).").WithName("Facebook");
         RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).When(x => x.Latitude.HasValue).WithName("Geografska širina");

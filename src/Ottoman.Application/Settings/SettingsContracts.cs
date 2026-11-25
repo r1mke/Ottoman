@@ -31,11 +31,11 @@ public class UpdateSalonSettingsRequestValidator : AbstractValidator<UpdateSalon
 {
     public UpdateSalonSettingsRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(150);
-        RuleFor(x => x.Address).MaximumLength(300);
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.SalonName);
+        RuleFor(x => x.Address).MaximumLength(Ottoman.Domain.FieldLimits.SalonAddress);
         RuleFor(x => x.Phone).MaximumLength(30);
         RuleFor(x => x.TimeZoneId).NotEmpty().Must(IsKnownZone).WithMessage("Nepoznata vremenska zona.");
-        RuleFor(x => x.Currency).Length(3).Matches("^[A-Z]{3}$");
+        RuleFor(x => x.Currency).Length(Ottoman.Domain.FieldLimits.Currency).Matches("^[A-Z]{3}$");
         RuleFor(x => x.OfferGridMinutes).InclusiveBetween(5, 60).Must(g => g % 5 == 0)
             .WithMessage("Mreža termina mora biti višekratnik od 5 minuta.");
         RuleFor(x => x.MinLeadMinutes).InclusiveBetween(0, 24 * 60);

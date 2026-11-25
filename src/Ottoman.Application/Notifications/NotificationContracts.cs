@@ -36,8 +36,8 @@ public class UpdateAnnouncementRequestValidator : AbstractValidator<UpdateAnnoun
 {
     public UpdateAnnouncementRequestValidator()
     {
-        RuleFor(x => x.Title).NotEmpty().MaximumLength(120).WithName("Naslov");
-        RuleFor(x => x.Body).NotEmpty().MaximumLength(2000).WithName("Poruka");
+        RuleFor(x => x.Title).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.AnnouncementTitle).WithName("Naslov");
+        RuleFor(x => x.Body).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.AnnouncementBody).WithName("Poruka");
         RuleFor(x => x.Category).IsInEnum().WithName("Kategorija");
     }
 }
@@ -57,8 +57,8 @@ public class AnnouncementRequestValidator : AbstractValidator<AnnouncementReques
 {
     public AnnouncementRequestValidator()
     {
-        RuleFor(x => x.Title).NotEmpty().MaximumLength(120).WithName("Naslov");
-        RuleFor(x => x.Body).NotEmpty().MaximumLength(2000).WithName("Poruka");
+        RuleFor(x => x.Title).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.AnnouncementTitle).WithName("Naslov");
+        RuleFor(x => x.Body).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.AnnouncementBody).WithName("Poruka");
         RuleFor(x => x.Audience).IsInEnum();
         RuleFor(x => x.Category).IsInEnum().WithName("Kategorija");
         RuleFor(x => x.TargetUserId).NotEmpty()

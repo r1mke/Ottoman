@@ -158,15 +158,15 @@ public class CreateEmployeeRequestValidator : AbstractValidator<CreateEmployeeRe
 {
     public CreateEmployeeRequestValidator()
     {
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(100).WithName("Ime");
-        RuleFor(x => x.LastName).NotEmpty().MaximumLength(100).WithName("Prezime");
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Ime");
+        RuleFor(x => x.LastName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Prezime");
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256).WithName("Email");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x.Password).Strong();
         RuleFor(x => x).Must(x => EmployeeTitleChoice.Given(x.TitleId, x.Title)).WithName("Titula").WithMessage(EmployeeTitleChoice.Missing);
-        RuleFor(x => x.Title).MaximumLength(100).WithName("Titula");
+        RuleFor(x => x.Title).MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
         RuleFor(x => x.Gender).Must(GenderNames.IsValid).WithMessage("Spol mora biti Male ili Female.");
-        RuleFor(x => x.Bio).MaximumLength(500).WithName("Opis");
+        RuleFor(x => x.Bio).MaximumLength(Ottoman.Domain.FieldLimits.Bio).WithName("Opis");
     }
 }
 
@@ -174,15 +174,15 @@ public class UpdateEmployeeRequestValidator : AbstractValidator<UpdateEmployeeRe
 {
     public UpdateEmployeeRequestValidator()
     {
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(100).WithName("Ime");
-        RuleFor(x => x.LastName).NotEmpty().MaximumLength(100).WithName("Prezime");
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Ime");
+        RuleFor(x => x.LastName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Prezime");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x).Must(x => EmployeeTitleChoice.Given(x.TitleId, x.Title)).WithName("Titula").WithMessage(EmployeeTitleChoice.Missing);
-        RuleFor(x => x.Title).MaximumLength(100).WithName("Titula");
+        RuleFor(x => x.Title).MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
         RuleFor(x => x.Gender).Must(GenderNames.IsValid).WithMessage("Spol mora biti Male ili Female.");
         RuleFor(x => x.PhotoZoom).Must(Ottoman.Application.Images.ImageRules.ValidZoom)
             .WithMessage("Zoom mora biti između 1 i 2.");
-        RuleFor(x => x.Bio).MaximumLength(500).WithName("Opis");
+        RuleFor(x => x.Bio).MaximumLength(Ottoman.Domain.FieldLimits.Bio).WithName("Opis");
     }
 }
 
@@ -193,7 +193,7 @@ public class UpdateOwnEmployeeProfileRequestValidator : AbstractValidator<Update
         RuleFor(x => x.Gender).Must(GenderNames.IsValid).WithMessage("Spol mora biti Male ili Female.");
         RuleFor(x => x.PhotoZoom).Must(Ottoman.Application.Images.ImageRules.ValidZoom)
             .WithMessage("Zoom mora biti između 1 i 2.");
-        RuleFor(x => x.Bio).MaximumLength(500).WithName("Opis");
+        RuleFor(x => x.Bio).MaximumLength(Ottoman.Domain.FieldLimits.Bio).WithName("Opis");
     }
 }
 
@@ -231,7 +231,7 @@ public class CreateTimeOffRequestValidator : AbstractValidator<CreateTimeOffRequ
     public CreateTimeOffRequestValidator()
     {
         RuleFor(x => x.EndUtc).GreaterThan(x => x.StartUtc).WithMessage("Kraj odsustva mora biti poslije početka.");
-        RuleFor(x => x.Reason).MaximumLength(200);
+        RuleFor(x => x.Reason).MaximumLength(Ottoman.Domain.FieldLimits.TimeOffReason);
     }
 }
 

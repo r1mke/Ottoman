@@ -23,10 +23,10 @@ public class ServiceUpsertRequestValidator : AbstractValidator<ServiceUpsertRequ
 {
     public ServiceUpsertRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(150).WithName("Naziv");
-        RuleFor(x => x.Description).MaximumLength(1000).WithName("Opis");
-        RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(10_000).PrecisionScale(18, 2, false).WithName("Cijena");
-        RuleFor(x => x.DurationMinutes).InclusiveBetween(5, 480)
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ServiceName).WithName("Naziv");
+        RuleFor(x => x.Description).MaximumLength(Ottoman.Domain.FieldLimits.ServiceDescription).WithName("Opis");
+        RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(Ottoman.Domain.FieldLimits.ServicePriceMax).PrecisionScale(18, 2, false).WithName("Cijena");
+        RuleFor(x => x.DurationMinutes).InclusiveBetween(Ottoman.Domain.FieldLimits.ServiceMinutesMin, Ottoman.Domain.FieldLimits.ServiceMinutesMax)
             .Must(d => d % 5 == 0).WithMessage("Trajanje mora biti višekratnik od 5 minuta.")
             .WithName("Trajanje");
     }

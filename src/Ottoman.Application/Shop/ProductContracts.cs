@@ -14,8 +14,8 @@ public class NameRequestValidator : AbstractValidator<NameRequest>
 {
     public NameRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(100).WithName("Naziv");
-        RuleFor(x => x.Description).MaximumLength(500).WithName("Opis");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Naziv");
+        RuleFor(x => x.Description).MaximumLength(Ottoman.Domain.FieldLimits.ShortDescription).WithName("Opis");
     }
 }
 
@@ -54,14 +54,14 @@ public class ProductUpsertRequestValidator : AbstractValidator<ProductUpsertRequ
 {
     public ProductUpsertRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(200).WithName("Naziv");
-        RuleFor(x => x.Description).MaximumLength(2000).WithName("Opis");
-        RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(100_000).PrecisionScale(18, 2, false).WithName("Cijena");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ProductName).WithName("Naziv");
+        RuleFor(x => x.Description).MaximumLength(Ottoman.Domain.FieldLimits.ProductDescription).WithName("Opis");
+        RuleFor(x => x.Price).GreaterThan(0).LessThanOrEqualTo(Ottoman.Domain.FieldLimits.ProductPriceMax).PrecisionScale(18, 2, false).WithName("Cijena");
         RuleFor(x => x.SalePrice).GreaterThan(0).PrecisionScale(18, 2, false)
             .Must((x, sale) => sale < x.Price).WithMessage("Akcijska cijena mora biti manja od redovne cijene.")
             .When(x => x.SalePrice.HasValue).WithName("Akcijska cijena");
-        RuleFor(x => x.Stock).InclusiveBetween(0, 100_000).WithName("Zaliha");
-        RuleFor(x => x.LowStockThreshold).InclusiveBetween(0, 100_000).When(x => x.LowStockThreshold.HasValue).WithName("Prag zalihe");
+        RuleFor(x => x.Stock).InclusiveBetween(0, Ottoman.Domain.FieldLimits.StockMax).WithName("Zaliha");
+        RuleFor(x => x.LowStockThreshold).InclusiveBetween(0, Ottoman.Domain.FieldLimits.StockMax).When(x => x.LowStockThreshold.HasValue).WithName("Prag zalihe");
     }
 }
 
@@ -71,7 +71,7 @@ public record StockAdjustRequest(int Delta);
 public class StockAdjustRequestValidator : AbstractValidator<StockAdjustRequest>
 {
     public StockAdjustRequestValidator() =>
-        RuleFor(x => x.Delta).NotEqual(0).InclusiveBetween(-100_000, 100_000).WithName("Promjena zalihe");
+        RuleFor(x => x.Delta).NotEqual(0).InclusiveBetween(-Ottoman.Domain.FieldLimits.StockMax, Ottoman.Domain.FieldLimits.StockMax).WithName("Promjena zalihe");
 }
 
 public enum ProductSort

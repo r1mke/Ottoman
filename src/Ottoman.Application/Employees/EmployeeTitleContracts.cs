@@ -33,7 +33,7 @@ public class AddEmployeeTitleRequestValidator : AbstractValidator<AddEmployeeTit
 {
     public AddEmployeeTitleRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(100).WithName("Titula");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
     }
 }
 
@@ -41,6 +41,6 @@ public class UpdateEmployeeTitleRequestValidator : AbstractValidator<UpdateEmplo
 {
     public UpdateEmployeeTitleRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(100).WithName("Titula");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
     }
 }

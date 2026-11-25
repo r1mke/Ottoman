@@ -46,7 +46,7 @@ public class CreateOrderRequestValidator : AbstractValidator<CreateOrderRequest>
                 .When(x => x.Delivery is not null).WithName("Telefon");
         });
         RuleFor(x => x.PaymentMethod).IsInEnum();
-        RuleFor(x => x.Note).MaximumLength(500).WithName("Napomena");
+        RuleFor(x => x.Note).MaximumLength(Ottoman.Domain.FieldLimits.Note).WithName("Napomena");
     }
 }
 

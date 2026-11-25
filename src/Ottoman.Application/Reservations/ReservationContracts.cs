@@ -81,13 +81,13 @@ public class CreateReservationRequestValidator : AbstractValidator<CreateReserva
         RuleFor(x => x.ServiceIds).NotNull().NotEmpty().WithMessage("Odaberite barem jednu uslugu.");
         RuleFor(x => x.StartUtc).Must(d => d.Kind == DateTimeKind.Utc)
             .WithMessage("Vrijeme početka mora biti u UTC formatu (završava sa Z).");
-        RuleFor(x => x.Note).MaximumLength(500);
+        RuleFor(x => x.Note).MaximumLength(Ottoman.Domain.Reservations.BookingPolicy.MaxNoteLength);
     }
 }
 
 public class CancelReservationRequestValidator : AbstractValidator<CancelReservationRequest>
 {
-    public CancelReservationRequestValidator() => RuleFor(x => x.Reason).MaximumLength(300);
+    public CancelReservationRequestValidator() => RuleFor(x => x.Reason).MaximumLength(Ottoman.Domain.Reservations.CancellationRules.MaxReasonLength);
 }
 
 public class RescheduleReservationRequestValidator : AbstractValidator<RescheduleReservationRequest>
