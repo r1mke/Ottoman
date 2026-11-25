@@ -97,12 +97,9 @@ class _ProductDialogState extends State<ProductDialog> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    String? required(String? v) =>
-        (v == null || v.trim().isEmpty) ? t.requiredField : null;
-    String? wholeNumber(String? v) {
-      final n = int.tryParse(v ?? '');
-      return (n == null || n < 0) ? t.invalidNumber : null;
-    }
+    // Stock and its threshold: 0 to FieldLimits.stockMax, as the server takes them.
+    String? wholeNumber(String? v) =>
+        Validators.wholeNumber(t, v, max: FieldLimits.stockMax);
 
     return AlertDialog(
       title: DialogHeader(widget.product == null ? t.newProduct : t.edit),
@@ -117,14 +114,27 @@ class _ProductDialogState extends State<ProductDialog> {
                 TextFormField(
                   key: const Key('prod_name'),
                   controller: _name,
+                  maxLength: FieldLimits.productName,
                   decoration: InputDecoration(labelText: t.name),
-                  validator: required,
+                  validator: (v) => Validators.text(
+                    t,
+                    v,
+                    max: FieldLimits.productName,
+                    required: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  key: const Key('prod_description'),
                   controller: _description,
                   decoration: InputDecoration(labelText: t.description),
                   maxLines: 2,
+                  maxLength: FieldLimits.productDescription,
+                  validator: (v) => Validators.text(
+                    t,
+                    v,
+                    max: FieldLimits.productDescription,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -171,12 +181,11 @@ class _ProductDialogState extends State<ProductDialog> {
                         decoration: InputDecoration(
                           labelText: '${t.price} (${t.currencyShort})',
                         ),
-                        validator: (v) {
-                          final n = double.tryParse(
-                            (v ?? '').replaceAll(',', '.'),
-                          );
-                          return (n == null || n <= 0) ? t.invalidNumber : null;
-                        },
+                        validator: (v) => Validators.price(
+                          t,
+                          v,
+                          max: FieldLimits.productPriceMax.toDouble(),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -209,11 +218,17 @@ class _ProductDialogState extends State<ProductDialog> {
                   ),
                   validator: (v) {
                     if (v == null || v.trim().isEmpty) return null;
-                    final n = double.tryParse(v.replaceAll(',', '.'));
-                    final regular = double.tryParse(
-                      _price.text.replaceAll(',', '.'),
+                    // Same shape as the price (above 0, two decimals), and lower than it.
+                    final shape = Validators.price(
+                      t,
+                      v,
+                      max: FieldLimits.productPriceMax.toDouble(),
                     );
-                    if (n == null || n <= 0) return t.invalidNumber;
+                    if (shape != null) return shape;
+                    final n = double.parse(v.trim().replaceAll(',', '.'));
+                    final regular = double.tryParse(
+                      _price.text.trim().replaceAll(',', '.'),
+                    );
                     return (regular != null && n >= regular)
                         ? t.salePriceTooHigh
                         : null;
@@ -321,7 +336,8 @@ class _StockDialogState extends State<StockDialog> {
   Future<void> _apply() async {
     final t = AppLocalizations.of(context);
     final delta = int.tryParse(_delta.text.trim());
-    if (delta == null || delta == 0) {
+    // Not zero, and at most FieldLimits.stockMax either way (the server's range).
+    if (delta == null || delta == 0 || delta.abs() > FieldLimits.stockMax) {
       setState(() => _error = t.invalidNumber);
       return;
     }
@@ -503,7 +519,11 @@ class _NamesDialogState extends State<NamesDialog> {
                   child: TextField(
                     key: const Key('names_new'),
                     controller: _new,
-                    decoration: InputDecoration(labelText: t.name),
+                    maxLength: FieldLimits.shortName,
+                    decoration: InputDecoration(
+                      labelText: t.name,
+                      counterText: '',
+                    ),
                     onSubmitted: (_) => _add(),
                   ),
                 ),
@@ -667,6 +687,7 @@ class _RenameDialogState extends State<_RenameDialog> {
         key: const Key('rename_field'),
         controller: _controller,
         autofocus: true,
+        maxLength: FieldLimits.shortName,
         decoration: InputDecoration(labelText: t.name),
       ),
       actions: [

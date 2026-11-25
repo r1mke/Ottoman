@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import '../../widgets/list_search_field.dart';
@@ -310,6 +311,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           const SizedBox(height: 12),
                           TextField(
                             key: const Key('target_search'),
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(
+                                FieldLimits.search,
+                              ),
+                            ],
                             controller: _search,
                             decoration: InputDecoration(
                               labelText: t.searchClient,
@@ -343,7 +349,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         TextFormField(
                           key: const Key('msg_title'),
                           controller: _title,
-                          maxLength: 120,
+                          maxLength: FieldLimits.announcementTitle,
                           decoration: InputDecoration(
                             labelText: t.messageTitle,
                           ),
@@ -355,7 +361,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           key: const Key('msg_body'),
                           controller: _body,
                           maxLines: 5,
-                          maxLength: 2000,
+                          maxLength: FieldLimits.announcementBody,
                           decoration: InputDecoration(
                             labelText: t.messageBody,
                             alignLabelWithHint: true,
@@ -749,7 +755,7 @@ class _AnnouncementEditDialogState extends State<AnnouncementEditDialog> {
                 TextFormField(
                   key: const Key('edit_title'),
                   controller: _title,
-                  maxLength: 120,
+                  maxLength: FieldLimits.announcementTitle,
                   decoration: InputDecoration(labelText: t.messageTitle),
                   validator: required,
                 ),
@@ -757,7 +763,7 @@ class _AnnouncementEditDialogState extends State<AnnouncementEditDialog> {
                   key: const Key('edit_body'),
                   controller: _body,
                   maxLines: 5,
-                  maxLength: 2000,
+                  maxLength: FieldLimits.announcementBody,
                   decoration: InputDecoration(
                     labelText: t.messageBody,
                     alignLabelWithHint: true,

@@ -190,6 +190,28 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a service longer than 480 minutes or priced above 10 000 is refused here, as on the server',
+    (tester) async {
+      final rec = await _adminShell(tester);
+      await tester.tap(find.text('Usluge').first);
+      await tester.pumpAndSettle();
+      final t = lookupAppLocalizations(const Locale('bs'));
+
+      await tester.tap(find.byKey(const Key('add_service')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('svc_name')), 'Nova');
+      await tester.enterText(find.byKey(const Key('svc_price')), '10000,50');
+      await tester.enterText(find.byKey(const Key('svc_duration')), '485');
+      await tester.tap(find.byKey(const Key('svc_save')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.invalidPrice), findsOneWidget);
+      expect(find.text(t.invalidWholeNumber(5, 480)), findsOneWidget);
+      expect(rec.lastWhere('POST', '/services'), isNull);
+    },
+  );
+
   testWidgets('saving a valid service posts a normalised body', (tester) async {
     final rec = await _adminShell(tester);
     await tester.tap(find.text('Usluge').first);

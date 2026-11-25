@@ -270,8 +270,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.where('POST', '/products'), isEmpty);
-    expect(find.text('Unesite ispravan broj'), findsOneWidget);
+    expect(
+      find.text(lookupAppLocalizations(const Locale('bs')).invalidPrice),
+      findsOneWidget,
+    );
   });
+
+  testWidgets(
+    'products: price, sale price and stock follow the server limits',
+    (tester) async {
+      final api = await _open(tester, 'Proizvodi');
+      final t = lookupAppLocalizations(const Locale('bs'));
+
+      await tester.tap(find.byKey(const Key('add_product')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('prod_name')), 'X');
+      // Three decimals and above 100 000 are refused by the server.
+      await tester.enterText(find.byKey(const Key('prod_price')), '100000,01');
+      await tester.enterText(find.byKey(const Key('prod_sale')), '9,999');
+      await tester.enterText(
+        find.byKey(const Key('prod_stock')),
+        '${FieldLimits.stockMax + 1}',
+      );
+      await tester.tap(find.byKey(const Key('prod_save')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.invalidPrice), findsNWidgets(2));
+      expect(
+        find.text(t.invalidWholeNumber(0, FieldLimits.stockMax)),
+        findsOneWidget,
+      );
+      expect(api.where('POST', '/products'), isEmpty);
+
+      // The largest values the server takes go through.
+      await tester.enterText(find.byKey(const Key('prod_price')), '100000');
+      await tester.enterText(find.byKey(const Key('prod_sale')), '99999,99');
+      await tester.enterText(
+        find.byKey(const Key('prod_stock')),
+        '${FieldLimits.stockMax}',
+      );
+      await tester.tap(find.byKey(const Key('prod_save')));
+      await tester.pumpAndSettle();
+      expect(api.where('POST', '/products'), isNotEmpty);
+    },
+  );
 
   testWidgets(
     'products: stock adjustment sends the delta; a server refusal is shown',

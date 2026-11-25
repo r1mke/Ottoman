@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import 'product_dialogs.dart';
@@ -138,6 +139,9 @@ class _ProductsPageState extends State<ProductsPage> {
                 width: 280,
                 child: TextField(
                   key: const Key('products_search'),
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(FieldLimits.search),
+                  ],
                   controller: _search,
                   decoration: InputDecoration(
                     hintText: t.searchHint,

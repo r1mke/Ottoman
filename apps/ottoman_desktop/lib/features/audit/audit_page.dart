@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 /// Admin: who changed what and when. Read-only; entries cannot be edited or removed from here or anywhere else.
@@ -42,6 +43,9 @@ class _AuditPageState extends State<AuditPage> {
             width: 420,
             child: TextField(
               key: const Key('audit_search'),
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(FieldLimits.search),
+              ],
               controller: _search,
               decoration: InputDecoration(
                 hintText: t.auditSearchHint,

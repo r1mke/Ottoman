@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import '../images/picture_editor.dart';
@@ -905,6 +906,9 @@ class _SectionDialogState extends State<SectionDialog> {
                   ),
                   TextField(
                     key: const Key('section_product_search'),
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(FieldLimits.search),
+                    ],
                     controller: _search,
                     decoration: InputDecoration(
                       labelText: t.searchProducts,
@@ -1087,6 +1091,9 @@ class _ProductPicturePickerDialogState
           children: [
             TextField(
               key: const Key('picker_search'),
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(FieldLimits.search),
+              ],
               controller: _search,
               decoration: InputDecoration(
                 labelText: t.searchProducts,

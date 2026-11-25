@@ -480,7 +480,7 @@ class _WorkDialogState extends State<WorkDialog> {
                     TextFormField(
                       key: const Key('work_caption'),
                       controller: _caption,
-                      maxLength: 200,
+                      maxLength: FieldLimits.galleryCaption,
                       decoration: InputDecoration(labelText: t.captionOptional),
                     ),
                     SwitchListTile(
@@ -641,6 +641,7 @@ class _StylesDialogState extends State<StylesDialog> {
           key: const Key('rename_style_field'),
           controller: controller,
           autofocus: true,
+          maxLength: FieldLimits.shortName,
           decoration: InputDecoration(labelText: t.styleName),
         ),
         actions: [
@@ -677,7 +678,11 @@ class _StylesDialogState extends State<StylesDialog> {
                   child: TextField(
                     key: const Key('new_style_field'),
                     controller: _name,
-                    decoration: InputDecoration(labelText: t.styleName),
+                    maxLength: FieldLimits.shortName,
+                    decoration: InputDecoration(
+                      labelText: t.styleName,
+                      counterText: '',
+                    ),
                     onSubmitted: (_) => _add(),
                   ),
                 ),

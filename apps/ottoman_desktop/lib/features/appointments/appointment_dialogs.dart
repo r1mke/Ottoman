@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 /// Admin edit: move an open reservation to another free time. The reservation itself is treated as free.
@@ -217,6 +218,9 @@ class _NewAppointmentDialogState extends State<NewAppointmentDialog> {
             children: [
               TextField(
                 key: const Key('client_search'),
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(FieldLimits.search),
+                ],
                 controller: _search,
                 decoration: InputDecoration(
                   labelText: t.searchClient,
@@ -304,7 +308,9 @@ class _NewAppointmentDialogState extends State<NewAppointmentDialog> {
                   }),
                 ),
               TextField(
+                key: const Key('appointment_note'),
                 controller: _note,
+                maxLength: FieldLimits.note,
                 decoration: InputDecoration(labelText: t.note),
               ),
               if (_error != null)

@@ -278,6 +278,41 @@ void main() {
 }
 
 void genderTests() {
+  testWidgets('name, phone and bio stop at the server limits', (tester) async {
+    final server = await _open(tester);
+
+    String typed(String key) {
+      return tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(Key(key)),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text;
+    }
+
+    await tester.enterText(find.byKey(const Key('emp_last')), 'a' * 150);
+    await tester.enterText(find.byKey(const Key('emp_phone')), '0' * 40);
+    await tester.ensureVisible(find.byKey(const Key('emp_bio')));
+    await tester.enterText(find.byKey(const Key('emp_bio')), 'b' * 600);
+    await tester.pump();
+    expect(typed('emp_last'), hasLength(FieldLimits.personName));
+    expect(typed('emp_phone'), hasLength(FieldLimits.phone));
+    expect(typed('emp_bio'), hasLength(FieldLimits.bio));
+
+    // Thirty zeros are not a Bosnian number: refused here, as on the server.
+    await tester.ensureVisible(find.text('Spremi'));
+    await tester.tap(find.text('Spremi'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(lookupAppLocalizations(const Locale('bs')).invalidPhone),
+      findsOneWidget,
+    );
+    expect(server.sent('PUT', '/employees/e1'), isEmpty);
+  });
+
   testWidgets('a barber has a gender, shown in the form and sent on save', (
     tester,
   ) async {

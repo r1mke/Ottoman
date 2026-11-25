@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import '../../widgets/account_lock.dart';
@@ -63,6 +64,9 @@ class _ClientsPageState extends State<ClientsPage> {
             width: 420,
             child: TextField(
               key: const Key('client_search'),
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(FieldLimits.search),
+              ],
               controller: _search,
               decoration: InputDecoration(
                 hintText: t.clientSearchHint,

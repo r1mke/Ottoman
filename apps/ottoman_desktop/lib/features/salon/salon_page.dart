@@ -236,32 +236,53 @@ class _SalonFormState extends State<SalonForm> {
                         TextFormField(
                           key: const Key('salon_name'),
                           controller: _name,
+                          maxLength: FieldLimits.salonName,
                           decoration: InputDecoration(labelText: t.salonName),
-                          validator: (v) => Validators.required(t, v),
+                          validator: (v) => Validators.text(
+                            t,
+                            v,
+                            max: FieldLimits.salonName,
+                            required: true,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
                           key: const Key('salon_description'),
                           controller: _description,
                           maxLines: 4,
-                          maxLength: 1000,
+                          maxLength: FieldLimits.salonDescription,
                           decoration: InputDecoration(
                             labelText: t.description,
                             alignLabelWithHint: true,
+                          ),
+                          validator: (v) => Validators.text(
+                            t,
+                            v,
+                            max: FieldLimits.salonDescription,
                           ),
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
                           key: const Key('salon_address'),
                           controller: _address,
+                          maxLength: FieldLimits.salonAddress,
                           decoration: InputDecoration(labelText: t.address),
+                          validator: (v) => Validators.text(
+                            t,
+                            v,
+                            max: FieldLimits.salonAddress,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
                           key: const Key('salon_phone'),
                           controller: _phone,
                           keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(labelText: t.phone),
+                          maxLength: FieldLimits.phone,
+                          decoration: InputDecoration(
+                            labelText: t.phone,
+                            counterText: '',
+                          ),
                           validator: (v) => Validators.phone(t, v),
                         ),
                         const SizedBox(height: 16),
@@ -272,8 +293,12 @@ class _SalonFormState extends State<SalonForm> {
                           decoration: InputDecoration(
                             labelText: t.mapsLink,
                             helperText: t.mapsLinkHint,
+                            counterText: '',
                           ),
-                          validator: (v) => Validators.url(t, v),
+                          maxLength: FieldLimits.mapsUrl,
+                          validator: (v) =>
+                              Validators.url(t, v) ??
+                              Validators.text(t, v, max: FieldLimits.mapsUrl),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
@@ -282,8 +307,12 @@ class _SalonFormState extends State<SalonForm> {
                           keyboardType: TextInputType.url,
                           decoration: InputDecoration(
                             labelText: t.instagramLink,
+                            counterText: '',
                           ),
-                          validator: (v) => Validators.url(t, v),
+                          maxLength: FieldLimits.socialUrl,
+                          validator: (v) =>
+                              Validators.url(t, v) ??
+                              Validators.text(t, v, max: FieldLimits.socialUrl),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
@@ -292,8 +321,12 @@ class _SalonFormState extends State<SalonForm> {
                           keyboardType: TextInputType.url,
                           decoration: InputDecoration(
                             labelText: t.facebookLink,
+                            counterText: '',
                           ),
-                          validator: (v) => Validators.url(t, v),
+                          maxLength: FieldLimits.socialUrl,
+                          validator: (v) =>
+                              Validators.url(t, v) ??
+                              Validators.text(t, v, max: FieldLimits.socialUrl),
                         ),
                         const SizedBox(height: 16),
                         LocationPicker(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 /// The search box above an admin list: the server filters, so a search runs on Enter (and clearing resets it).
@@ -43,6 +44,8 @@ class _ListSearchFieldState extends State<ListSearchField> {
       child: TextField(
         key: widget.fieldKey,
         controller: _text,
+        // The server refuses a longer search (FieldLimits.Search); the box simply stops there.
+        inputFormatters: [LengthLimitingTextInputFormatter(FieldLimits.search)],
         decoration: InputDecoration(
           hintText: widget.hint,
           prefixIcon: const Icon(Icons.search),

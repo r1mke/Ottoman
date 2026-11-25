@@ -216,9 +216,6 @@ class _ServiceDialogState extends State<ServiceDialog> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    String? required(String? v) =>
-        (v == null || v.trim().isEmpty) ? t.requiredField : null;
-
     return AlertDialog(
       title: DialogHeader(widget.service == null ? t.add : t.edit),
       content: SizedBox(
@@ -232,14 +229,27 @@ class _ServiceDialogState extends State<ServiceDialog> {
                 TextFormField(
                   key: const Key('svc_name'),
                   controller: _name,
+                  maxLength: FieldLimits.serviceName,
                   decoration: InputDecoration(labelText: t.name),
-                  validator: required,
+                  validator: (v) => Validators.text(
+                    t,
+                    v,
+                    max: FieldLimits.serviceName,
+                    required: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  key: const Key('svc_description'),
                   controller: _description,
                   decoration: InputDecoration(labelText: t.description),
                   maxLines: 2,
+                  maxLength: FieldLimits.serviceDescription,
+                  validator: (v) => Validators.text(
+                    t,
+                    v,
+                    max: FieldLimits.serviceDescription,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -254,12 +264,11 @@ class _ServiceDialogState extends State<ServiceDialog> {
                         decoration: InputDecoration(
                           labelText: '${t.price} (${t.currencyShort})',
                         ),
-                        validator: (v) {
-                          final n = double.tryParse(
-                            (v ?? '').replaceAll(',', '.'),
-                          );
-                          return (n == null || n <= 0) ? t.invalidNumber : null;
-                        },
+                        validator: (v) => Validators.price(
+                          t,
+                          v,
+                          max: FieldLimits.servicePriceMax.toDouble(),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -269,11 +278,7 @@ class _ServiceDialogState extends State<ServiceDialog> {
                         controller: _duration,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(labelText: t.duration),
-                        validator: (v) {
-                          final n = int.tryParse(v ?? '');
-                          if (n == null || n <= 0) return t.invalidNumber;
-                          return n % 5 == 0 ? null : t.durationStepError;
-                        },
+                        validator: (v) => Validators.duration(t, v),
                       ),
                     ),
                   ],

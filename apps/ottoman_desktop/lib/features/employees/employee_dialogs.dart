@@ -134,9 +134,6 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    String? required(String? v) =>
-        (v == null || v.trim().isEmpty) ? t.requiredField : null;
-
     return AlertDialog(
       title: DialogHeader(_isNew ? t.add : t.edit),
       content: SizedBox(
@@ -153,8 +150,9 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                       child: TextFormField(
                         key: const Key('emp_first'),
                         controller: _first,
+                        maxLength: FieldLimits.personName,
                         decoration: InputDecoration(labelText: t.firstName),
-                        validator: required,
+                        validator: (v) => Validators.personName(t, v),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -162,8 +160,9 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                       child: TextFormField(
                         key: const Key('emp_last'),
                         controller: _last,
+                        maxLength: FieldLimits.personName,
                         decoration: InputDecoration(labelText: t.lastName),
-                        validator: required,
+                        validator: (v) => Validators.personName(t, v),
                       ),
                     ),
                   ],
@@ -173,9 +172,12 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                   TextFormField(
                     key: const Key('emp_email'),
                     controller: _email,
-                    decoration: InputDecoration(labelText: t.email),
-                    validator: (v) =>
-                        (v == null || !v.contains('@')) ? t.invalidEmail : null,
+                    maxLength: FieldLimits.email,
+                    decoration: InputDecoration(
+                      labelText: t.email,
+                      counterText: '',
+                    ),
+                    validator: (v) => Validators.email(t, v),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -187,7 +189,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                       helperText: t.passwordRules,
                       helperMaxLines: 2,
                     ),
-                    validator: required,
+                    validator: (v) => Validators.newPassword(t, v),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -195,7 +197,11 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                   key: const Key('emp_phone'),
                   controller: _phone,
                   keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(labelText: t.phone),
+                  maxLength: FieldLimits.phone,
+                  decoration: InputDecoration(
+                    labelText: t.phone,
+                    counterText: '',
+                  ),
                   validator: (v) => Validators.phone(t, v),
                 ),
                 const SizedBox(height: 12),
@@ -224,9 +230,12 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  key: const Key('emp_bio'),
                   controller: _bio,
                   decoration: InputDecoration(labelText: t.bio),
                   maxLines: 2,
+                  maxLength: FieldLimits.bio,
+                  validator: (v) => Validators.text(t, v, max: FieldLimits.bio),
                 ),
                 if (!_isNew)
                   Align(
@@ -801,7 +810,7 @@ class _TitleListDialogState extends State<TitleListDialog> {
                   child: TextField(
                     key: const Key('title_new'),
                     controller: _name,
-                    maxLength: 100,
+                    maxLength: FieldLimits.shortName,
                     buildCounter: (
                       _, {
                       required currentLength,
@@ -926,7 +935,7 @@ class _RenameTitleDialogState extends State<_RenameTitleDialog> {
         child: TextField(
           key: const Key('title_rename_field'),
           controller: _field,
-          maxLength: 100,
+          maxLength: FieldLimits.shortName,
           autofocus: true,
           decoration: InputDecoration(labelText: t.titleName),
           onSubmitted: (v) => Navigator.pop(context, v),
