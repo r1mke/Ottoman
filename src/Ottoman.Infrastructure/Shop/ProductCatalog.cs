@@ -9,7 +9,8 @@ using Ottoman.Infrastructure.Persistence;
 
 namespace Ottoman.Infrastructure.Shop;
 
-public class ProductCatalog(OttomanDbContext db, IRecommendationCache recommendations, ImageUrlBuilder images) : IProductCatalog
+public class ProductCatalog(
+    OttomanDbContext db, IRecommendationCache recommendations, ImageUrlBuilder images, IImageAttachments attachments) : IProductCatalog
 {
     // ---------------------------------------------------------------- overview
 
@@ -183,12 +184,15 @@ public class ProductCatalog(OttomanDbContext db, IRecommendationCache recommenda
     {
         // One conditional UPDATE: the stock can never go negative, whatever else is running.
         var rows = await db.Products
-            .Where(p => p.Id == id && p.Stock + delta >= 0)
+            .Where(p => p.Id == id && p.Stock + delta >= 0 && p.Stock + delta <= Ottoman.Domain.FieldLimits.StockMax)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock + delta), ct);
         if (rows == 1) return Result<ProductDto>.Ok((await LoadDtoAsync(id, ct))!);
 
+        // Never above the maximum either: a product with more could no longer be edited (the form checks the same limit).
         return await db.Products.AnyAsync(p => p.Id == id, ct)
-            ? Result<ProductDto>.Conflict("Zaliha ne može biti negativna.")
+            ? Result<ProductDto>.Conflict(delta > 0
+                ? $"Zaliha ne može biti veća od {Ottoman.Domain.FieldLimits.StockMax:N0}."
+                : "Zaliha ne može biti negativna.")
             : Result<ProductDto>.NotFound();
     }
 
@@ -293,11 +297,14 @@ public class ProductCatalog(OttomanDbContext db, IRecommendationCache recommenda
     {
         // One statement: the brand goes only while nothing points at it, so products never lose their brand silently
         // (the FK would SET NULL) and no shop section is left filtering by a brand that no longer exists.
+        var logoKey = await db.Brands.Where(b => b.Id == id).Select(b => b.LogoKey).FirstOrDefaultAsync(ct);
         var rows = await db.Brands
             .Where(b => b.Id == id && !db.Products.Any(p => p.BrandId == id) && !db.ShopSections.Any(BrandUse(id)))
             .ExecuteDeleteAsync(ct);
         if (rows == 1)
         {
+            // The logo goes with the brand: without this the picture would stay in the image store with nothing pointing at it.
+            if (logoKey is not null) await attachments.DiscardImageAsync(logoKey);
             recommendations.Invalidate();
             return Result<bool>.Ok(true);
         }

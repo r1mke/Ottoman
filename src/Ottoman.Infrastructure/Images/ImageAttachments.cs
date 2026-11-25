@@ -344,15 +344,30 @@ public class ImageAttachments(
         return new Prepared(buffer, hash, null);
     }
 
+    /// <summary>
+    /// Deletes a picture the database no longer points at. A short outage of the image host should not leave an
+    /// orphan, so it is tried a few times; if it still fails the key is logged (that is the only trace of it).
+    /// </summary>
     private async Task TryDeleteAsync(string key)
     {
-        try
+        TimeSpan[] pauses = [TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(1)];
+        for (var attempt = 0; ; attempt++)
         {
-            await store.DeleteAsync(key, CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            log.LogWarning(ex, "Could not delete image {Key} from the store; it is now an orphan", key);
+            try
+            {
+                await store.DeleteAsync(key, CancellationToken.None);
+                return;
+            }
+            catch (Exception ex)
+            {
+                if (attempt < pauses.Length)
+                {
+                    await Task.Delay(pauses[attempt]);
+                    continue;
+                }
+                log.LogWarning(ex, "Could not delete image {Key} from the store after {Attempts} attempts; it is now an orphan", key, attempt + 1);
+                return;
+            }
         }
     }
 }
