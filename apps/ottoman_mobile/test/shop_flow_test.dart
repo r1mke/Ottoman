@@ -318,6 +318,9 @@ Finder _hubScrollable() => find
     .first;
 
 void main() {
+  // A session hint shared by the shop screens; every test starts without it.
+  setUp(AwaitingPayments.ids.clear);
+
   testWidgets('the shop lists products and flags what is out of stock', (
     tester,
   ) async {
@@ -478,7 +481,10 @@ void main() {
       reason: 'one key per intention to order, so a repeat cannot order twice',
     );
 
-    expect(find.text('Narudžba je zaprimljena.'), findsOneWidget);
+    expect(
+      find.text('Narudžba je zaprimljena.'),
+      findsOneWidget,
+    ); // pay on receipt
     // Back on the shop's entry page with an empty basket (no badge).
     expect(find.byKey(const Key('shop_search')), findsOneWidget);
     final cartBadge = find.descendant(
@@ -525,7 +531,15 @@ void main() {
     expect(sent['paymentMethod'], 'Card');
     expect(sent['fulfilment'], 'Pickup');
     expect(card.paid.single.paymentClientSecret, 'pi_1_secret_x');
-    expect(find.text('Narudžba je zaprimljena.'), findsOneWidget);
+    // The sheet says paid, but the server has not confirmed it yet: no success message, the order waits in
+    // "My orders" and the snackbar leads there.
+    expect(find.byKey(const Key('payment_not_confirmed')), findsOneWidget);
+    expect(find.textContaining('Uplata čeka potvrdu'), findsOneWidget);
+    expect(find.text('Moje narudžbe'), findsOneWidget);
+    expect(
+      find.text('Plaćanje je potvrđeno. Narudžba je zaprimljena.'),
+      findsNothing,
+    );
     // The app never records the payment itself: it asks the server to verify it.
     expect(api.last('POST', '/orders/7/confirm-payment'), isNotNull);
   });
@@ -588,7 +602,10 @@ void main() {
 
       expect(api.last('POST', '/orders/7/confirm-payment'), isNotNull);
       expect(api.last('POST', '/cancel'), isNull);
-      expect(find.text('Narudžba je zaprimljena.'), findsOneWidget);
+      expect(
+        find.text('Plaćanje je potvrđeno. Narudžba je zaprimljena.'),
+        findsOneWidget,
+      );
     },
   );
 
@@ -732,8 +749,29 @@ void main() {
     await openUnpaidOrder(tester, _FakeCard(CardPaymentResult.paid));
     await tester.tap(find.byKey(const Key('pay_7')));
     await tester.pumpAndSettle();
-    expect(find.text('Plaćanje je uspjelo. Hvala!'), findsOneWidget);
+    // The sheet says paid but the server has not confirmed it: no "success", the card says it is pending.
+    expect(find.text('Plaćanje je uspjelo. Hvala!'), findsNothing);
+    expect(find.textContaining('Uplata čeka potvrdu'), findsWidgets);
+    expect(find.byKey(const Key('awaiting_7')), findsOneWidget);
+    expect(find.byKey(const Key('pay_7')), findsNothing);
   });
+
+  testWidgets(
+    'paying from my orders reports success once the server confirms',
+    (tester) async {
+      final api = await openUnpaidOrder(
+        tester,
+        _FakeCard(CardPaymentResult.paid),
+      );
+      api.paidOnConfirm = {
+        ..._order(status: 'Placed', method: 'Card'),
+        'isPaid': true,
+      };
+      await tester.tap(find.byKey(const Key('pay_7')));
+      await tester.pumpAndSettle();
+      expect(find.text('Plaćanje je uspjelo. Hvala!'), findsOneWidget);
+    },
+  );
 
   testWidgets('closing the sheet from my orders says it can be paid later', (
     tester,

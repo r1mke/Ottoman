@@ -578,10 +578,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paymentStatusRefundPending => 'Refund pending';
 
   @override
-  String get paymentNotConfirmed =>
-      'The payment was not confirmed. The order waits for payment in \"My orders\"; if it stays unpaid, it closes on its own.';
-
-  @override
   String get paymentSucceeded => 'Payment successful. Thank you!';
 
   @override
@@ -1931,4 +1927,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payOnDelivery => 'On delivery (cash on delivery)';
+
+  @override
+  String get paymentAwaitingConfirmation =>
+      'The payment is awaiting confirmation. The order is in My orders; its status updates as soon as the payment is confirmed.';
+
+  @override
+  String get paymentConfirmedOrderPlaced =>
+      'Payment confirmed. The order has been placed.';
+
+  @override
+  String get paymentAwaitingShort => 'Payment pending';
 }

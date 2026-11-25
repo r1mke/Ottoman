@@ -67,19 +67,21 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       final fresh = await widget.shop.order(o.id);
       if (!fresh.awaitsPayment) return;
       final result = await widget.cardPayment.pay(fresh);
-      // Success or an unclear error: the server verifies with the processor (the app never records a payment).
-      if (result == CardPaymentResult.paid ||
-          result == CardPaymentResult.failed) {
-        if (await widget.shop.verifyPaid(o.id)) {
-          say(t.paymentSucceeded);
-          return;
-        }
+      // Success or an unclear error: the server verifies with the processor (the app never records a payment),
+      // and only its confirmation counts as a successful payment.
+      final confirmed =
+          (result == CardPaymentResult.paid ||
+              result == CardPaymentResult.failed) &&
+          await widget.shop.verifyPaid(o.id);
+      final outcome = paymentOutcome(result, serverConfirmed: confirmed);
+      if (outcome == PaymentOutcome.awaitingConfirmation) {
+        AwaitingPayments.ids.add(o.id);
       }
-      say(switch (result) {
-        CardPaymentResult.paid => t.paymentSucceeded,
-        CardPaymentResult.cancelled => t.paymentCancelledPayLater,
-        CardPaymentResult.unavailable => t.cardUnavailable,
-        CardPaymentResult.failed => t.paymentNotConfirmed,
+      say(switch (outcome) {
+        PaymentOutcome.confirmed => t.paymentSucceeded,
+        PaymentOutcome.awaitingConfirmation => t.paymentAwaitingConfirmation,
+        PaymentOutcome.cancelled => t.paymentCancelledPayLater,
+        PaymentOutcome.unavailable => t.cardUnavailable,
       });
     } on AppException catch (e) {
       say(e.message);
@@ -112,10 +114,14 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, i) {
               final o = page.items[i];
+              // The server's word wins: once it reports the order paid or closed, the hint is dropped.
+              if (!o.awaitsPayment) AwaitingPayments.ids.remove(o.id);
+              final awaiting = AwaitingPayments.ids.contains(o.id);
               return OrderCard(
                 order: o,
+                awaitingConfirmation: awaiting,
                 onCancel: o.clientCanCancel ? () => _cancel(o) : null,
-                onPay: o.awaitsPayment && _paying == null
+                onPay: o.awaitsPayment && !awaiting && _paying == null
                     ? () => _pay(o)
                     : null,
               );
@@ -128,9 +134,18 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
 }
 
 class OrderCard extends StatelessWidget {
-  const OrderCard({super.key, required this.order, this.onCancel, this.onPay});
+  const OrderCard({
+    super.key,
+    required this.order,
+    this.onCancel,
+    this.onPay,
+    this.awaitingConfirmation = false,
+  });
 
   final ShopOrder order;
+
+  /// The card sheet finished but the server has not confirmed the payment yet.
+  final bool awaitingConfirmation;
   final VoidCallback? onCancel;
   final VoidCallback? onPay;
 
@@ -176,6 +191,27 @@ class OrderCard extends StatelessWidget {
               ],
             ),
             Text(o.itemSummary),
+            // The sheet finished but the server has not confirmed the payment yet.
+            if (awaitingConfirmation)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  key: Key('awaiting_${o.id}'),
+                  children: [
+                    Icon(Icons.hourglass_top, size: 16, color: scheme.tertiary),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        t.paymentAwaitingShort,
+                        style: TextStyle(
+                          color: scheme.tertiary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (o.cancelReason != null && o.cancelReason!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

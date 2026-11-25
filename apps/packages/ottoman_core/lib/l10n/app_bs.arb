@@ -238,7 +238,6 @@
   "paymentStatusFailed": "Neuspjelo",
   "paymentStatusRefunded": "Vraćeno",
   "paymentStatusRefundPending": "Povrat u obradi",
-  "paymentNotConfirmed": "Plaćanje nije potvrđeno. Narudžba čeka uplatu u „Moje narudžbe“; ako ostane neplaćena, sama se zatvara.",
   "paymentSucceeded": "Plaćanje je uspjelo. Hvala!",
   "paymentCancelledPayLater": "Plaćanje je otkazano. Narudžbu možete platiti kasnije.",
   "none": "Bez",
@@ -733,5 +732,8 @@
   "deliveryAddressRequired": "Unesite adresu za dostavu (ulica i broj).",
   "deliveryCityRequired": "Unesite grad za dostavu.",
   "deliveryPhoneRequired": "Unesite broj telefona za dostavu.",
-  "payOnDelivery": "Pri dostavi (pouzećem)"
+  "payOnDelivery": "Pri dostavi (pouzećem)",
+  "paymentAwaitingConfirmation": "Uplata čeka potvrdu. Narudžba je u „Moje narudžbe“; status se osvježava čim stigne potvrda plaćanja.",
+  "paymentConfirmedOrderPlaced": "Plaćanje je potvrđeno. Narudžba je zaprimljena.",
+  "paymentAwaitingShort": "Uplata čeka potvrdu"
 }

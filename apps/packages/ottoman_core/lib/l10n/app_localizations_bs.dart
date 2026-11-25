@@ -578,10 +578,6 @@ class AppLocalizationsBs extends AppLocalizations {
   String get paymentStatusRefundPending => 'Povrat u obradi';
 
   @override
-  String get paymentNotConfirmed =>
-      'Plaćanje nije potvrđeno. Narudžba čeka uplatu u „Moje narudžbe“; ako ostane neplaćena, sama se zatvara.';
-
-  @override
   String get paymentSucceeded => 'Plaćanje je uspjelo. Hvala!';
 
   @override
@@ -1928,4 +1924,15 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get payOnDelivery => 'Pri dostavi (pouzećem)';
+
+  @override
+  String get paymentAwaitingConfirmation =>
+      'Uplata čeka potvrdu. Narudžba je u „Moje narudžbe“; status se osvježava čim stigne potvrda plaćanja.';
+
+  @override
+  String get paymentConfirmedOrderPlaced =>
+      'Plaćanje je potvrđeno. Narudžba je zaprimljena.';
+
+  @override
+  String get paymentAwaitingShort => 'Uplata čeka potvrdu';
 }

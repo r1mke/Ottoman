@@ -1172,12 +1172,6 @@ abstract class AppLocalizations {
   /// **'Povrat u obradi'**
   String get paymentStatusRefundPending;
 
-  /// No description provided for @paymentNotConfirmed.
-  ///
-  /// In bs, this message translates to:
-  /// **'Plaćanje nije potvrđeno. Narudžba čeka uplatu u „Moje narudžbe“; ako ostane neplaćena, sama se zatvara.'**
-  String get paymentNotConfirmed;
-
   /// No description provided for @paymentSucceeded.
   ///
   /// In bs, this message translates to:
@@ -3697,6 +3691,24 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Pri dostavi (pouzećem)'**
   String get payOnDelivery;
+
+  /// No description provided for @paymentAwaitingConfirmation.
+  ///
+  /// In bs, this message translates to:
+  /// **'Uplata čeka potvrdu. Narudžba je u „Moje narudžbe“; status se osvježava čim stigne potvrda plaćanja.'**
+  String get paymentAwaitingConfirmation;
+
+  /// No description provided for @paymentConfirmedOrderPlaced.
+  ///
+  /// In bs, this message translates to:
+  /// **'Plaćanje je potvrđeno. Narudžba je zaprimljena.'**
+  String get paymentConfirmedOrderPlaced;
+
+  /// No description provided for @paymentAwaitingShort.
+  ///
+  /// In bs, this message translates to:
+  /// **'Uplata čeka potvrdu'**
+  String get paymentAwaitingShort;
 }
 
 class _AppLocalizationsDelegate

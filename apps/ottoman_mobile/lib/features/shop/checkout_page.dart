@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
+import 'my_orders_page.dart';
+
 /// The client chooses how the goods reach them (pickup in the salon or delivery to an address) and how to pay:
 /// by card now or on receipt (at the salon counter, or to the courier).
 class CheckoutPage extends StatefulWidget {
@@ -110,35 +112,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
         note: _note.text.trim().isEmpty ? null : _note.text.trim(),
       );
       if (order.awaitsPayment) {
-        // The card sheet needs a payment tied to an order, so the order exists while it is open. If the customer
-        // closed it nothing was paid: withdraw the order (stock goes back) and keep the basket as it was.
-        var result = await widget.cardPayment.pay(order);
-        if (result == CardPaymentResult.failed) {
-          // Not a plain cancel: the card may have been charged. Only the server knows; never withdraw such an
-          // order here. Unpaid, it waits in "My orders" and closes on its own when it expires.
-          if (await widget.shop.verifyPaid(order.id)) {
-            result = CardPaymentResult.paid;
-          } else {
-            messenger.showSnackBar(
-              SnackBar(
-                key: const Key('payment_not_confirmed'),
-                content: Text(t.paymentNotConfirmed),
-              ),
-            );
-            return;
-          }
-        }
-        if (result == CardPaymentResult.paid) {
-          // The sheet says it went through; the server checks with the processor and finalises the order. If it
-          // cannot confirm yet (still processing), the webhook does, so the customer is not held up here.
-          await widget.shop.verifyPaid(order.id);
-        }
-        if (result != CardPaymentResult.paid) {
+        // The card sheet needs a payment tied to an order, so the order exists while it is open.
+        final sheet = await widget.cardPayment.pay(order);
+        if (sheet == CardPaymentResult.cancelled ||
+            sheet == CardPaymentResult.unavailable) {
+          // Nothing was charged: withdraw the order (stock goes back) and keep the basket as it was.
           await _withdraw(order);
           messenger.showSnackBar(
             SnackBar(
               content: Text(
-                result == CardPaymentResult.unavailable
+                sheet == CardPaymentResult.unavailable
                     ? t.cardUnavailable
                     : t.paymentNotCompleted,
               ),
@@ -146,6 +129,49 @@ class _CheckoutPageState extends State<CheckoutPage> {
           );
           return;
         }
+        // Paid, or an unclear error: the card may have been charged, so only the server decides (it asks the
+        // processor itself). Success is shown only when it confirms; such an order is never withdrawn here.
+        final outcome = paymentOutcome(
+          sheet,
+          serverConfirmed: await widget.shop.verifyPaid(order.id),
+        );
+        if (outcome == PaymentOutcome.awaitingConfirmation) {
+          AwaitingPayments.ids.add(order.id);
+          // The sheet said it went through: the order exists, so the basket is done with. After an unclear error
+          // the basket stays; the order waits in "My orders" either way.
+          if (sheet == CardPaymentResult.paid) widget.cart.clear();
+          messenger.showSnackBar(
+            SnackBar(
+              key: const Key('payment_not_confirmed'),
+              duration: const Duration(seconds: 8),
+              content: Text(t.paymentAwaitingConfirmation),
+              action: SnackBarAction(
+                label: t.myOrders,
+                onPressed: () => navigator.push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MyOrdersPage(
+                      shop: widget.shop,
+                      cardPayment: widget.cardPayment,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          if (sheet == CardPaymentResult.paid) {
+            navigator.popUntil((r) => r.isFirst);
+          }
+          return;
+        }
+        widget.cart.clear();
+        messenger.showSnackBar(
+          SnackBar(
+            key: const Key('payment_confirmed'),
+            content: Text(t.paymentConfirmedOrderPlaced),
+          ),
+        );
+        navigator.popUntil((r) => r.isFirst);
+        return;
       }
       widget.cart.clear();
       messenger.showSnackBar(SnackBar(content: Text(t.orderPlaced)));
