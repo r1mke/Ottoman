@@ -252,6 +252,22 @@ public class EmployeeManagement(
             week[d.DayOfWeek] = new WorkingDay(start, end, bs, be);
         }
 
+        // A barber cannot work while the salon is closed: every day must lie inside the salon's opening time.
+        var opening = await db.SalonOpeningHours.AsNoTracking().ToListAsync(ct);
+        foreach (var (day, w) in week)
+        {
+            var row = opening.FirstOrDefault(h => h.Day == day);
+            var window = OpeningWindow.FromMinutes(row?.OpenMinutes, row?.CloseMinutes);
+            var name = OpeningWindow.DayName(day);
+            if (window is null)
+                return ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>.Of(
+                    Result<IReadOnlyList<WorkingHoursDto>>.Invalid($"Salon ne radi ({name}). Frizer ne može imati radno vrijeme tog dana."));
+            if (!window.Value.Contains(w))
+                return ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>.Of(
+                    Result<IReadOnlyList<WorkingHoursDto>>.Invalid(
+                        $"Radno vrijeme frizera ({name}) mora biti unutar radnog vremena salona ({window.Value})."));
+        }
+
         // Before anything is saved: future bookings the new week no longer covers are listed, not silently stranded.
         var future = await FutureBookingsAsync(id, ct);
         var misfits = ScheduleFit.Misfits(future.Select(b => b.Local), week).ToHashSet();

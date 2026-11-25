@@ -5,7 +5,11 @@ using Ottoman.Application.Catalog;
 using Ottoman.Application.Employees;
 using Ottoman.Application.Reservations;
 using Ottoman.Application.Shop;
+using Microsoft.Extensions.DependencyInjection;
+using Ottoman.Application.Scheduling;
+using Ottoman.Domain.Entities;
 using Ottoman.Domain.Scheduling;
+using Ottoman.Infrastructure.Persistence;
 
 namespace Ottoman.Api.IntegrationTests;
 
@@ -185,16 +189,14 @@ public class EdgeCaseFixTests(ApiFixture api)
     {
         var admin = await Admin();
         var (_, service) = await KerimAndService(admin);
-        var res = await admin.PostAsJsonAsync("/api/v1/employees", new
-        {
-            firstName = "Dupli",
-            lastName = "Servis",
-            email = TestClient.UniqueEmail("dup"),
-            password = "Str0ng_Pass!",
-            title = "Frizer",
-            serviceIds = new[] { service, service },
-        });
+        var res = await admin.PostAsJsonAsync("/api/v1/employees",
+            new CreateEmployeeRequest("Dupli", "Servis", TestClient.UniqueEmail("dup"), null, "Emp_Pass123!", "Barber", null, [service, service]));
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // The same request with each service once is fine, so the duplicate is what was refused.
+        (await admin.PostAsJsonAsync("/api/v1/employees",
+            new CreateEmployeeRequest("Dupli", "Servis", TestClient.UniqueEmail("dup"), null, "Emp_Pass123!", "Barber", null, [service])))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
     // ---- B5: a card payment below the processor's minimum
@@ -238,5 +240,86 @@ public class EdgeCaseFixTests(ApiFixture api)
 
         res.Headers.Contains("Server").Should().BeFalse();
         res.Headers.GetValues("Content-Security-Policy").Single().Should().Contain("default-src 'none'");
+    }
+
+    // ---- B2: a barber cannot work while the salon is closed
+
+    private async Task<string> NewBarber(HttpClient admin, int service)
+    {
+        var res = await admin.PostAsJsonAsync("/api/v1/employees",
+            new CreateEmployeeRequest("Radno", "Vrijeme", TestClient.UniqueEmail("rv"), null, "Emp_Pass123!", "Barber", null, [service]));
+        res.StatusCode.Should().Be(HttpStatusCode.Created);
+        return (await res.Content.ReadFromJsonAsync<EmployeeDto>())!.Id;
+    }
+
+    private static object Day(DayOfWeek day, string start, string end) =>
+        new { dayOfWeek = (int)day, start, end, breakStart = (string?)null, breakEnd = (string?)null };
+
+    [Fact]
+    public async Task A_barber_cannot_be_given_hours_outside_the_opening_time_of_the_salon()
+    {
+        var admin = await Admin();
+        var (_, service) = await KerimAndService(admin);
+        var id = await NewBarber(admin, service);
+        string Url() => $"/api/v1/employees/{id}/working-hours";
+
+        // Other tests change the salon's hours, so read what they are now instead of assuming the demo data.
+        var salon = (await admin.GetFromJsonAsync<Ottoman.Application.Salon.SalonProfileDto>("/api/v1/salon"))!;
+        var open = salon.Hours.First(h => h.Day == (int)DayOfWeek.Monday && h.OpenMinutes is not null && h.CloseMinutes is < 23 * 60);
+        static string Hhmm(int minutes) => $"{minutes / 60:00}:{minutes % 60:00}";
+
+        var late = await admin.PutAsJsonAsync(Url(), new { days = new[] { Day(DayOfWeek.Monday, Hhmm(open.OpenMinutes!.Value), Hhmm(open.CloseMinutes!.Value + 60)) } });
+        late.StatusCode.Should().Be(HttpStatusCode.BadRequest, "one hour past closing time is outside the salon's day");
+        (await late.Content.ReadAsStringAsync()).Should().Contain(Hhmm(open.CloseMinutes!.Value));
+
+        (await admin.PutAsJsonAsync(Url(), new { days = new[] { Day(DayOfWeek.Monday, Hhmm(open.OpenMinutes!.Value - 60), Hhmm(open.CloseMinutes!.Value)) } }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest, "one hour before opening is outside it too");
+
+        foreach (var closed in salon.Hours.Where(h => h.OpenMinutes is null || h.CloseMinutes is null))
+            (await admin.PutAsJsonAsync(Url(), new { days = new[] { Day((DayOfWeek)closed.Day, "10:00", "12:00") } }))
+                .StatusCode.Should().Be(HttpStatusCode.BadRequest, "the salon is closed that day");
+
+        (await admin.PutAsJsonAsync(Url(), new { days = new[] { Day(DayOfWeek.Monday, Hhmm(open.OpenMinutes!.Value), Hhmm(open.CloseMinutes!.Value)) } }))
+            .StatusCode.Should().Be(HttpStatusCode.OK, "exactly the salon's day is allowed");
+    }
+
+    [Fact]
+    public async Task Hours_that_already_reach_past_closing_time_are_not_offered_for_booking()
+    {
+        var admin = await Admin();
+        var (_, service) = await KerimAndService(admin);
+        var id = await NewBarber(admin, service);
+
+        // Old data (or a salon that later shortened its day): the barber's own hours run to 22:00 on every weekday.
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
+            foreach (var d in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday })
+                db.WorkingHours.Add(new WorkingHours { EmployeeId = id, DayOfWeek = d, Start = new TimeOnly(9, 0), End = new TimeOnly(22, 0) });
+            await db.SaveChangesAsync();
+        }
+
+        var day = Days.Next();
+        var times = (await admin.GetFromJsonAsync<AvailabilityDto>(
+            $"/api/v1/employees/{id}/availability?date={day:yyyy-MM-dd}&serviceIds={service}&allTimes=true"))!;
+
+        var hours = (await admin.GetFromJsonAsync<Ottoman.Application.Salon.SalonProfileDto>("/api/v1/salon"))!.Hours.Single(h => h.Day == (int)day.DayOfWeek);
+        if (hours.OpenMinutes is null || hours.CloseMinutes is not { } close)
+        {
+            times.LocalTimes.Should().BeEmpty("the salon is closed that day");
+            return;
+        }
+
+        times.LocalTimes.Should().NotBeEmpty();
+        var closing = TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(Math.Min(close, 24 * 60 - 1)));
+        times.LocalTimes.Max(t => TimeOnly.Parse(t)).Should().BeBefore(closing, "nobody starts a service after the salon closes");
+
+        // Booking after closing time is refused, not just hidden.
+        if (close <= 22 * 60)
+        {
+            var client = (await NewClient()).Http;
+            var late = await client.PostAsJsonAsync("/api/v1/reservations", new CreateReservationRequest(id, [service], At(day, close / 60 + 1), null));
+            late.StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.Conflict);
+        }
     }
 }

@@ -52,6 +52,11 @@ public class AvailabilityLoader(OttomanDbContext db, TimeProvider clock)
             .Select(w => new WorkingDay(w.Start, w.End, w.BreakStart, w.BreakEnd))
             .FirstOrDefaultAsync(ct);
 
+        // Nobody works outside the salon's opening time, whatever their own hours say (closed day = no working day).
+        var opening = await db.SalonOpeningHours.AsNoTracking().Where(h => h.Day == date.DayOfWeek).FirstOrDefaultAsync(ct);
+        var window = OpeningWindow.FromMinutes(opening?.OpenMinutes, opening?.CloseMinutes);
+        working = working is { } w && window is { } win ? win.Clip(w) : null;
+
         // A no-show frees the rest of its time (its future steps are released when it is marked), so it is not busy here.
         var reservations = await db.Reservations.AsNoTracking()
             .Where(r => r.EmployeeId == employeeId
