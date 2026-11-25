@@ -3727,6 +3727,12 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'vidljivo {shown} od {picked} odabranih'**
   String visibleOfPicked(int shown, int picked);
+
+  /// No description provided for @reviewsSearchHint.
+  ///
+  /// In bs, this message translates to:
+  /// **'Pretraga: tekst, autor, frizer, usluga ili proizvod'**
+  String get reviewsSearchHint;
 }
 
 class _AppLocalizationsDelegate

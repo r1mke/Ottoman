@@ -145,6 +145,24 @@ void main() {
     expect(find.byKey(const Key('review_1')), findsNothing);
   });
 
+  testWidgets(
+    'the search goes to the server with the hidden filter and starts at page 1',
+    (tester) async {
+      final api = await _open(tester);
+      await tester.tap(find.byKey(const Key('only_hidden')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('reviews_search')), 'Kerim');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      final q = api.where('GET', '/reviews/all').last.queryParameters;
+      expect(q['search'], 'Kerim');
+      expect(q['onlyHidden'], true);
+      expect(q['page'], 1);
+    },
+  );
+
   testWidgets('replying posts the text', (tester) async {
     final api = await _open(tester);
 

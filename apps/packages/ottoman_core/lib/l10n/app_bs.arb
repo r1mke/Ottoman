@@ -741,5 +741,6 @@
   "shownOfTotal": "Prikazano {shown} od {total}",
   "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
   "visibleOfPicked": "vidljivo {shown} od {picked} odabranih",
-  "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}}
+  "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}},
+  "reviewsSearchHint": "Pretraga: tekst, autor, frizer, usluga ili proizvod"
 }

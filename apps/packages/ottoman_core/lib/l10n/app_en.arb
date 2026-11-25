@@ -730,5 +730,6 @@
   "shownOfTotal": "Showing {shown} of {total}",
   "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
   "visibleOfPicked": "{shown} of {picked} picks visible",
-  "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}}
+  "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}},
+  "reviewsSearchHint": "Search: text, author, barber, service or product"
 }

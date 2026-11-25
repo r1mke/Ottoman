@@ -56,11 +56,16 @@ public class ReviewsController(IReviewService reviews) : ControllerBase
 
     // ---------------------------------------------------------------- moderation (admin)
 
+    /// <summary>All reviews for moderation: only hidden ones on request, and a search in the text, the author or the target.</summary>
     [HttpGet("all")]
     [Authorize(Policy = Policies.AdminOnly)]
     public Task<PagedResult<ReviewDto>> All(
-        [FromQuery] bool onlyHidden = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 30, CancellationToken ct = default) =>
-        reviews.ListAllAsync(onlyHidden, new PageQuery(page, pageSize), ct);
+        [FromQuery] string? search,
+        [FromQuery] bool onlyHidden = false,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 30,
+        CancellationToken ct = default) =>
+        reviews.ListAllAsync(onlyHidden, search, new PageQuery(page, pageSize), ct);
 
     [HttpPut("{id:int}/hide")]
     [Authorize(Policy = Policies.AdminOnly)]

@@ -109,7 +109,8 @@ public interface IReviewService
     Task<Result<ReviewDto>> UpdateAsync(Actor client, int id, UpdateReviewRequest request, CancellationToken ct);
     Task<Result<bool>> DeleteAsync(Actor actor, int id, CancellationToken ct);
 
-    Task<PagedResult<ReviewDto>> ListAllAsync(bool onlyHidden, PageQuery page, CancellationToken ct);
+    /// <param name="search">Matches the comment, the salon's reply, the author's name or the name of what was reviewed.</param>
+    Task<PagedResult<ReviewDto>> ListAllAsync(bool onlyHidden, string? search, PageQuery page, CancellationToken ct);
     Task<Result<ReviewDto>> SetHiddenAsync(int id, bool hidden, CancellationToken ct);
     Task<Result<ReviewDto>> ReplyAsync(int id, string text, CancellationToken ct);
 }

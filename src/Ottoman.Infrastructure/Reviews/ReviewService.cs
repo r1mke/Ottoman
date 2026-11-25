@@ -47,10 +47,25 @@ public class ReviewService(OttomanDbContext db, TimeProvider clock) : IReviewSer
         return new PagedResult<ReviewSummaryDto>(rows.Select(r => new ReviewSummaryDto(r.Key, Math.Round(r.Average, 2), r.Count)).ToList(), total);
     }
 
-    public async Task<PagedResult<ReviewDto>> ListAllAsync(bool onlyHidden, PageQuery page, CancellationToken ct)
+    public async Task<PagedResult<ReviewDto>> ListAllAsync(bool onlyHidden, string? search, PageQuery page, CancellationToken ct)
     {
         var query = db.Reviews.AsNoTracking().AsQueryable();
         if (onlyHidden) query = query.Where(r => r.IsHidden);
+        // One server-side search next to the visibility filter and the paging: the text, the reply, who wrote it and
+        // what it is about (barber, service or product name).
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            if (term.Length > 100) term = term[..100];
+            query = query.Where(r =>
+                (r.Comment != null && r.Comment.Contains(term)) ||
+                (r.ReplyText != null && r.ReplyText.Contains(term)) ||
+                db.Users.Any(u => u.Id == r.ClientId && (u.FirstName + " " + u.LastName).Contains(term)) ||
+                (r.EmployeeProfileId != null &&
+                 db.Users.Any(u => u.Id == r.EmployeeProfileId && (u.FirstName + " " + u.LastName).Contains(term))) ||
+                (r.ServiceId != null && db.Services.Any(s => s.Id == r.ServiceId && s.Name.Contains(term))) ||
+                (r.ProductId != null && db.Products.Any(p => p.Id == r.ProductId && p.Name.Contains(term))));
+        }
         var total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(r => r.CreatedAtUtc).ThenByDescending(r => r.Id)
             .Skip(page.Skip).Take(page.SafePageSize).ToListAsync(ct);

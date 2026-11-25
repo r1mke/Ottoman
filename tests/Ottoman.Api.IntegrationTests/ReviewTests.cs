@@ -252,6 +252,44 @@ public class ReviewTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_admin_searches_reviews_by_text_author_or_target_together_with_the_hidden_filter_and_paging()
+    {
+        var (clientId, client) = await NewClient();
+        var (kerim, _) = await Kerim();
+        var admin = await Admin();
+        var service = await ServiceId("Uređivanje brade");
+        await CompletedVisit(clientId, kerim, service);
+        var word = "Pretraga" + Guid.NewGuid().ToString("N")[..6];
+        var review = (await (await Review(client, ReviewTargetType.Service, service.ToString(), 5, $"Odlično {word} iskustvo"))
+            .Content.ReadFromJsonAsync<ReviewDto>())!;
+
+        Task<PagedResult<ReviewDto>> All(string query) => admin.GetFromJsonAsync<PagedResult<ReviewDto>>($"/api/v1/reviews/all?{query}")!;
+
+        // By the text: exactly this one, whatever other reviews exist.
+        var byText = await All($"search={word.ToLowerInvariant()}");
+        byText!.TotalCount.Should().Be(1);
+        byText.Items.Single().Id.Should().Be(review.Id);
+
+        // By the author's name and by what was reviewed: it is among the results.
+        string authorName;
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var u = await scope.ServiceProvider.GetRequiredService<OttomanDbContext>().Users.SingleAsync(x => x.Id == clientId);
+            authorName = $"{u.FirstName} {u.LastName}";
+        }
+        (await All($"search={Uri.EscapeDataString(authorName)}&pageSize=100"))!.Items.Should().Contain(r => r.Id == review.Id);
+        (await All($"search={Uri.EscapeDataString("Uređivanje brade")}&pageSize=100"))!.Items.Should().Contain(r => r.Id == review.Id);
+
+        // Together with the hidden filter: not hidden yet, so nothing; hidden, then found.
+        (await All($"search={word}&onlyHidden=true"))!.TotalCount.Should().Be(0);
+        (await admin.PutAsJsonAsync($"/api/v1/reviews/{review.Id}/hide", new HideRequest(true))).EnsureSuccessStatusCode();
+        (await All($"search={word}&onlyHidden=true"))!.Items.Single().Id.Should().Be(review.Id);
+
+        // A search with no match is an empty page, not an error.
+        (await All("search=nepostojecitekstxyz"))!.TotalCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task The_salon_can_reply_and_the_reply_is_public()
     {
         var (clientId, client) = await NewClient();

@@ -1952,4 +1952,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String visibleOfPicked(int shown, int picked) {
     return '$shown of $picked picks visible';
   }
+
+  @override
+  String get reviewsSearchHint =>
+      'Search: text, author, barber, service or product';
 }

@@ -158,8 +158,10 @@ class ReviewsApi {
 
   // ---- admin
 
+  /// Moderation list. [search] looks in the text, the reply, the author and what was reviewed (on the server).
   Future<Paged<Review>> all({
     bool onlyHidden = false,
+    String? search,
     int page = 1,
     int pageSize = 30,
   }) async {
@@ -167,6 +169,7 @@ class ReviewsApi {
       '/api/v1/reviews/all',
       query: {
         if (onlyHidden) 'onlyHidden': true,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
         'page': page,
         'pageSize': pageSize,
       },

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
+import '../../widgets/list_search_field.dart';
+
 /// Admin: every review, newest first. Hide abusive ones (they stop counting for the average) and reply publicly.
 class ReviewsPage extends StatefulWidget {
   const ReviewsPage({super.key, required this.api});
@@ -13,6 +15,7 @@ class ReviewsPage extends StatefulWidget {
 
 class _ReviewsPageState extends State<ReviewsPage> {
   bool _onlyHidden = false;
+  String _search = '';
   int _version = 0;
 
   /// One page at a time; a new filter starts again from the first.
@@ -23,6 +26,7 @@ class _ReviewsPageState extends State<ReviewsPage> {
   Future<Paged<Review>> _loadPage() async {
     final page = await widget.api.all(
       onlyHidden: _onlyHidden,
+      search: _search,
       page: _page,
       pageSize: _pageSize,
     );
@@ -102,15 +106,30 @@ class _ReviewsPageState extends State<ReviewsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FilterChip(
-            key: const Key('only_hidden'),
-            label: Text(t.hiddenReviews),
-            selected: _onlyHidden,
-            onSelected: (v) {
-              _onlyHidden = v;
-              _page = 1;
-              _refresh();
-            },
+          Row(
+            children: [
+              // Searched on the server together with the visibility filter; a new search starts at page 1.
+              ListSearchField(
+                fieldKey: const Key('reviews_search'),
+                hint: t.reviewsSearchHint,
+                onSearch: (q) {
+                  _search = q;
+                  _page = 1;
+                  _refresh();
+                },
+              ),
+              const SizedBox(width: 16),
+              FilterChip(
+                key: const Key('only_hidden'),
+                label: Text(t.hiddenReviews),
+                selected: _onlyHidden,
+                onSelected: (v) {
+                  _onlyHidden = v;
+                  _page = 1;
+                  _refresh();
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Expanded(

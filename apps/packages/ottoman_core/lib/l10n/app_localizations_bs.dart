@@ -1949,4 +1949,8 @@ class AppLocalizationsBs extends AppLocalizations {
   String visibleOfPicked(int shown, int picked) {
     return 'vidljivo $shown od $picked odabranih';
   }
+
+  @override
+  String get reviewsSearchHint =>
+      'Pretraga: tekst, autor, frizer, usluga ili proizvod';
 }
