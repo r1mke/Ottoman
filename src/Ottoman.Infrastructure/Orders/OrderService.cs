@@ -76,6 +76,8 @@ public class OrderService(
             order.Items.Add(new OrderItem { ProductId = p.Id, ProductName = p.Name, UnitPrice = p.Price, Quantity = line.Quantity });
         }
         order.TotalPrice = OrderPricing.Total(order.Items.Select(i => new OrderLine(i.ProductId, i.UnitPrice, i.Quantity)));
+        if (r.PaymentMethod == PaymentMethod.Card && OrderPricing.CardTotalProblem(order.TotalPrice) is { } tooSmall)
+            return Result<OrderDto>.Invalid(tooSmall);
 
         string? shortOf = null;
         string? overLimit = null;

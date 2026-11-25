@@ -17,6 +17,15 @@ public static class OrderPricing
     public static decimal Total(IEnumerable<OrderLine> lines) => lines.Sum(l => l.Total);
 
     /// <summary>
+    /// The card processor refuses very small charges (about half a euro). Checked before the order is written, so the
+    /// customer gets a clear message instead of "card unavailable" and no closed order is left behind.
+    /// </summary>
+    public const decimal MinCardTotal = 1.00m;
+
+    public static string? CardTotalProblem(decimal total) =>
+        total < MinCardTotal ? $"Plaćanje karticom je moguće za iznose od {MinCardTotal:0.00} KM. Odaberite plaćanje pri preuzimanju ili dodajte proizvod." : null;
+
+    /// <summary>
     /// Smallest currency unit (cents) the card processor charges. Rounds half away from zero so the
     /// customer is never charged less than the converted price.
     /// </summary>
