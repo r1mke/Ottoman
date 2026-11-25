@@ -272,12 +272,8 @@ void main() {
   testWidgets('home shows barber ratings and a "you might like" row', (
     tester,
   ) async {
+    // Booking starts with the barbers, with their ratings and suggestions.
     await _open(tester, book: true);
-    // The barbers come after the services.
-    await tester.tap(find.byKey(const Key('service_1')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('continue')));
-    await tester.pumpAndSettle();
 
     expect(find.text('Možda vam se sviđa'), findsOneWidget);
     expect(find.byKey(const Key('reco_employee_e1')), findsOneWidget);
@@ -454,6 +450,8 @@ void main() {
 
   testWidgets('the service list shows each service rating', (tester) async {
     await _open(tester, book: true);
+    await tester.tap(find.byKey(const Key('employee_e1')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('service_rating_1')), findsOneWidget);
     expect(find.text('4.0 (3)'), findsOneWidget);
   });

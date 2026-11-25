@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
-import 'slot_picker_page.dart';
+import '../services/pricelist_tab.dart';
+import 'service_picker_tab.dart';
 
-/// Step 2 of booking: choose a barber among those who do every service chosen in step 1.
+/// Step 1 of booking (as in the topic application): choose a barber. Step 2 is one or more of that barber's services,
+/// step 3 the time.
 class EmployeesTab extends StatefulWidget {
   const EmployeesTab({
     super.key,
@@ -11,7 +13,6 @@ class EmployeesTab extends StatefulWidget {
     required this.reservations,
     required this.reviews,
     required this.recommendations,
-    required this.services,
     required this.onBooked,
   });
 
@@ -19,9 +20,6 @@ class EmployeesTab extends StatefulWidget {
   final ReservationsApi reservations;
   final ReviewsApi reviews;
   final RecommendationsApi recommendations;
-
-  /// The services chosen in step 1; only barbers who do all of them are offered.
-  final List<Service> services;
 
   /// Called after a successful booking so other tabs can refresh.
   final VoidCallback onBooked;
@@ -44,35 +42,45 @@ class _EmployeesTabState extends State<EmployeesTab> {
       .employees()
       .catchError((_) => <Recommended<Employee>>[]);
 
+  /// Step 2: the services of this barber.
   void _open(BuildContext context, Employee employee) =>
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => SlotPickerPage(
-            catalog: catalog,
-            reservations: reservations,
-            employee: employee,
-            services: widget.services,
-            onBooked: onBooked,
+          builder: (context) => Scaffold(
+            appBar: AppBar(title: Text(employee.fullName)),
+            body: ServicePickerTab(
+              catalog: catalog,
+              reservations: reservations,
+              reviews: widget.reviews,
+              recommendations: widget.recommendations,
+              employee: employee,
+              onBooked: onBooked,
+            ),
           ),
         ),
       );
 
-  /// Only the barbers who do every chosen service (the server checks it again when booking).
-  Future<List<Employee>> _qualified() async {
-    final wanted = widget.services.map((s) => s.id);
-    return (await catalog.employees())
-        .where((e) => wanted.every(e.serviceIds.contains))
-        .toList();
+  /// The whole price list, for a client who first wants to see what the salon offers.
+  void _openPricelist(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(t.pricelist)),
+          body: PricelistTab(catalog: catalog),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return AsyncView<List<Employee>>(
-      load: _qualified,
+      load: () => catalog.employees(),
       skeleton: const _EmployeeGridSkeleton(),
       isEmpty: (e) => e.isEmpty,
-      emptyMessage: t.noBarberForServices,
+      emptyMessage: t.noBarbers,
       builder: (context, employees, reload) => RefreshIndicator(
         onRefresh: reload,
         child: CustomScrollView(
@@ -95,6 +103,13 @@ class _EmployeesTabState extends State<EmployeesTab> {
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    TextButton.icon(
+                      key: const Key('open_pricelist'),
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      onPressed: () => _openPricelist(context),
+                      icon: const Icon(Icons.list_alt_outlined, size: 18),
+                      label: Text(t.pricelist),
+                    ),
                   ],
                 ),
               ),
@@ -103,7 +118,7 @@ class _EmployeesTabState extends State<EmployeesTab> {
               child: FutureBuilder<List<Recommended<Employee>>>(
                 future: _recommended,
                 builder: (context, snap) {
-                  // Only suggestions the person could actually book for these services.
+                  // Only suggestions among the barbers listed here (active ones).
                   final offered = employees.map((e) => e.id).toSet();
                   final picks = snap.data
                       ?.where((p) => offered.contains(p.item.id))

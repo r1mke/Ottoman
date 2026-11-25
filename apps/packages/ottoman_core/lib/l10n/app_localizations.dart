@@ -407,7 +407,7 @@ abstract class AppLocalizations {
   /// No description provided for @chooseEmployeeHint.
   ///
   /// In bs, this message translates to:
-  /// **'Prikazani su uposlenici koji rade sve odabrane usluge.'**
+  /// **'Prvo odaberite uposlenika, zatim usluge koje on radi i slobodan termin.'**
   String get chooseEmployeeHint;
 
   /// No description provided for @pricelist.
@@ -2354,18 +2354,6 @@ abstract class AppLocalizations {
   /// **'Neispravna vrijednost.'**
   String get invalidCoordinate;
 
-  /// No description provided for @chooseServicesHint.
-  ///
-  /// In bs, this message translates to:
-  /// **'Odaberite jednu ili više usluga, a zatim uposlenika i termin.'**
-  String get chooseServicesHint;
-
-  /// No description provided for @noBarberForServices.
-  ///
-  /// In bs, this message translates to:
-  /// **'Nijedan uposlenik ne radi sve odabrane usluge. Vratite se i promijenite odabir.'**
-  String get noBarberForServices;
-
   /// No description provided for @quantity.
   ///
   /// In bs, this message translates to:
@@ -3541,6 +3529,24 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Email ili korisničko ime'**
   String get emailOrUsername;
+
+  /// No description provided for @noBarbers.
+  ///
+  /// In bs, this message translates to:
+  /// **'Trenutno nema dostupnih uposlenika.'**
+  String get noBarbers;
+
+  /// No description provided for @barberHasNoServices.
+  ///
+  /// In bs, this message translates to:
+  /// **'Ovaj uposlenik trenutno nema usluga za rezervaciju. Vratite se i odaberite drugog.'**
+  String get barberHasNoServices;
+
+  /// No description provided for @chooseServicesOf.
+  ///
+  /// In bs, this message translates to:
+  /// **'Usluge koje radi {name}. Odaberite jednu ili više, a zatim termin.'**
+  String chooseServicesOf(String name);
 }
 
 class _AppLocalizationsDelegate

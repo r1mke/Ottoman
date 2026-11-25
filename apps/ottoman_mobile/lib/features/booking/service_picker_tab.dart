@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
-import 'employees_tab.dart';
+import 'slot_picker_page.dart';
 
-/// Step 1 of booking (the "Services" tab): choose one or more services and see the total price and time.
-/// Step 2 is the barber (only those who do every chosen service), step 3 the time.
+/// Step 2 of booking: one or more services of the barber chosen in step 1, with the total price and time.
+/// Step 3 is the time. Only that barber's services are listed (the server filters them and checks them again when
+/// the booking is sent).
 class ServicePickerTab extends StatefulWidget {
   const ServicePickerTab({
     super.key,
@@ -12,8 +13,12 @@ class ServicePickerTab extends StatefulWidget {
     required this.reservations,
     required this.reviews,
     required this.recommendations,
+    required this.employee,
     required this.onBooked,
   });
+
+  /// The barber chosen in step 1.
+  final Employee employee;
 
   final CatalogApi catalog;
   final ReservationsApi reservations;
@@ -36,19 +41,14 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
       .catchError((_) => <String, ReviewSummary>{});
 
   void _continue(List<Service> chosen) {
-    final t = AppLocalizations.of(context);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(t.chooseEmployee)),
-          body: EmployeesTab(
-            catalog: widget.catalog,
-            reservations: widget.reservations,
-            reviews: widget.reviews,
-            recommendations: widget.recommendations,
-            services: chosen,
-            onBooked: widget.onBooked,
-          ),
+        builder: (_) => SlotPickerPage(
+          catalog: widget.catalog,
+          reservations: widget.reservations,
+          employee: widget.employee,
+          services: chosen,
+          onBooked: widget.onBooked,
         ),
       ),
     );
@@ -58,9 +58,10 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return AsyncView<List<Service>>(
-      load: widget.catalog.services,
+      load: () => widget.catalog.services(employeeId: widget.employee.id),
       skeleton: const ListSkeleton(),
       isEmpty: (s) => s.isEmpty,
+      emptyMessage: t.barberHasNoServices,
       builder: (context, services, reload) {
         final chosen = services.where((s) => _selected.contains(s.id)).toList();
         final total = chosen.fold<double>(0, (a, s) => a + s.price);
@@ -73,7 +74,8 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  t.chooseServicesHint,
+                  t.chooseServicesOf(widget.employee.fullName),
+                  key: const Key('services_of_hint'),
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),

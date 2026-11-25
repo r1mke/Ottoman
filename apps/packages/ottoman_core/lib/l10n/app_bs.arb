@@ -68,7 +68,7 @@
   },
   "genericError": "Došlo je do greške.",
   "chooseEmployee": "Odaberite uposlenika",
-  "chooseEmployeeHint": "Prikazani su uposlenici koji rade sve odabrane usluge.",
+  "chooseEmployeeHint": "Prvo odaberite uposlenika, zatim usluge koje on radi i slobodan termin.",
   "pricelist": "Usluge & Cjenovnik",
   "minutesShort": "{count} min",
   "@minutesShort": {
@@ -470,8 +470,6 @@
   "longitude": "Geografska dužina",
   "coordinatesBoth": "Unesite i širinu i dužinu, ili nijednu.",
   "invalidCoordinate": "Neispravna vrijednost.",
-  "chooseServicesHint": "Odaberite jednu ili više usluga, a zatim uposlenika i termin.",
-  "noBarberForServices": "Nijedan uposlenik ne radi sve odabrane usluge. Vratite se i promijenite odabir.",
   "quantity": "Količina",
   "addedToCartCount": "Dodano u korpu: {count}",
   "@addedToCartCount": {"placeholders": {"count": {"type": "int"}}},
@@ -700,5 +698,9 @@
   "previousPage": "Prethodna",
   "nextPage": "Sljedeća",
   "editNotResent": "Izmjena se ne šalje ponovo; primaoci vide novi tekst u aplikaciji.",
-  "emailOrUsername": "Email ili korisničko ime"
+  "emailOrUsername": "Email ili korisničko ime",
+  "noBarbers": "Trenutno nema dostupnih uposlenika.",
+  "barberHasNoServices": "Ovaj uposlenik trenutno nema usluga za rezervaciju. Vratite se i odaberite drugog.",
+  "chooseServicesOf": "Usluge koje radi {name}. Odaberite jednu ili više, a zatim termin.",
+  "@chooseServicesOf": {"placeholders": {"name": {"type": "String"}}}
 }

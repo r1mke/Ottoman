@@ -173,7 +173,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseEmployeeHint =>
-      'Barbers who do all of the chosen services are shown.';
+      'First choose a barber, then the services they do and a free time.';
 
   @override
   String get pricelist => 'Services & Prices';
@@ -1189,14 +1189,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidCoordinate => 'Invalid value.';
 
   @override
-  String get chooseServicesHint =>
-      'Choose one or more services, then a barber and a time.';
-
-  @override
-  String get noBarberForServices =>
-      'No barber does all of the chosen services. Go back and change your choice.';
-
-  @override
   String get quantity => 'Quantity';
 
   @override
@@ -1836,4 +1828,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailOrUsername => 'Email or user name';
+
+  @override
+  String get noBarbers => 'No barbers are available right now.';
+
+  @override
+  String get barberHasNoServices =>
+      'This barber has no services to book right now. Go back and choose another.';
+
+  @override
+  String chooseServicesOf(String name) {
+    return 'Services $name does. Choose one or more, then a time.';
+  }
 }

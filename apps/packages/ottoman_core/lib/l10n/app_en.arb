@@ -68,7 +68,7 @@
   },
   "genericError": "Something went wrong.",
   "chooseEmployee": "Choose a barber",
-  "chooseEmployeeHint": "Barbers who do all of the chosen services are shown.",
+  "chooseEmployeeHint": "First choose a barber, then the services they do and a free time.",
   "pricelist": "Services & Prices",
   "minutesShort": "{count} min",
   "@minutesShort": {
@@ -463,8 +463,6 @@
   "longitude": "Longitude",
   "coordinatesBoth": "Enter both latitude and longitude, or neither.",
   "invalidCoordinate": "Invalid value.",
-  "chooseServicesHint": "Choose one or more services, then a barber and a time.",
-  "noBarberForServices": "No barber does all of the chosen services. Go back and change your choice.",
   "quantity": "Quantity",
   "addedToCartCount": "Added to basket: {count}",
   "@addedToCartCount": {"placeholders": {"count": {"type": "int"}}},
@@ -689,5 +687,9 @@
   "previousPage": "Previous",
   "nextPage": "Next",
   "editNotResent": "Edits are not sent again; recipients see the new text in the app.",
-  "emailOrUsername": "Email or user name"
+  "emailOrUsername": "Email or user name",
+  "noBarbers": "No barbers are available right now.",
+  "barberHasNoServices": "This barber has no services to book right now. Go back and choose another.",
+  "chooseServicesOf": "Services {name} does. Choose one or more, then a time.",
+  "@chooseServicesOf": {"placeholders": {"name": {"type": "String"}}}
 }

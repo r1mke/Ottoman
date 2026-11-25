@@ -84,7 +84,7 @@ class _Adapter implements HttpClientAdapter {
         ];
       }
     } else if (o.path.endsWith('/services')) {
-      body = [
+      final all = [
         {
           'id': 1,
           'name': 'Šišanje',
@@ -113,6 +113,15 @@ class _Adapter implements HttpClientAdapter {
           'isActive': true,
         },
       ];
+      // The server lists only the services of the barber named in the query.
+      final byBarber = {
+        'e1': [1, 2],
+        'e2': [1],
+      };
+      final only = byBarber[o.queryParameters['employeeId']];
+      body = only == null
+          ? all
+          : all.where((s) => only.contains(s['id'])).toList();
     }
     return ResponseBody.fromString(
       jsonEncode(body),
@@ -153,77 +162,71 @@ Future<_Adapter> _signedIn(WidgetTester tester, {bool fail = false}) async {
   return adapter;
 }
 
-/// "Rezerviši termin" on the home tab leads to the Services tab, where booking starts.
+/// "Rezerviši termin" on the home tab opens the first step of booking: the choice of a barber.
 Future<void> _startBooking(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('book_now')));
   await tester.pumpAndSettle();
 }
 
+Future<void> _chooseBarber(WidgetTester tester, String id) async {
+  await tester.tap(find.byKey(Key('employee_$id')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets(
-    '"Book" opens the services; choosing them shows a running total',
-    (tester) async {
-      await _signedIn(tester);
-      await _startBooking(tester);
-
-      expect(find.text('Šišanje'), findsOneWidget);
-      expect(find.byKey(const Key('selection_total')), findsNothing);
-      expect(find.byKey(const Key('continue')), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('service_1')));
-      await tester.tap(find.byKey(const Key('service_2')));
-      await tester.pump();
-
-      expect(find.text('40.00 KM'), findsOneWidget); // 25 + 15
-      expect(find.textContaining('60 min'), findsOneWidget); // 30 + 30
-    },
-  );
-
-  testWidgets('only the barbers who do every chosen service are offered', (
+  testWidgets('"Book" opens the barbers first, as in the topic application', (
     tester,
   ) async {
     await _signedIn(tester);
     await _startBooking(tester);
-
-    // Both services: only Kerim does the two of them.
-    await tester.tap(find.byKey(const Key('service_1')));
-    await tester.tap(find.byKey(const Key('service_2')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('continue')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Kerim Begić'), findsOneWidget);
-    expect(find.text('Tarik Mujkić'), findsNothing);
-
-    // Back, and change the choice to the one service both do.
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('service_2')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('continue')));
-    await tester.pumpAndSettle();
 
     expect(find.text('Kerim Begić'), findsOneWidget);
     expect(find.text('Tarik Mujkić'), findsOneWidget);
+    // No service list yet: services come after the barber.
+    expect(find.byKey(const Key('service_1')), findsNothing);
   });
 
-  testWidgets('a service nobody does says so instead of an empty screen', (
+  testWidgets('step 2 lists only the services of the chosen barber', (
+    tester,
+  ) async {
+    final adapter = await _signedIn(tester);
+    await _startBooking(tester);
+    await _chooseBarber(tester, 'e2');
+
+    expect(find.byKey(const Key('services_of_hint')), findsOneWidget);
+    expect(find.textContaining('Tarik Mujkić'), findsWidgets);
+    expect(find.byKey(const Key('service_1')), findsOneWidget);
+    expect(find.byKey(const Key('service_2')), findsNothing);
+    expect(find.byKey(const Key('service_3')), findsNothing);
+    expect(
+      adapter.calls.any(
+        (c) => c.contains('/services') && c.contains('employeeId=e2'),
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('choosing services of a barber shows a running total', (
     tester,
   ) async {
     await _signedIn(tester);
     await _startBooking(tester);
+    await _chooseBarber(tester, 'e1');
 
-    await tester.tap(find.byKey(const Key('service_3')));
+    expect(find.byKey(const Key('selection_total')), findsNothing);
+    await tester.tap(find.byKey(const Key('service_1')));
+    await tester.tap(find.byKey(const Key('service_2')));
     await tester.pump();
-    await tester.tap(find.byKey(const Key('continue')));
-    await tester.pumpAndSettle();
 
-    expect(find.textContaining('Nijedan uposlenik ne radi'), findsOneWidget);
+    expect(find.text('40.00 KM'), findsOneWidget); // 25 + 15
+    expect(find.textContaining('60 min'), findsOneWidget); // 30 + 30
+    expect(find.byKey(const Key('service_3')), findsNothing);
   });
 
   testWidgets('"Continue" waits for at least one service', (tester) async {
     await _signedIn(tester);
     await _startBooking(tester);
+    await _chooseBarber(tester, 'e1');
 
     final button = tester.widget<FilledButton>(
       find.byKey(const Key('continue')),
@@ -236,10 +239,6 @@ void main() {
     (tester) async {
       final adapter = await _signedIn(tester, fail: true);
       await _startBooking(tester);
-      await tester.tap(find.byKey(const Key('service_1')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('continue')));
-      await tester.pumpAndSettle();
 
       expect(find.text('Pokušaj ponovo'), findsOneWidget);
       final before = adapter.calls
@@ -256,15 +255,15 @@ void main() {
     },
   );
 
-  testWidgets('services tab lists the services with their price and time', (
-    tester,
-  ) async {
+  testWidgets('the whole price list is still one tap away', (tester) async {
     await _signedIn(tester);
+    await _startBooking(tester);
 
-    await tester.tap(find.text('Usluge').last);
+    await tester.tap(find.byKey(const Key('open_pricelist')));
     await tester.pumpAndSettle();
 
     expect(find.text('Šišanje'), findsOneWidget);
+    expect(find.text('Bojenje brade'), findsOneWidget);
     expect(find.textContaining('25.00 KM'), findsOneWidget);
   });
 }

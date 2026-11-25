@@ -172,7 +172,7 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get chooseEmployeeHint =>
-      'Prikazani su uposlenici koji rade sve odabrane usluge.';
+      'Prvo odaberite uposlenika, zatim usluge koje on radi i slobodan termin.';
 
   @override
   String get pricelist => 'Usluge & Cjenovnik';
@@ -1188,14 +1188,6 @@ class AppLocalizationsBs extends AppLocalizations {
   String get invalidCoordinate => 'Neispravna vrijednost.';
 
   @override
-  String get chooseServicesHint =>
-      'Odaberite jednu ili više usluga, a zatim uposlenika i termin.';
-
-  @override
-  String get noBarberForServices =>
-      'Nijedan uposlenik ne radi sve odabrane usluge. Vratite se i promijenite odabir.';
-
-  @override
   String get quantity => 'Količina';
 
   @override
@@ -1834,4 +1826,16 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get emailOrUsername => 'Email ili korisničko ime';
+
+  @override
+  String get noBarbers => 'Trenutno nema dostupnih uposlenika.';
+
+  @override
+  String get barberHasNoServices =>
+      'Ovaj uposlenik trenutno nema usluga za rezervaciju. Vratite se i odaberite drugog.';
+
+  @override
+  String chooseServicesOf(String name) {
+    return 'Usluge koje radi $name. Odaberite jednu ili više, a zatim termin.';
+  }
 }

@@ -9,7 +9,7 @@ import '../profile/profile_photo.dart';
 import '../profile/profile_page.dart';
 import '../reservations/employee_schedule_tab.dart';
 import '../reservations/my_reservations_tab.dart';
-import '../booking/service_picker_tab.dart';
+import '../booking/employees_tab.dart';
 import '../services/pricelist_tab.dart';
 import '../shop/shop_tab.dart';
 
@@ -173,16 +173,17 @@ class _MobileShellState extends State<MobileShell> {
         () => HomeTab(
           salon: _salon,
           gallery: _gallery,
-          onBook: () =>
-              setState(() => _index = 1), // the Services tab starts the booking
+          onBook: () => setState(
+            () => _index = 1,
+          ), // booking starts with the choice of a barber
         ),
       ),
       _Tab(
-        Icons.list_alt_outlined,
-        (t) => t.services,
-        () => ServicePickerTab(
+        Icons.content_cut,
+        (t) => t.book,
+        () => EmployeesTab(
           key: ValueKey(
-            'services$_bookingsVersion',
+            'booking$_bookingsVersion',
           ), // a fresh choice after each booking
           catalog: _catalog,
           reservations: _reservations,

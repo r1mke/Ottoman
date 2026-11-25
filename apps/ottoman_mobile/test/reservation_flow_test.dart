@@ -226,14 +226,14 @@ Future<void> _start(WidgetTester tester, _Api api) async {
 }
 
 Future<void> _openSlotPicker(WidgetTester tester) async {
-  // "Book" leads to the Services tab: choose the service, then the barber who does it.
+  // "Book" opens the barbers: choose the barber, then one of their services, then the time.
   await tester.tap(find.byKey(const Key('book_now')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('employee_e1')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('service_1')));
   await tester.pump();
   await tester.tap(find.byKey(const Key('continue')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('employee_e1')));
   await tester.pumpAndSettle();
 }
 
