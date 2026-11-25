@@ -635,6 +635,46 @@ public class ReservationTests(ApiFixture api)
         (await kerim.PostAsync($"/api/v1/reservations/{started}/no-show", null)).StatusCode.Should().Be(HttpStatusCode.Conflict); // already closed
     }
 
+    [Fact]
+    public async Task A_no_show_keeps_its_record_but_releases_the_steps_that_have_not_started()
+    {
+        var (clientId, _, _) = await NewClient();
+        var (kerimId, kerim) = await Employee("kerim@ottoman.local");
+        var now = DateTime.UtcNow;
+        var start = now.AddMinutes(-10);
+        int id;
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
+            var step = (await db.SalonSettings.SingleAsync()).SlotMinutes;
+            var r = new Reservation
+            {
+                ClientId = clientId, EmployeeId = kerimId, StartUtc = start, EndUtc = start.AddMinutes(step * 8),
+                Status = ReservationStatus.Confirmed, CreatedAtUtc = now.AddDays(-1), TotalPrice = 25m,
+                TotalDurationMinutes = step * 8,
+                Slots = Ottoman.Domain.Reservations.SlotGrid.Occupied(start, step * 8, step)
+                    .Select(t => new ReservationSlot { EmployeeId = kerimId, ClientId = clientId, SlotStartUtc = t }).ToList(),
+            };
+            db.Reservations.Add(r);
+            await db.SaveChangesAsync();
+            id = r.Id;
+        }
+
+        var res = await kerim.PostAsync($"/api/v1/reservations/{id}/no-show", null);
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
+            var row = await db.Reservations.AsNoTracking().SingleAsync(x => x.Id == id);
+            row.Status.Should().Be(ReservationStatus.NoShow);   // history kept
+            row.CompletedBy.Should().Be("Employee");
+            var left = await db.ReservationSlots.AsNoTracking().Where(x => x.ReservationId == id).Select(x => x.SlotStartUtc).ToListAsync();
+            left.Should().NotBeEmpty().And.OnlyContain(t => t < now.AddMinutes(1)); // only what already started
+            left.Count.Should().BeLessThan(8);
+        }
+    }
+
     // -------------------------------------------------------------- reschedule
 
     [Fact]

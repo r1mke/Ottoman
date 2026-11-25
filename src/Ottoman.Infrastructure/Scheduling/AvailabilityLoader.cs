@@ -52,6 +52,7 @@ public class AvailabilityLoader(OttomanDbContext db, TimeProvider clock)
             .Select(w => new WorkingDay(w.Start, w.End, w.BreakStart, w.BreakEnd))
             .FirstOrDefaultAsync(ct);
 
+        // A no-show frees the rest of its time (its future steps are released when it is marked), so it is not busy here.
         var reservations = await db.Reservations.AsNoTracking()
             .Where(r => r.EmployeeId == employeeId
                         && r.Id != excludeReservationId

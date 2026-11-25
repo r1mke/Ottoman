@@ -309,6 +309,12 @@ public class ReservationService(
             res.CompletedAtUtc = now;
             res.CompletedBy = actor.Kind.ToString();
         }
+        if (target == ReservationStatus.NoShow)
+        {
+            // Same rule as availability: the client did not come, so the rest of the time is free for others.
+            var free = SlotGrid.ToRelease(res.Slots.Select(s => s.SlotStartUtc), now).ToHashSet();
+            db.ReservationSlots.RemoveRange(res.Slots.Where(s => free.Contains(s.SlotStartUtc)));
+        }
         if (target == ReservationStatus.Cancelled)
         {
             res.CancelledAtUtc = now;

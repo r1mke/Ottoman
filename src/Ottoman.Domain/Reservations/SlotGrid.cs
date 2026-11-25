@@ -19,4 +19,13 @@ public static class SlotGrid
             slots.Add(DateTime.SpecifyKind(startUtc.AddMinutes(offset), DateTimeKind.Utc));
         return slots;
     }
+
+    /// <summary>
+    /// The steps a no-show gives back: those that have not started yet. Availability already ignores no-shows, so the
+    /// rest of the time is offered to other clients; releasing exactly those steps lets the database accept such a
+    /// booking (the unique step index would refuse it otherwise). Steps already under way or past stay with the record,
+    /// which keeps its NoShow status as history.
+    /// </summary>
+    public static IReadOnlyList<DateTime> ToRelease(IEnumerable<DateTime> occupiedSteps, DateTime nowUtc) =>
+        occupiedSteps.Where(step => step >= nowUtc).ToList();
 }
