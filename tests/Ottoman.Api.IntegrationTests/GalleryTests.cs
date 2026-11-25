@@ -209,6 +209,14 @@ public class GalleryTests(ApiFixture api)
         (await admin.PutAsJsonAsync("/api/v1/salon", With(maps: "javascript:alert(1)"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.PutAsJsonAsync("/api/v1/salon", With() with { InstagramUrl = "javascript:alert(1)" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.PutAsJsonAsync("/api/v1/salon", With() with { FacebookUrl = "nije link" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        // A link must lead where it says it does: another site, or plain http, is refused (the admin's own phishing page, a typo).
+        (await admin.PutAsJsonAsync("/api/v1/salon", With(maps: "https://evil.example/maps"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PutAsJsonAsync("/api/v1/salon", With(maps: "https://notgoogle.com/maps"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PutAsJsonAsync("/api/v1/salon", With(maps: "http://maps.google.com/?q=x"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PutAsJsonAsync("/api/v1/salon", With() with { InstagramUrl = "https://example.com/ottoman" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PutAsJsonAsync("/api/v1/salon", With() with { FacebookUrl = "https://instagram.com/ottoman" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        foreach (var ok in new[] { "https://maps.app.goo.gl/abc", "https://www.google.ba/maps/place/x", "https://www.google.com/maps/@43.85,18.4,15z", "https://www.openstreetmap.org/#map=17/43.85/18.4" })
+            (await admin.PutAsJsonAsync("/api/v1/salon", With(maps: ok))).StatusCode.Should().Be(HttpStatusCode.OK, ok);
         (await admin.PutAsJsonAsync("/api/v1/salon", With(hours: good.Take(6).ToList()))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.PutAsJsonAsync("/api/v1/salon", With(lat: 95, lon: 18))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.PutAsJsonAsync("/api/v1/salon", With(lat: 43.8))).StatusCode.Should().Be(HttpStatusCode.BadRequest);

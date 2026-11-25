@@ -44,15 +44,15 @@ public class UpdateSalonProfileRequestValidator : AbstractValidator<UpdateSalonP
         RuleFor(x => x.Address).MaximumLength(Ottoman.Domain.FieldLimits.SalonAddress).WithName("Adresa");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x.MapsUrl).MaximumLength(Ottoman.Domain.FieldLimits.MapsUrl)
-            .Must(u => string.IsNullOrWhiteSpace(u) || IsWebUrl(u))
-            .WithMessage("Unesite ispravnu web adresu (https://...).")
+            .Must(u => string.IsNullOrWhiteSpace(u) || IsLinkTo(u, MapHosts))
+            .WithMessage("Unesite https link na Google Maps (ili OpenStreetMap / Apple Maps).")
             .WithName("Google lokacija");
         RuleFor(x => x.InstagramUrl).MaximumLength(Ottoman.Domain.FieldLimits.SocialUrl)
-            .Must(u => string.IsNullOrWhiteSpace(u) || IsWebUrl(u))
-            .WithMessage("Unesite ispravnu web adresu (https://...).").WithName("Instagram");
+            .Must(u => string.IsNullOrWhiteSpace(u) || IsLinkTo(u, InstagramHosts))
+            .WithMessage("Unesite https link na Instagram profil.").WithName("Instagram");
         RuleFor(x => x.FacebookUrl).MaximumLength(Ottoman.Domain.FieldLimits.SocialUrl)
-            .Must(u => string.IsNullOrWhiteSpace(u) || IsWebUrl(u))
-            .WithMessage("Unesite ispravnu web adresu (https://...).").WithName("Facebook");
+            .Must(u => string.IsNullOrWhiteSpace(u) || IsLinkTo(u, FacebookHosts))
+            .WithMessage("Unesite https link na Facebook stranicu.").WithName("Facebook");
         RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).When(x => x.Latitude.HasValue).WithName("Geografska širina");
         RuleFor(x => x.Longitude).InclusiveBetween(-180, 180).When(x => x.Longitude.HasValue).WithName("Geografska dužina");
         RuleFor(x => x).Must(x => x.Latitude.HasValue == x.Longitude.HasValue)
@@ -66,8 +66,18 @@ public class UpdateSalonProfileRequestValidator : AbstractValidator<UpdateSalonP
             .WithMessage("Vrijeme otvaranja mora biti prije vremena zatvaranja.");
     }
 
-    private static bool IsWebUrl(string u) =>
-        Uri.TryCreate(u.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+    private static readonly string[] MapHosts =
+        ["google.com", "google.ba", "goo.gl", "g.co", "openstreetmap.org", "osm.org", "maps.apple.com", "apple.com"];
+    private static readonly string[] InstagramHosts = ["instagram.com", "instagr.am"];
+    private static readonly string[] FacebookHosts = ["facebook.com", "fb.com", "fb.me", "fb.watch"];
+
+    /// <summary>An https link on one of the given sites (or their sub-domains): a link people can be sent to, not any address.</summary>
+    private static bool IsLinkTo(string u, string[] hosts) =>
+        Uri.TryCreate(u.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+        && hosts.Any(h => uri.Host.Equals(h, StringComparison.OrdinalIgnoreCase)
+                          || uri.Host.EndsWith("." + h, StringComparison.OrdinalIgnoreCase)
+                          // google.<country> (maps.google.ba, www.google.de, ...)
+                          || (h == "google.com" && System.Text.RegularExpressions.Regex.IsMatch(uri.Host, @"(^|\.)google\.(com?\.)?[a-z]{2,3}$")));
 }
 
 public interface ISalonProfileService
