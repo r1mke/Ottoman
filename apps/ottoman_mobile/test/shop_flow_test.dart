@@ -471,6 +471,58 @@ void main() {
     },
   );
 
+  testWidgets(
+    'the delivery fields follow DeliveryRules: what the server refuses is not sent',
+    (tester) async {
+      final api = await _openShop(tester);
+      await tester.tap(find.byKey(const Key('add_1')));
+      await tester.tap(find.byKey(const Key('open_cart')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('go_checkout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fulfil_delivery')));
+      await tester.pumpAndSettle();
+
+      // 101 emoji fit the 200-character counter but are 202 characters for the server.
+      await tester.enterText(
+        find.byKey(const Key('delivery_address')),
+        '🏠' * 101,
+      );
+      await tester.enterText(find.byKey(const Key('delivery_city')), 'S');
+      await tester.enterText(
+        find.byKey(const Key('delivery_phone')),
+        '061 123',
+      );
+      await tester.ensureVisible(find.byKey(const Key('place_order')));
+      await tester.tap(find.byKey(const Key('place_order')));
+      await tester.pumpAndSettle();
+
+      final t = lookupAppLocalizations(const Locale('bs'));
+      expect(
+        find.text(t.tooLong(FieldLimits.deliveryAddressMax)),
+        findsOneWidget,
+      );
+      expect(find.text(t.deliveryCityRequired), findsOneWidget);
+      expect(find.text(t.invalidPhone), findsOneWidget);
+      expect(find.byKey(const Key('confirm_order')), findsNothing);
+      expect(api.last('POST', '/orders'), isNull);
+
+      // The phone field stops at the column width (30).
+      await tester.enterText(
+        find.byKey(const Key('delivery_phone')),
+        '0' * (FieldLimits.phone + 5),
+      );
+      await tester.pump();
+      final phone = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const Key('delivery_phone')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(phone.controller.text.length, FieldLimits.phone);
+    },
+  );
+
   testWidgets('checkout sends only ids and quantities and clears the cart', (
     tester,
   ) async {

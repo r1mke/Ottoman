@@ -11,6 +11,17 @@ class ForgotPasswordDialog extends StatefulWidget {
 
 class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
   final _email = TextEditingController();
+  String? _error;
+
+  /// The address is checked as the server checks it, so a typo is pointed out here and not as a failed request.
+  void _done({required bool haveCode}) {
+    final error = Validators.email(AppLocalizations.of(context), _email.text);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.pop(context, (email: _email.text.trim(), haveCode: haveCode));
+  }
 
   @override
   void dispose() {
@@ -27,7 +38,12 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
         key: const Key('forgot_email'),
         controller: _email,
         keyboardType: TextInputType.emailAddress,
-        decoration: InputDecoration(labelText: t.email),
+        maxLength: FieldLimits.email,
+        decoration: InputDecoration(
+          labelText: t.email,
+          errorText: _error,
+          counterText: '',
+        ),
       ),
       actions: [
         TextButton(
@@ -36,18 +52,12 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
         ),
         TextButton(
           key: const Key('have_code'),
-          onPressed: () => Navigator.pop(context, (
-            email: _email.text.trim(),
-            haveCode: true,
-          )),
+          onPressed: () => _done(haveCode: true),
           child: Text(t.haveCode),
         ),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-          onPressed: () => Navigator.pop(context, (
-            email: _email.text.trim(),
-            haveCode: false,
-          )),
+          onPressed: () => _done(haveCode: false),
           child: Text(t.save),
         ),
       ],
@@ -85,6 +95,12 @@ class _ResetPasswordDialogState extends State<ResetPasswordDialog> {
 
   Future<void> _submit() async {
     final t = AppLocalizations.of(context);
+    // The same policy as the server, so a weak password is explained before the code is spent on a request.
+    final weak = Validators.newPassword(t, _password.text);
+    if (weak != null) {
+      setState(() => _error = weak);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;

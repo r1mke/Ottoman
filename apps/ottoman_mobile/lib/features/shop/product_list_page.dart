@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import 'cart_page.dart';
@@ -196,6 +197,9 @@ class _ProductListPageState extends State<ProductListPage> {
                 Expanded(
                   child: TextField(
                     key: const Key('product_search'),
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(FieldLimits.search),
+                    ],
                     controller: _search,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(

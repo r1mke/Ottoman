@@ -157,11 +157,49 @@ void main() {
       await _startReset(tester, haveCode: true);
 
       await tester.enterText(find.byKey(const Key('reset_code')), 'CODE');
-      await tester.enterText(find.byKey(const Key('reset_password')), 'slaba');
+      await tester.enterText(
+        find.byKey(const Key('reset_password')),
+        'Str0ng_Pass!',
+      );
       await tester.tap(find.byKey(const Key('reset_submit')));
       await tester.pumpAndSettle();
 
       expect(find.text('Lozinka mora imati veliko slovo.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a password that breaks the server policy is explained before any request',
+    (tester) async {
+      final api = await _open(tester);
+      await _startReset(tester, haveCode: true);
+
+      await tester.enterText(find.byKey(const Key('reset_code')), 'CODE');
+      await tester.enterText(find.byKey(const Key('reset_password')), 'slaba');
+      await tester.tap(find.byKey(const Key('reset_submit')));
+      await tester.pumpAndSettle();
+
+      final t = lookupAppLocalizations(const Locale('bs'));
+      expect(find.byKey(const Key('reset_error')), findsOneWidget);
+      expect(find.text(t.passwordRules), findsWidgets);
+      expect(api.last('/reset-password'), isNull);
+    },
+  );
+
+  testWidgets(
+    'an address the server would refuse is pointed out in the first step',
+    (tester) async {
+      final api = await _open(tester);
+      await tester.tap(find.text('Zaboravljena lozinka?'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('forgot_email')), 'ana@x');
+      await tester.tap(find.widgetWithText(FilledButton, 'Spremi'));
+      await tester.pumpAndSettle();
+
+      final t = lookupAppLocalizations(const Locale('bs'));
+      expect(find.text(t.invalidEmail), findsOneWidget);
+      expect(find.byKey(const Key('forgot_email')), findsOneWidget);
+      expect(api.last('/forgot-password'), isNull);
     },
   );
 }

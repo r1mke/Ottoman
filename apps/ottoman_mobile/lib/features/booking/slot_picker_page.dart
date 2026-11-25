@@ -158,7 +158,7 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
                   key: const Key('booking_note'),
                   controller: _note,
                   maxLines: 3,
-                  maxLength: 500,
+                  maxLength: FieldLimits.note,
                   decoration: InputDecoration(
                     labelText: t.note,
                     hintText: t.noteHint,

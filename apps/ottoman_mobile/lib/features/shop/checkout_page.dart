@@ -57,6 +57,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         !(_deliveryForm.currentState?.validate() ?? false)) {
       return;
     }
+    // The counter counts what the eye sees; the server counts UTF-16 units (an emoji is two).
+    if (Validators.text(t, _note.text, max: FieldLimits.note) != null) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -240,30 +242,45 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     TextFormField(
                       key: const Key('delivery_address'),
                       controller: _address,
-                      maxLength: 200,
+                      maxLength: FieldLimits.deliveryAddressMax,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(labelText: t.deliveryAddress),
                       onChanged: (_) => _attempt = newIdempotencyKey(),
-                      validator: (v) => (v ?? '').trim().length < 5
+                      validator: (v) =>
+                          (v ?? '').trim().length <
+                              FieldLimits.deliveryAddressMin
                           ? t.deliveryAddressRequired
-                          : null,
+                          : Validators.text(
+                              t,
+                              v,
+                              max: FieldLimits.deliveryAddressMax,
+                            ),
                     ),
                     TextFormField(
                       key: const Key('delivery_city'),
                       controller: _city,
-                      maxLength: 80,
+                      maxLength: FieldLimits.deliveryCityMax,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(labelText: t.deliveryCity),
                       onChanged: (_) => _attempt = newIdempotencyKey(),
-                      validator: (v) => (v ?? '').trim().length < 2
+                      validator: (v) =>
+                          (v ?? '').trim().length < FieldLimits.deliveryCityMin
                           ? t.deliveryCityRequired
-                          : null,
+                          : Validators.text(
+                              t,
+                              v,
+                              max: FieldLimits.deliveryCityMax,
+                            ),
                     ),
                     TextFormField(
                       key: const Key('delivery_phone'),
                       controller: _phone,
                       keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(labelText: t.deliveryPhone),
+                      maxLength: FieldLimits.phone,
+                      decoration: InputDecoration(
+                        labelText: t.deliveryPhone,
+                        counterText: '',
+                      ),
                       onChanged: (_) => _attempt = newIdempotencyKey(),
                       validator: (v) => (v ?? '').trim().isEmpty
                           ? t.deliveryPhoneRequired
@@ -307,7 +324,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
             TextFormField(
               controller: _note,
               maxLines: 2,
-              maxLength: 500,
+              maxLength: FieldLimits.note,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (v) => Validators.text(t, v, max: FieldLimits.note),
               decoration: InputDecoration(labelText: t.note),
             ),
             const SizedBox(height: 8),

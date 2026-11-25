@@ -9,20 +9,22 @@ public readonly record struct DeliveryAddress(string Address, string City, strin
 /// </summary>
 public static class DeliveryRules
 {
+    public const int MinAddressLength = 5;
     public const int MaxAddressLength = 200;
+    public const int MinCityLength = 2;
     public const int MaxCityLength = 80;
 
     public static string? AddressProblem(string? address)
     {
         var a = address?.Trim() ?? "";
-        if (a.Length < 5) return "Unesite adresu za dostavu (ulica i broj).";
+        if (a.Length < MinAddressLength) return "Unesite adresu za dostavu (ulica i broj).";
         return a.Length > MaxAddressLength ? $"Adresa može imati najviše {MaxAddressLength} znakova." : null;
     }
 
     public static string? CityProblem(string? city)
     {
         var c = city?.Trim() ?? "";
-        if (c.Length < 2) return "Unesite grad za dostavu.";
+        if (c.Length < MinCityLength) return "Unesite grad za dostavu.";
         return c.Length > MaxCityLength ? $"Grad može imati najviše {MaxCityLength} znakova." : null;
     }
 

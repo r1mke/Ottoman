@@ -124,12 +124,63 @@ void main() {
     await tester.enterText(find.byKey(const Key('reg_first')), 'Ana');
     await tester.enterText(find.byKey(const Key('reg_last')), 'Anić');
     await tester.enterText(find.byKey(const Key('reg_email')), 'ana@x.com');
-    await tester.enterText(find.byKey(const Key('reg_password')), 'NoDigits!!');
+    // Passes the app's check (the server's policy); the fake server refuses it anyway.
+    await tester.enterText(
+      find.byKey(const Key('reg_password')),
+      'Str0ng_Pass!',
+    );
     await tester.ensureVisible(find.byKey(const Key('reg_submit')));
     await tester.tap(find.byKey(const Key('reg_submit')));
     await tester.pumpAndSettle();
 
     expect(find.text('Lozinka mora sadržavati broj.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'registration checks email and password as the server does, before sending',
+    (tester) async {
+      final adapter = _Adapter();
+      await _pump(tester, _auth(adapter));
+
+      await tester.tap(find.byKey(const Key('go_register')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('reg_first')), 'Ana');
+      await tester.enterText(find.byKey(const Key('reg_last')), 'Anić');
+      await tester.enterText(find.byKey(const Key('reg_email')), 'ana@x');
+      await tester.enterText(
+        find.byKey(const Key('reg_password')),
+        'NoDigits!!',
+      );
+      await tester.ensureVisible(find.byKey(const Key('reg_submit')));
+      await tester.tap(find.byKey(const Key('reg_submit')));
+      await tester.pumpAndSettle();
+
+      final t = lookupAppLocalizations(const Locale('bs'));
+      expect(find.text(t.invalidEmail), findsOneWidget);
+      expect(find.text(t.passwordRules), findsWidgets);
+      expect(adapter.calls.where((c) => c.endsWith('/register')), isEmpty);
+    },
+  );
+
+  testWidgets('a name field stops at the server limit of 100 characters', (
+    tester,
+  ) async {
+    await _pump(tester, _auth(_Adapter()));
+    await tester.tap(find.byKey(const Key('go_register')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('reg_first')),
+      'a' * (FieldLimits.personName + 10),
+    );
+    await tester.pump();
+    final field = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('reg_first')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(field.controller.text.length, FieldLimits.personName);
   });
 
   testWidgets('successful registration returns to login with a confirmation', (

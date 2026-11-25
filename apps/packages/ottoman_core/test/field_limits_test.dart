@@ -63,7 +63,9 @@ void main() {
 
       final delivery = constants('Orders/DeliveryRules.cs');
       expect(delivery['MaxAddressLength'], FieldLimits.deliveryAddressMax);
+      expect(delivery['MinAddressLength'], FieldLimits.deliveryAddressMin);
       expect(delivery['MaxCityLength'], FieldLimits.deliveryCityMax);
+      expect(delivery['MinCityLength'], FieldLimits.deliveryCityMin);
     },
   );
 }

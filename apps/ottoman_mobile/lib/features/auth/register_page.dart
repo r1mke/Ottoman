@@ -55,11 +55,6 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  String? _required(String? v) {
-    final t = AppLocalizations.of(context);
-    return (v == null || v.trim().isEmpty) ? t.requiredField : null;
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -76,34 +71,43 @@ class _RegisterPageState extends State<RegisterPage> {
                 TextFormField(
                   key: const Key('reg_first'),
                   controller: _first,
+                  maxLength: FieldLimits.personName,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(labelText: t.firstName),
-                  validator: _required,
+                  validator: (v) => Validators.personName(t, v),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   key: const Key('reg_last'),
                   controller: _last,
+                  maxLength: FieldLimits.personName,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(labelText: t.lastName),
-                  validator: _required,
+                  validator: (v) => Validators.personName(t, v),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   key: const Key('reg_email'),
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
+                  maxLength: FieldLimits.email,
                   textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(labelText: t.email),
-                  validator: (v) =>
-                      (v == null || !v.contains('@')) ? t.invalidEmail : null,
+                  decoration: InputDecoration(
+                    labelText: t.email,
+                    counterText: '',
+                  ),
+                  validator: (v) => Validators.email(t, v),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
+                  maxLength: FieldLimits.phone,
                   textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(labelText: t.phone),
+                  decoration: InputDecoration(
+                    labelText: t.phone,
+                    counterText: '',
+                  ),
                   validator: (v) => Validators.phone(t, v),
                 ),
                 const SizedBox(height: 16),
@@ -116,7 +120,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     helperText: t.passwordRules,
                     helperMaxLines: 2,
                   ),
-                  validator: _required,
+                  validator: (v) => Validators.newPassword(t, v),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),

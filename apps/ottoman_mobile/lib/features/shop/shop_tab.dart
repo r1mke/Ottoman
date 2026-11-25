@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import 'product_detail_page.dart';
@@ -179,6 +180,9 @@ class _ShopTabState extends State<ShopTab> {
               Expanded(
                 child: TextField(
                   key: const Key('shop_search'),
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(FieldLimits.search),
+                  ],
                   controller: _search,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
