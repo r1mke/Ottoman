@@ -68,6 +68,9 @@ class _Api implements HttpClientAdapter {
   List<Map<String, dynamic>> sections = [];
   int onSaleCount = 0;
   bool showCategoryBlock = true;
+
+  /// The tiles of the category block; null means the default two.
+  List<Map<String, dynamic>>? categoryTiles;
   Map<String, Map<String, dynamic>> blockStyles = {};
   List<Map<String, dynamic>> cards = [];
   Map<String, dynamic> brand = {
@@ -131,15 +134,22 @@ class _Api implements HttpClientAdapter {
               'title': 'Kategorije',
               'eyebrow': 'Asortiman',
               'style': ?blockStyles['CategoryTiles'],
-              'tiles': [
-                {
-                  'id': 1,
-                  'name': 'Voskovi',
-                  'productCount': 3,
-                  'imageUrl': null,
-                },
-                {'id': 2, 'name': 'Brada', 'productCount': 1, 'imageUrl': null},
-              ],
+              'tiles':
+                  categoryTiles ??
+                  [
+                    {
+                      'id': 1,
+                      'name': 'Voskovi',
+                      'productCount': 3,
+                      'imageUrl': null,
+                    },
+                    {
+                      'id': 2,
+                      'name': 'Brada',
+                      'productCount': 1,
+                      'imageUrl': null,
+                    },
+                  ],
             },
           {
             'sectionId': 101,
@@ -263,6 +273,7 @@ Future<_Api> _openShop(
   Map<String, dynamic>? brand,
   bool showCategoryBlock = true,
   Map<String, Map<String, dynamic>> blockStyles = const {},
+  List<Map<String, dynamic>>? categoryTiles,
 
   /// The shop opens on its entry page; most tests want the list of all products behind it.
   bool openList = true,
@@ -276,7 +287,8 @@ Future<_Api> _openShop(
     ..onSaleCount = onSaleCount
     ..cards = cards.toList()
     ..showCategoryBlock = showCategoryBlock
-    ..blockStyles = {...blockStyles};
+    ..blockStyles = {...blockStyles}
+    ..categoryTiles = categoryTiles;
   if (brand != null) api.brand = brand;
   late final AuthController auth;
   auth = AuthController(
@@ -1238,6 +1250,39 @@ void main() {
     );
     expect(find.text('NOVA KOLEKCIJA'), findsWidgets);
   });
+
+  testWidgets(
+    'an odd number of categories keeps the last one, alone in its row',
+    (tester) async {
+      await _openShop(
+        tester,
+        openList: false,
+        categoryTiles: [
+          for (final (id, name) in [
+            (1, 'Voskovi'),
+            (2, 'Brada'),
+            (3, 'Šamponi'),
+          ])
+            {'id': id, 'name': name, 'productCount': 2, 'imageUrl': null},
+        ],
+      );
+      tester.view.physicalSize = const Size(420, 3000);
+      await tester.pumpAndSettle();
+
+      final third = find.byKey(const Key('category_tile_3'));
+      expect(third, findsOneWidget);
+      // A row of its own: below the first two, at the left edge.
+      expect(
+        tester.getTopLeft(third).dy >
+            tester.getTopLeft(find.byKey(const Key('category_tile_1'))).dy,
+        isTrue,
+      );
+      expect(
+        tester.getTopLeft(third).dx,
+        tester.getTopLeft(find.byKey(const Key('category_tile_1'))).dx,
+      );
+    },
+  );
 
   testWidgets('the tab is called Shop', (tester) async {
     await _openShop(tester, openList: false);

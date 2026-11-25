@@ -369,25 +369,27 @@ public class ShopSectionTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Category_tiles_must_be_an_even_number_so_the_last_row_is_full()
+    public async Task An_odd_number_of_category_tiles_is_kept_whole_and_the_last_one_is_shown()
     {
         var admin = await Admin();
         var block = (await Manage(admin)).Single(x => x.Kind == ShopSectionKind.CategoryTiles);
 
-        var odd = await admin.PutAsJsonAsync($"/api/v1/shop/sections/{block.Id}", Edit(block, maxItems: 5));
-        odd.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await odd.Content.ReadAsStringAsync()).Should().Contain("paran");
-        (await admin.PutAsJsonAsync($"/api/v1/shop/sections/{block.Id}", Edit(block, maxItems: 4))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await admin.PutAsJsonAsync($"/api/v1/shop/sections/{block.Id}", Edit(block, maxItems: 5))).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Hand-picked categories: an odd count is refused too, an even one is kept in the order given.
-        var c1 = (await (await admin.PostAsJsonAsync("/api/v1/categories", new NameRequest(Unique("Ka")))).Content.ReadFromJsonAsync<CategoryDto>())!;
-        var c2 = (await (await admin.PostAsJsonAsync("/api/v1/categories", new NameRequest(Unique("Kb")))).Content.ReadFromJsonAsync<CategoryDto>())!;
-        var c3 = (await (await admin.PostAsJsonAsync("/api/v1/categories", new NameRequest(Unique("Kc")))).Content.ReadFromJsonAsync<CategoryDto>())!;
-        (await admin.PutAsJsonAsync($"/api/v1/shop/sections/{block.Id}", Edit(block, entries: [c1.Id, c2.Id, c3.Id])))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var saved = await admin.PutAsJsonAsync($"/api/v1/shop/sections/{block.Id}", Edit(block, entries: [c2.Id, c1.Id]));
+        // Three hand-picked categories with products: all three are shown, in the order given.
+        var picks = new List<int>();
+        foreach (var name in new[] { "Ka", "Kb", "Kc" })
+        {
+            var c = (await (await admin.PostAsJsonAsync("/api/v1/categories", new NameRequest(Unique(name)))).Content.ReadFromJsonAsync<CategoryDto>())!;
+            await admin.PostAsJsonAsync("/api/v1/products", new ProductUpsertRequest(Unique("Neparan"), null, null, c.Id, 10m, 5, null));
+            picks.Add(c.Id);
+        }
+        var saved = await admin.PutAsJsonAsync($"/api/v1/shop/sections/{block.Id}", Edit(block, entries: [picks[2], picks[0], picks[1]]));
         saved.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await saved.Content.ReadFromJsonAsync<ShopSectionAdminDto>())!.EntryIds.Should().Equal(c2.Id, c1.Id);
+        (await saved.Content.ReadFromJsonAsync<ShopSectionAdminDto>())!.ProductCount.Should().Be(3);
+
+        var overview = (await admin.GetFromJsonAsync<ShopOverviewDto>("/api/v1/shop/overview"))!;
+        overview.Blocks!.Single(x => x.SectionId == block.Id).Tiles!.Select(t => t.Id).Should().Equal(picks[2], picks[0], picks[1]);
 
         // Back to automatic for the other tests.
         (await admin.PutAsJsonAsync($"/api/v1/shop/sections/{block.Id}", Edit(block, maxItems: 6, entries: []))).StatusCode.Should().Be(HttpStatusCode.OK);

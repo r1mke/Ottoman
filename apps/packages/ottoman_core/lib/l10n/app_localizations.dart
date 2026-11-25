@@ -3092,12 +3092,6 @@ abstract class AppLocalizations {
   /// **'Dostupno'**
   String get tilesAvailable;
 
-  /// No description provided for @categoriesEvenError.
-  ///
-  /// In bs, this message translates to:
-  /// **'Broj odabranih kategorija mora biti paran, da zadnji red bude pun.'**
-  String get categoriesEvenError;
-
   /// No description provided for @blockNoDelete.
   ///
   /// In bs, this message translates to:

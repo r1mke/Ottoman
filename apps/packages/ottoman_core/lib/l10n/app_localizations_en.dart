@@ -1582,10 +1582,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tilesAvailable => 'Available';
 
   @override
-  String get categoriesEvenError =>
-      'The number of chosen categories must be even so the last row is full.';
-
-  @override
   String get blockNoDelete =>
       'This block is not deleted, only hidden with the switch.';
 

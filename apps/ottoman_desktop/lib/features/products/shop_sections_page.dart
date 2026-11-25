@@ -331,17 +331,15 @@ class _SectionDialogState extends State<SectionDialog> {
 
   /// What "how many to show" really is for the chosen kind, never a parse error:
   /// - a hand-picked section shows all its picks (the hidden count field must not cut them off);
-  /// - automatic category tiles sit in two columns, so the count is even (as the dropdown shows it);
+  /// - category tiles may be any number: the app gives a single card a row of its own;
   /// - otherwise the typed number, or the default if the field is hidden and holds something else.
   int _maxItems() {
     if (_kind == ShopSectionKind.manual) return _picked.length.clamp(1, 30);
     final categories = _kind == ShopSectionKind.categoryTiles;
     final typed = int.tryParse(_max.text.trim());
-    var n = typed == null || typed < 1 || typed > 30
+    return typed == null || typed < 1 || typed > 30
         ? (categories ? 6 : 10)
         : typed;
-    if (categories && !_manualTiles && n.isOdd) n = n == 30 ? 30 : n + 1;
-    return n;
   }
 
   Future<void> _save() async {
@@ -350,13 +348,6 @@ class _SectionDialogState extends State<SectionDialog> {
     if (_kind == ShopSectionKind.manual &&
         (_picked.isEmpty || _picked.length > 30)) {
       setState(() => _error = t.sectionProductsCountError);
-      return;
-    }
-    // Hand-picked categories sit in two columns: an odd number would leave the last row half empty.
-    if (_kind == ShopSectionKind.categoryTiles &&
-        _manualTiles &&
-        _entryIds.length.isOdd) {
-      setState(() => _error = t.categoriesEvenError);
       return;
     }
     setState(() {
@@ -623,12 +614,12 @@ class _SectionDialogState extends State<SectionDialog> {
           if (categories)
             DropdownButtonFormField<int>(
               key: const Key('section_tile_count'),
-              initialValue: current.isEven ? current : current + 1,
+              initialValue: current,
               decoration: InputDecoration(labelText: t.tileCountCategories),
               items: [
                 for (final n in {
-                  for (var i = 2; i <= 16; i += 2) i,
-                  if (current.isEven) current else current + 1,
+                  for (var i = 1; i <= 16; i++) i,
+                  current,
                 }.toList()..sort())
                   DropdownMenuItem(value: n, child: Text('$n')),
               ],
@@ -671,15 +662,9 @@ class _SectionDialogState extends State<SectionDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${t.tilesSelected}: ${_entryIds.length}'
-                    '${categories && _entryIds.length.isOdd ? '  ·  ${t.categoriesEvenError}' : ''}',
+                    '${t.tilesSelected}: ${_entryIds.length}',
                     key: const Key('section_tiles_count'),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: categories && _entryIds.length.isOdd
-                          ? scheme.error
-                          : null,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   ReorderableListView(
                     key: const Key('section_tiles_selected'),

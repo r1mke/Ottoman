@@ -1580,10 +1580,6 @@ class AppLocalizationsBs extends AppLocalizations {
   String get tilesAvailable => 'Dostupno';
 
   @override
-  String get categoriesEvenError =>
-      'Broj odabranih kategorija mora biti paran, da zadnji red bude pun.';
-
-  @override
   String get blockNoDelete =>
       'Ovaj blok se ne briše, samo se sakriva prekidačem.';
 

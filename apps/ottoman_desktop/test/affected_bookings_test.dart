@@ -45,8 +45,7 @@ class _Api implements HttpClientAdapter {
         body = {
           'status': 409,
           'title': 'Novo radno vrijeme ne pokriva buduće rezervacije.',
-          'detail':
-              'Novo radno vrijeme ne pokriva buduće rezervacije (1): Ana Anić, 14.01.2030. 15:00.',
+          'detail': 'Novo radno vrijeme ne pokriva buduće rezervacije (1): Ana Anić, 14.01.2030. 15:00.',
           'clashes': [
             {
               'reservationId': 7,

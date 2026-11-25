@@ -124,13 +124,7 @@ public class ShopSectionRequestValidator : AbstractValidator<ShopSectionRequest>
             .WithMessage($"Žuti tekst može imati najviše {ShopSectionTitle.EyebrowMaxLength} znaka.")
             .OverridePropertyName("Žuti tekst");
         RuleFor(x => x.MaxItems).InclusiveBetween(1, ShopSectionTitle.MaxTiles).WithName("Broj prikazanih");
-        // Category tiles sit in two columns: an even number keeps the last row full.
-        RuleFor(x => x.MaxItems).Must(n => n % 2 == 0)
-            .When(x => x.Kind == ShopSectionKind.CategoryTiles && (x.EntryIds is null || x.EntryIds.Count == 0))
-            .WithMessage("Broj kategorija mora biti paran, da zadnji red bude pun.").WithName("Broj prikazanih");
-        RuleFor(x => x.EntryIds).Must(ids => ids is null || ids.Count == 0 || ids.Count % 2 == 0)
-            .When(x => x.Kind == ShopSectionKind.CategoryTiles)
-            .WithMessage("Broj odabranih kategorija mora biti paran, da zadnji red bude pun.").WithName("Kategorije");
+        // Any number of category tiles is fine: the app lets the last row of its two-column grid hold one card.
         RuleFor(x => x.EntryIds).Must(ids => ids is null || (ids.Count <= ShopSectionTitle.MaxTiles && ids.Distinct().Count() == ids.Count))
             .When(x => x.Kind is ShopSectionKind.CategoryTiles or ShopSectionKind.BrandTiles)
             .WithMessage("Odabrane stavke moraju biti različite i ne više od 30.").WithName("Stavke");

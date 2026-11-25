@@ -419,7 +419,8 @@ class _ImageCard extends StatelessWidget {
   }
 }
 
-/// Two columns of category tiles. The admin picks an even number, so the last row is always full.
+/// Two columns of category tiles. With an odd number the last tile sits alone in the last row: every category
+/// the server sends is shown.
 class _CategoryGrid extends StatelessWidget {
   const _CategoryGrid({required this.tiles, required this.onTile});
 

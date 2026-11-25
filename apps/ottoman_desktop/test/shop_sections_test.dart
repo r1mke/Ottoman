@@ -599,7 +599,7 @@ void main() {
   });
 
   testWidgets('the category block has no layout, card or picture controls; '
-      'its count is an even number; hand-picked categories must be even too', (
+      'any count of categories is fine, also an odd one picked by hand', (
     tester,
   ) async {
     final api = await _open(tester);
@@ -617,7 +617,7 @@ void main() {
       find.byKey(const Key('section_kind')),
     );
     expect(kind.onChanged, isNull);
-    // The count is a choice of even numbers.
+    // The count is a plain choice of numbers.
     expect(find.byKey(const Key('section_tile_count')), findsOneWidget);
     expect(find.byKey(const Key('preview_categories')), findsOneWidget);
 
@@ -625,13 +625,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pick_tile_2')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('mora biti paran'), findsWidgets);
+    expect(find.textContaining('mora biti paran'), findsNothing);
 
-    // One pick is odd: saving is refused before anything is sent.
+    // One pick (an odd number) is a valid choice now: the last row may hold a single card.
     await tester.tap(find.byKey(const Key('section_save')));
     await tester.pumpAndSettle();
-    expect(api.last('PUT', '/sections/3'), isNull);
+    expect((api.last('PUT', '/sections/3')!.data as Map)['entryIds'], [2]);
 
+    await tester.tap(find.byKey(const Key('section_edit_3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('section_tiles_manual')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pick_tile_2')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pick_tile_1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('section_save')));
@@ -641,8 +647,9 @@ void main() {
     expect(sent['kind'], 'CategoryTiles');
   });
 
-  testWidgets('an odd automatic category count is saved as the even number '
-      'the dropdown shows', (tester) async {
+  testWidgets('an odd automatic category count is saved as it is', (
+    tester,
+  ) async {
     final api = _Api();
     api.rules[2] = {...api.rules[2], 'maxItems': 5};
     await _openWith(tester, api);
@@ -653,7 +660,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final sent = api.last('PUT', '/sections/3')!.data as Map<String, dynamic>;
-    expect(sent['maxItems'], 6);
+    expect(sent['maxItems'], 5);
   });
 
   Map<String, dynamic> manual(List<int> productIds) => {

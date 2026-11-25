@@ -77,19 +77,9 @@ public class ShopSectionService(
         return blocks;
     }
 
-    /// <summary>
-    /// The tiles a tile block shows: the admin's picks in their order, or else the busiest ones. Tiles without products
-    /// are never there (the lists passed in only hold those that have). Categories always come out in an even number,
-    /// so the last row of the two-column grid is full.
-    /// </summary>
-    private static List<ShopTileDto> PickTiles(ShopSection s, IReadOnlyList<ShopTileDto> all)
-    {
-        var tiles = s.Entries.Count > 0
-            ? s.Entries.OrderBy(e => e.SortOrder).Select(e => all.FirstOrDefault(t => t.Id == e.EntityId)).OfType<ShopTileDto>().ToList()
-            : all.Take(s.MaxItems).ToList();
-        if (s.Kind == ShopSectionKind.CategoryTiles && tiles.Count % 2 == 1) tiles.RemoveAt(tiles.Count - 1);
-        return tiles;
-    }
+    /// <summary>The tiles a tile block shows (see <see cref="ShopSectionRules.PickTiles"/>): all valid ones, odd or even.</summary>
+    private static List<ShopTileDto> PickTiles(ShopSection s, IReadOnlyList<ShopTileDto> all) =>
+        ShopSectionRules.PickTiles(s.Entries.OrderBy(e => e.SortOrder).Select(e => e.EntityId).ToList(), s.MaxItems, all);
 
     public async Task<IReadOnlyList<ShopCardDto>> GetCardsAsync(CancellationToken ct)
     {

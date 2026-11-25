@@ -595,7 +595,6 @@
   "tilesPickHint": "Tap to add, drag to reorder. Only those with products are shown.",
   "tilesSelected": "Selected",
   "tilesAvailable": "Available",
-  "categoriesEvenError": "The number of chosen categories must be even so the last row is full.",
   "blockNoDelete": "This block is not deleted, only hidden with the switch.",
   "sectionShows": "Shows: {count}",
   "previewSeeAll": "See all",

@@ -602,7 +602,6 @@
   "tilesPickHint": "Dodirnite da dodate, povucite da promijenite redoslijed. Prikazuju se samo oni koji imaju proizvoda.",
   "tilesSelected": "Odabrano",
   "tilesAvailable": "Dostupno",
-  "categoriesEvenError": "Broj odabranih kategorija mora biti paran, da zadnji red bude pun.",
   "blockNoDelete": "Ovaj blok se ne briše, samo se sakriva prekidačem.",
   "sectionShows": "Prikazuje: {count}",
   "previewSeeAll": "Vidi sve",
