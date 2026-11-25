@@ -160,7 +160,7 @@ public class CreateEmployeeRequestValidator : AbstractValidator<CreateEmployeeRe
     {
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Ime");
         RuleFor(x => x.LastName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Prezime");
-        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256).WithName("Email");
+        RuleFor(x => x.Email).ValidEmail().WithName("Email");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x.Password).Strong();
         RuleFor(x => x).Must(x => EmployeeTitleChoice.Given(x.TitleId, x.Title)).WithName("Titula").WithMessage(EmployeeTitleChoice.Missing);

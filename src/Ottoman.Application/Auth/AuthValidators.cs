@@ -16,6 +16,29 @@ public static partial class PhoneRules
         .WithMessage("Unesite ispravan broj telefona, npr. 061 123 456 ili +387 61 123 456.");
 }
 
+/// <summary>
+/// The email shape the apps check too (Validators.email in ottoman_core): letters, digits and . _ % + - before the @,
+/// a domain with a dot and a top-level part of two or more letters. Surrounding spaces are ignored (the address is
+/// stored trimmed), and the address may have at most FieldLimits.Email characters.
+/// </summary>
+public static partial class EmailRules
+{
+    public const string Message = "Unesite email u formatu ime@domena.ba";
+
+    [GeneratedRegex(@"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$")]
+    private static partial Regex Shape();
+
+    public static bool IsValid(string? email)
+    {
+        var s = email?.Trim() ?? "";
+        return s.Length <= Ottoman.Domain.FieldLimits.Email && Shape().IsMatch(s);
+    }
+
+    public static IRuleBuilderOptions<T, string> ValidEmail<T>(this IRuleBuilder<T, string> rule) => rule
+        .NotEmpty().WithMessage("Email je obavezan.")
+        .Must(IsValid).WithMessage(Message);
+}
+
 public static class PasswordRules
 {
     /// <summary>Mirrors the Identity password options so the client gets a 400 with field errors, not a generic failure.</summary>
@@ -35,7 +58,7 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
     {
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Ime");
         RuleFor(x => x.LastName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Prezime");
-        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256).WithName("Email");
+        RuleFor(x => x.Email).ValidEmail().WithName("Email");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x.Password).Strong();
     }
@@ -62,14 +85,14 @@ public class LogoutRequestValidator : AbstractValidator<LogoutRequest>
 
 public class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRequest>
 {
-    public ForgotPasswordRequestValidator() => RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+    public ForgotPasswordRequestValidator() => RuleFor(x => x.Email).ValidEmail();
 }
 
 public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
 {
     public ResetPasswordRequestValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+        RuleFor(x => x.Email).ValidEmail();
         RuleFor(x => x.Token).NotEmpty().MaximumLength(2048);
         RuleFor(x => x.NewPassword).Strong();
     }
