@@ -5,6 +5,9 @@ using Ottoman.Domain.Entities;
 namespace Ottoman.Application.Shop;
 
 /// <summary>How the admin sees a section: the rule, not the products it currently resolves to.</summary>
+/// <param name="ProductCount">How many products customers actually see in it now (after the public rules: active,
+/// and for automatic sections in stock). Zero means the section is hidden from customers.</param>
+/// <param name="PickedCount">For a hand-picked section: how many products the admin picked (a setting, not what shows).</param>
 public record ShopSectionAdminDto(
     int Id,
     string Title,
@@ -24,7 +27,8 @@ public record ShopSectionAdminDto(
     string? Eyebrow = null,
     int ProductCount = 0,
     IReadOnlyList<int>? EntryIds = null,
-    ShopSectionStyle? Style = null);
+    ShopSectionStyle? Style = null,
+    int PickedCount = 0);
 
 public record ShopSectionRequest(
     string Title,

@@ -340,6 +340,35 @@ public class ShopSectionTests(ApiFixture api)
         (await Blocks(admin)).Should().NotContain(x => x.SectionId == empty.Id);
     }
 
+    [Fact]
+    public async Task A_hand_picked_section_whose_products_were_all_deactivated_counts_as_empty_but_keeps_its_picks()
+    {
+        var admin = await Admin();
+        var a = await NewProduct(admin);
+        var b = await NewProduct(admin);
+        var section = (await (await admin.PostAsJsonAsync("/api/v1/shop/sections",
+            new ShopSectionRequest(Unique("Odabrano"), ShopSectionKind.Manual, null, 10, true, [a.Id, b.Id])))
+            .Content.ReadFromJsonAsync<ShopSectionAdminDto>())!;
+        section.ProductCount.Should().Be(2);
+        section.PickedCount.Should().Be(2);
+
+        // One inactive: customers see one, the admin sees "1 of 2".
+        (await admin.DeleteAsync($"/api/v1/products/{a.Id}")).IsSuccessStatusCode.Should().BeTrue();
+        var one = (await Manage(admin)).Single(x => x.Id == section.Id);
+        one.ProductCount.Should().Be(1);
+        one.PickedCount.Should().Be(2);
+
+        // All inactive: the public page hides the section, and the admin count says so (the warning shows).
+        (await admin.DeleteAsync($"/api/v1/products/{b.Id}")).IsSuccessStatusCode.Should().BeTrue();
+        var none = (await Manage(admin)).Single(x => x.Id == section.Id);
+        none.ProductCount.Should().Be(0);
+        none.PickedCount.Should().Be(2);
+        none.ProductIds.Should().BeEquivalentTo([a.Id, b.Id]); // the setting is kept
+        (await Blocks(admin)).Should().NotContain(x => x.SectionId == section.Id);
+
+        (await admin.DeleteAsync($"/api/v1/shop/sections/{section.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     /// <summary>Every section, page by page: the other tests leave sections behind, so one page may not hold them all.</summary>
     private async Task<List<ShopSectionAdminDto>> Manage(HttpClient admin)
     {

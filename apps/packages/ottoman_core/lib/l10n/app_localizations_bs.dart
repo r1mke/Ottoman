@@ -1944,4 +1944,9 @@ class AppLocalizationsBs extends AppLocalizations {
   String shownOfTotal(int shown, int total) {
     return 'Prikazano $shown od $total';
   }
+
+  @override
+  String visibleOfPicked(int shown, int picked) {
+    return 'vidljivo $shown od $picked odabranih';
+  }
 }

@@ -15,14 +15,15 @@ public class ShopSectionService(
     private const int CardListLimit = 100;
 
     /// <summary>
-    /// What is on the shelf (active and in stock), reduced to what the section rules look at. Read once per request:
-    /// every section is then resolved from it, so the number of sections never multiplies the number of queries.
+    /// The active products (what customers may see), reduced to what the section rules look at. Automatic sections
+    /// take only those in stock; a hand-picked one shows every active pick. Read once per request: every section is
+    /// then resolved from it, so the number of sections never multiplies the number of queries.
     /// </summary>
-    private sealed record ShelfRow(int Id, int? CategoryId, int? BrandId, decimal Price, decimal? SalePrice);
+    private sealed record ShelfRow(int Id, int? CategoryId, int? BrandId, decimal Price, decimal? SalePrice, bool InStock);
 
     private async Task<List<ShelfRow>> ShelfAsync(CancellationToken ct) =>
-        await db.Products.AsNoTracking().Where(p => p.IsActive && p.Stock > 0)
-            .Select(p => new ShelfRow(p.Id, p.CategoryId, p.BrandId, p.Price, p.SalePrice)).ToListAsync(ct);
+        await db.Products.AsNoTracking().Where(p => p.IsActive)
+            .Select(p => new ShelfRow(p.Id, p.CategoryId, p.BrandId, p.Price, p.SalePrice, p.Stock > 0)).ToListAsync(ct);
 
     private static ShopSectionStyle StyleOf(ShopSection s) =>
         new(s.Background, s.TileSize, s.CardSpan, s.HeadingAlign, s.ShowSeeAll);
@@ -140,7 +141,24 @@ public class ShopSectionService(
     }
 
     /// <summary>The ids of the products a section shows, resolved from the shelf (no query).</summary>
-    private static List<int> ResolveIds(ShopSection s, int limit, IReadOnlyList<ShelfRow> shelf) => s.Kind switch
+    private static List<int> ResolveIds(ShopSection s, int limit, IReadOnlyList<ShelfRow> all) => Resolve(s, limit, all);
+
+    /// <summary>
+    /// The same rules customers get: automatic sections from what is in stock, a hand-picked one from its picks that
+    /// are still active (an inactive pick is left out of the public list, so it must not be counted either).
+    /// </summary>
+    private static List<int> Resolve(ShopSection s, int limit, IReadOnlyList<ShelfRow> all)
+    {
+        if (s.Kind == ShopSectionKind.Manual)
+        {
+            var active = all.Select(p => p.Id).ToHashSet();
+            return s.Products.OrderBy(p => p.SortOrder).Select(p => p.ProductId).Where(active.Contains).Take(limit).ToList();
+        }
+        var shelf = all.Where(p => p.InStock).ToList();
+        return ResolveAutomatic(s, limit, shelf);
+    }
+
+    private static List<int> ResolveAutomatic(ShopSection s, int limit, IReadOnlyList<ShelfRow> shelf) => s.Kind switch
     {
         ShopSectionKind.NewArrivals => shelf.OrderByDescending(p => p.Id).Select(p => p.Id).Take(limit).ToList(),
         ShopSectionKind.OnSale => shelf.Where(p => p.SalePrice != null)
@@ -151,7 +169,6 @@ public class ShopSectionService(
         ShopSectionKind.Category => shelf
             .Where(p => (s.CategoryId == null || p.CategoryId == s.CategoryId) && (s.BrandId == null || p.BrandId == s.BrandId))
             .OrderByDescending(p => p.Id).Select(p => p.Id).Take(limit).ToList(),
-        ShopSectionKind.Manual => s.Products.OrderBy(p => p.SortOrder).Select(p => p.ProductId).Take(limit).ToList(),
         _ => [],
     };
 
@@ -175,7 +192,7 @@ public class ShopSectionService(
         ShopSectionKind.CategoryTiles => PickTiles(s, tiles?.Categories ?? []).Count,
         ShopSectionKind.BrandTiles => PickTiles(s, tiles?.Brands ?? []).Count,
         ShopSectionKind.Recommended => 1,
-        _ => ResolveIds(s, CardListLimit, shelf).Count,
+        _ => ResolveIds(s, int.MaxValue, shelf).Count,
     };
 
     public async Task<Result<ShopSectionAdminDto>> GetAsync(int id, CancellationToken ct)
@@ -351,5 +368,6 @@ public class ShopSectionService(
         s.Eyebrow,
         shown,
         s.Entries.OrderBy(e => e.SortOrder).Select(e => e.EntityId).ToList(),
-        StyleOf(s));
+        StyleOf(s),
+        PickedCount: s.Kind == ShopSectionKind.Manual ? s.Products.Count : 0);
 }

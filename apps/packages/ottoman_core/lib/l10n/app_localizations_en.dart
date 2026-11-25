@@ -1947,4 +1947,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String shownOfTotal(int shown, int total) {
     return 'Showing $shown of $total';
   }
+
+  @override
+  String visibleOfPicked(int shown, int picked) {
+    return '$shown of $picked picks visible';
+  }
 }

@@ -3721,6 +3721,12 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Prikazano {shown} od {total}'**
   String shownOfTotal(int shown, int total);
+
+  /// No description provided for @visibleOfPicked.
+  ///
+  /// In bs, this message translates to:
+  /// **'vidljivo {shown} od {picked} odabranih'**
+  String visibleOfPicked(int shown, int picked);
 }
 
 class _AppLocalizationsDelegate

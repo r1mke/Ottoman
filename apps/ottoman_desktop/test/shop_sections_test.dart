@@ -676,6 +676,27 @@ void main() {
     'productCount': productIds.length,
   };
 
+  testWidgets(
+    'a hand-picked section whose picks are all inactive warns that customers do not see it',
+    (tester) async {
+      final api = _Api();
+      // Two picks, but the server counts none of them as visible (both deactivated).
+      api.rules.add({
+        ...manual(const [101, 102]),
+        'productCount': 0,
+        'pickedCount': 2,
+      });
+      await _openWith(tester, api);
+
+      expect(find.byKey(const Key('section_empty_4')), findsOneWidget);
+      expect(find.textContaining('vidljivo 0 od 2 odabranih'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('section_edit_4')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('section_empty_warning')), findsOneWidget);
+    },
+  );
+
   testWidgets('a hand-picked section needs at least one product and shows '
       'all of its picks', (tester) async {
     final api = _Api();

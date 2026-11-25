@@ -728,5 +728,7 @@
   "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}},
   "loadMore": "Load more",
   "shownOfTotal": "Showing {shown} of {total}",
-  "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}}
+  "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
+  "visibleOfPicked": "{shown} of {picked} picks visible",
+  "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}}
 }

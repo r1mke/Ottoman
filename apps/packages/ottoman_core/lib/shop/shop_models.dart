@@ -410,6 +410,7 @@ class ShopSectionRule {
     this.layout = ShopSectionLayout.row,
     this.eyebrow,
     this.productCount = 0,
+    this.pickedCount = 0,
     this.entryIds = const [],
     this.style = const ShopSectionStyle(),
   });
@@ -442,7 +443,11 @@ class ShopSectionRule {
   final String? eyebrow;
 
   /// How many items it shows right now. Zero means customers do not see the section at all.
+  /// How many products customers actually see in it now (0 = hidden from them), counted by the server.
   final int productCount;
+
+  /// For a hand-picked section: how many products the admin picked (some may no longer be shown).
+  final int pickedCount;
 
   /// The categories or brands picked for a tile block, in order (empty = automatic).
   final List<int> entryIds;
@@ -466,6 +471,7 @@ class ShopSectionRule {
     layout: (j['layout'] as String?) ?? ShopSectionLayout.row,
     eyebrow: j['eyebrow'] as String?,
     productCount: (j['productCount'] as int?) ?? 0,
+    pickedCount: (j['pickedCount'] as int?) ?? 0,
     entryIds: ((j['entryIds'] as List?) ?? const []).cast<int>(),
     style: ShopSectionStyle.fromJson(j['style'] as Map<String, dynamic>?),
   );

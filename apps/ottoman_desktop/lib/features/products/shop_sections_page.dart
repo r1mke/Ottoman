@@ -175,8 +175,9 @@ class _ShopSectionsPageState extends State<ShopSectionsPage> {
                                 ?r.categoryName,
                                 ?r.brandName,
                               ].join(' · '),
+                              // What customers see, next to what was picked: a deactivated pick is not shown.
                               ShopSectionKind.manual =>
-                                '${_kindLabel(t, r.kind)} (${r.productIds.length})',
+                                '${_kindLabel(t, r.kind)} · ${t.visibleOfPicked(r.productCount, r.productIds.length)}',
                               ShopSectionKind.categoryTiles ||
                               ShopSectionKind.brandTiles =>
                                 '${_kindLabel(t, r.kind)} · ${t.sectionShows(r.productCount)}'

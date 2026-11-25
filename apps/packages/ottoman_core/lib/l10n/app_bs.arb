@@ -739,5 +739,7 @@
   "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}},
   "loadMore": "Učitaj još",
   "shownOfTotal": "Prikazano {shown} od {total}",
-  "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}}
+  "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
+  "visibleOfPicked": "vidljivo {shown} od {picked} odabranih",
+  "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}}
 }
