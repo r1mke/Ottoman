@@ -296,11 +296,11 @@ abstract class AppLocalizations {
   /// **'Unesite ispravan broj telefona, npr. 061 123 456 ili +387 61 123 456.'**
   String get invalidPhone;
 
-  /// No description provided for @invalidName.
+  /// No description provided for @tooLong.
   ///
   /// In bs, this message translates to:
-  /// **'Unesite 2 do 50 slova (dozvoljeni su razmak, tačka, apostrof i crtica).'**
-  String get invalidName;
+  /// **'Unesite najviše {max} znakova.'**
+  String tooLong(int max);
 
   /// No description provided for @invalidPrice.
   ///

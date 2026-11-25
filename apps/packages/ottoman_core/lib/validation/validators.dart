@@ -1,8 +1,10 @@
 import '../l10n/app_localizations.dart';
+import 'field_limits.dart';
 
 /// Input rules for forms. Each returns the message to show under the field, or null when the value is fine.
 /// The messages say what is expected ("u formatu ..."), so a person can correct the input without guessing.
-/// The server checks the same rules again; these only save a round trip.
+/// The server checks the same rules again (with the same limits, see [FieldLimits]); these only save a round trip.
+/// Lengths are counted as the server counts them (UTF-16 code units, Dart's String.length), so an emoji counts twice.
 abstract final class Validators {
   static final _email = RegExp(
     r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$',
@@ -12,16 +14,29 @@ abstract final class Validators {
   static final _bosnianPhone = RegExp(
     r'^(?:\+387|00387|0)(?:6[0-7]\d{6,7}|(?:3\d|49|5\d)\d{6})$',
   );
-  static final _name = RegExp(r"^[\p{L}][\p{L} .'\-]*$", unicode: true);
   static final _money = RegExp(r'^\d{1,6}([.,]\d{1,2})?$');
 
   static String? required(AppLocalizations t, String? v) =>
       (v == null || v.trim().isEmpty) ? t.requiredField : null;
 
+  /// Free text of at most [max] characters after trimming (what is sent); empty is fine unless [required].
+  static String? text(
+    AppLocalizations t,
+    String? v, {
+    required int max,
+    bool required = false,
+  }) {
+    final s = (v ?? '').trim();
+    if (s.isEmpty) return required ? t.requiredField : null;
+    return s.length <= max ? null : t.tooLong(max);
+  }
+
   static String? email(AppLocalizations t, String? v) {
     final s = (v ?? '').trim();
     if (s.isEmpty) return t.requiredField;
-    return s.length <= 254 && _email.hasMatch(s) ? null : t.invalidEmail;
+    return s.length <= FieldLimits.email && _email.hasMatch(s)
+        ? null
+        : t.invalidEmail;
   }
 
   /// Optional unless [required]. A Bosnian number (mobile 06x or landline), as 061 123 456 or +387 61 123 456;
@@ -30,19 +45,28 @@ abstract final class Validators {
     final s = (v ?? '').trim();
     if (s.isEmpty) return required ? t.requiredField : null;
     final compact = s.replaceAll(RegExp(r'[ /().\-]'), '');
-    return _phoneChars.hasMatch(s) && _bosnianPhone.hasMatch(compact)
+    return s.length <= FieldLimits.phone &&
+            _phoneChars.hasMatch(s) &&
+            _bosnianPhone.hasMatch(compact)
         ? null
         : t.invalidPhone;
   }
 
-  /// A first or last name: letters (with diacritics), spaces, dots, apostrophes and hyphens; 2 to 50 characters.
-  static String? personName(AppLocalizations t, String? v) {
-    final s = (v ?? '').trim();
-    if (s.isEmpty) return t.requiredField;
-    return s.length >= 2 && s.length <= 50 && _name.hasMatch(s)
-        ? null
-        : t.invalidName;
-  }
+  /// A first or last name: required, at most [FieldLimits.personName] characters (the server's rule).
+  static String? personName(AppLocalizations t, String? v) =>
+      text(t, v, max: FieldLimits.personName, required: true);
+
+  /// A service duration in minutes: from 5 to 480, in steps of 5 (the server's rule and the database check).
+  static String? duration(AppLocalizations t, String? v) =>
+      wholeNumber(
+        t,
+        v,
+        min: FieldLimits.serviceMinutesMin,
+        max: FieldLimits.serviceMinutesMax,
+      ) ??
+      (int.parse(v!.trim()) % FieldLimits.serviceMinutesStep == 0
+          ? null
+          : t.durationStepError);
 
   /// A price: more than 0, at most [max], with at most two decimals; comma or dot as the separator.
   static String? price(AppLocalizations t, String? v, {double max = 10000}) {
@@ -79,12 +103,15 @@ abstract final class Validators {
         : t.invalidUrl;
   }
 
-  /// The password policy of the server: 8+ characters with an upper and a lower case letter, a digit and a symbol.
+  /// The password policy of the server: 8 to 128 characters with an upper and a lower case letter, a digit and a symbol.
   static String? newPassword(AppLocalizations t, String? v) {
     final s = v ?? '';
     if (s.isEmpty) return t.requiredField;
+    if (s.length > FieldLimits.passwordMax) {
+      return t.tooLong(FieldLimits.passwordMax);
+    }
     final ok =
-        s.length >= 8 &&
+        s.length >= FieldLimits.passwordMin &&
         s.contains(RegExp(r'[A-Z]')) &&
         s.contains(RegExp(r'[a-z]')) &&
         s.contains(RegExp(r'\d')) &&

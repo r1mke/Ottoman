@@ -33,7 +33,7 @@
   "requiredField": "Required",
   "invalidEmail": "Enter an email in the format name@domain.com",
   "invalidPhone": "Enter a valid phone number, e.g. 061 123 456 or +387 61 123 456.",
-  "invalidName": "Enter 2 to 50 letters (spaces, dots, apostrophes and hyphens are allowed).",
+  "tooLong": "Enter at most {max} characters.",
   "invalidPrice": "Enter a price above 0 with at most two decimals (e.g. 12.50).",
   "invalidWholeNumber": "Enter a whole number from {min} to {max}.",
   "@invalidWholeNumber": {

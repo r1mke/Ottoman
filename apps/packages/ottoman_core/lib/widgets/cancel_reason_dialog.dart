@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../validation/field_limits.dart';
 import 'dialog_header.dart';
 
 /// Asks to confirm a cancellation and for the reason. Returns the trimmed reason (empty when it was optional and
@@ -43,8 +44,8 @@ class _CancelReasonDialog extends StatefulWidget {
 }
 
 class _CancelReasonDialogState extends State<_CancelReasonDialog> {
-  static const _min = 3;
-  static const _max = 300;
+  static const _min = FieldLimits.reasonMin;
+  static const _max = FieldLimits.reasonMax;
 
   final _form = GlobalKey<FormState>();
   final _reason = TextEditingController();
@@ -94,7 +95,7 @@ class _CancelReasonDialogState extends State<_CancelReasonDialog> {
                   if (widget.reasonRequired && text.length < _min) {
                     return t.cancelReasonRequired;
                   }
-                  return null;
+                  return text.length > _max ? t.tooLong(_max) : null;
                 },
               ),
             ],

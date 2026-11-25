@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../auth/auth_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../network/app_exception.dart';
+import '../validation/field_limits.dart';
 import '../validation/validators.dart';
 import 'dialog_header.dart';
 
@@ -108,23 +109,24 @@ class _ProfileFormState extends State<ProfileForm> {
               TextFormField(
                 key: const Key('profile_first'),
                 controller: _first,
+                maxLength: FieldLimits.personName,
                 decoration: InputDecoration(labelText: t.firstName),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? t.requiredField : null,
+                validator: (v) => Validators.personName(t, v),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 key: const Key('profile_last'),
                 controller: _last,
+                maxLength: FieldLimits.personName,
                 decoration: InputDecoration(labelText: t.lastName),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? t.requiredField : null,
+                validator: (v) => Validators.personName(t, v),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 key: const Key('profile_phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
+                maxLength: FieldLimits.phone,
                 decoration: InputDecoration(labelText: t.phone),
                 validator: (v) => Validators.phone(t, v),
               ),
@@ -149,11 +151,12 @@ class _ProfileFormState extends State<ProfileForm> {
                   key: const Key('profile_bio'),
                   controller: _bio,
                   maxLines: 3,
-                  maxLength: 500,
+                  maxLength: FieldLimits.bio,
                   decoration: InputDecoration(
                     labelText: t.bio,
                     alignLabelWithHint: true,
                   ),
+                  validator: (v) => Validators.text(t, v, max: FieldLimits.bio),
                 ),
               ],
             ],
@@ -269,7 +272,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                     helperText: t.passwordRules,
                     helperMaxLines: 2,
                   ),
-                  validator: required,
+                  validator: (v) => Validators.newPassword(t, v),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

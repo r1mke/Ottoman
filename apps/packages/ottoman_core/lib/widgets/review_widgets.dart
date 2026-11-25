@@ -4,6 +4,8 @@ import '../l10n/app_localizations.dart';
 import '../network/app_exception.dart';
 import '../notifications/notification_labels.dart';
 import '../reviews/reviews_api.dart';
+import '../validation/field_limits.dart';
+import '../validation/validators.dart';
 import 'dialog_header.dart';
 import 'star_rating.dart';
 
@@ -68,6 +70,16 @@ class _ReviewDialogState extends State<_ReviewDialog> {
       setState(() => _error = t.pickRating);
       return;
     }
+    // The counter counts what the eye sees; the server counts UTF-16 units (an emoji is two).
+    final tooLong = Validators.text(
+      t,
+      _comment.text,
+      max: FieldLimits.reviewComment,
+    );
+    if (tooLong != null) {
+      setState(() => _error = tooLong);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -118,7 +130,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
             key: const Key('review_comment'),
             controller: _comment,
             maxLines: 3,
-            maxLength: 1000,
+            maxLength: FieldLimits.reviewComment,
             decoration: InputDecoration(labelText: t.yourComment),
           ),
           if (_error != null)

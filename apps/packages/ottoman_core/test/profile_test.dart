@@ -239,4 +239,50 @@ void main() {
     expect(find.text('Obavezno polje'), findsNWidgets(3));
     expect(api.to('POST', '/change-password'), isEmpty);
   });
+
+  testWidgets(
+    'a name is held to the server limit: the field stops at 100 characters',
+    (tester) async {
+      final (api, _) = await _open(tester);
+
+      await tester.enterText(
+        find.byKey(const Key('profile_last')),
+        'a' * (FieldLimits.personName + 20),
+      );
+      await tester.pump();
+      final field = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const Key('profile_last')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(field.controller.text.length, FieldLimits.personName);
+
+      await tester.tap(find.byKey(const Key('profile_save')));
+      await tester.pumpAndSettle();
+      expect(
+        (api.to('PUT', '/api/v1/me').single.data as Map)['lastName'],
+        'a' * FieldLimits.personName,
+      );
+    },
+  );
+
+  testWidgets(
+    'a new password that breaks the server policy is refused before sending',
+    (tester) async {
+      final (api, _) = await _open(tester);
+      await _openDialog(tester);
+
+      await tester.enterText(find.byKey(const Key('pw_current')), 'Stara_1!aa');
+      await tester.enterText(find.byKey(const Key('pw_new')), 'slaba');
+      await tester.enterText(find.byKey(const Key('pw_repeat')), 'slaba');
+      await tester.tap(find.byKey(const Key('pw_submit')));
+      await tester.pumpAndSettle();
+
+      final t = lookupAppLocalizations(const Locale('bs'));
+      // The helper under the field and the error say the same rule.
+      expect(find.text(t.passwordRules), findsWidgets);
+      expect(api.to('POST', '/change-password'), isEmpty);
+    },
+  );
 }

@@ -78,6 +78,12 @@ void main() {
       ]) {
         expect(Validators.phone(t, bad), t.invalidPhone, reason: bad);
       }
+      // Separators are allowed, but the whole value is at most 30 characters (the server and the database column).
+      expect(Validators.phone(t, '061 - 123 - 456'), isNull);
+      expect(
+        Validators.phone(t, '0 6 1 - 1 2 3 - 4 5 6 / / / / /'),
+        t.invalidPhone,
+      );
       expect(t.invalidPhone, contains('061 123 456'));
       expect(t.invalidPhone, contains('ispravan'));
     });
@@ -97,11 +103,40 @@ void main() {
       }
     });
 
-    test('refuses digits, symbols, one letter and very long text', () {
-      for (final bad in ['A', 'Ana1', 'Ana@', '123', '-Ana', 'a' * 51]) {
-        expect(Validators.personName(t, bad), t.invalidName, reason: bad);
+    test('mirrors the server: required and at most 100 characters', () {
+      // The server takes any name up to FieldLimits.PersonName (one letter, digits included).
+      for (final ok in ['A', 'Ana1', 'a' * FieldLimits.personName]) {
+        expect(Validators.personName(t, ok), isNull, reason: ok);
       }
+      expect(
+        Validators.personName(t, 'a' * (FieldLimits.personName + 1)),
+        t.tooLong(FieldLimits.personName),
+      );
       expect(Validators.personName(t, '  '), t.requiredField);
+    });
+  });
+
+  group('text', () {
+    test('trims, counts UTF-16 units like the server and is optional', () {
+      expect(Validators.text(t, '', max: 5), isNull);
+      expect(Validators.text(t, '', max: 5, required: true), t.requiredField);
+      expect(Validators.text(t, '  abcde  ', max: 5), isNull);
+      expect(Validators.text(t, 'abcdef', max: 5), t.tooLong(5));
+      // Three emoji are three characters on screen but six for the server.
+      expect(Validators.text(t, '😀😀😀', max: 5), t.tooLong(5));
+      expect(t.tooLong(300), 'Unesite najviše 300 znakova.');
+    });
+  });
+
+  group('duration', () {
+    test('5 to 480 minutes in steps of 5, as the server and the database', () {
+      for (final ok in ['5', '30', '480']) {
+        expect(Validators.duration(t, ok), isNull, reason: ok);
+      }
+      expect(Validators.duration(t, '0'), t.invalidWholeNumber(5, 480));
+      expect(Validators.duration(t, '485'), t.invalidWholeNumber(5, 480));
+      expect(Validators.duration(t, '42'), t.durationStepError);
+      expect(Validators.duration(t, ''), t.requiredField);
     });
   });
 
@@ -172,6 +207,15 @@ void main() {
         expect(Validators.newPassword(t, bad), isNotNull, reason: bad);
       }
       expect(Validators.newPassword(t, 'abc'), t.passwordRules);
+    });
+
+    test('is at most 128 characters, like the server', () {
+      final max = 'Aa1!' * (FieldLimits.passwordMax ~/ 4);
+      expect(Validators.newPassword(t, max), isNull);
+      expect(
+        Validators.newPassword(t, '${max}x'),
+        t.tooLong(FieldLimits.passwordMax),
+      );
     });
   });
 

@@ -111,8 +111,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter a valid phone number, e.g. 061 123 456 or +387 61 123 456.';
 
   @override
-  String get invalidName =>
-      'Enter 2 to 50 letters (spaces, dots, apostrophes and hyphens are allowed).';
+  String tooLong(int max) {
+    return 'Enter at most $max characters.';
+  }
 
   @override
   String get invalidPrice =>

@@ -110,8 +110,9 @@ class AppLocalizationsBs extends AppLocalizations {
       'Unesite ispravan broj telefona, npr. 061 123 456 ili +387 61 123 456.';
 
   @override
-  String get invalidName =>
-      'Unesite 2 do 50 slova (dozvoljeni su razmak, tačka, apostrof i crtica).';
+  String tooLong(int max) {
+    return 'Unesite najviše $max znakova.';
+  }
 
   @override
   String get invalidPrice =>
