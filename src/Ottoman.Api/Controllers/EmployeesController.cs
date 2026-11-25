@@ -13,7 +13,9 @@ namespace Ottoman.Api.Controllers;
 [ApiController]
 [Route("api/v1/employees")]
 [Authorize]
-public class EmployeesController(IEmployeeService employees, IAvailabilityService availability, IImageAttachments images) : ControllerBase
+public class EmployeesController(
+    IEmployeeService employees, IAvailabilityService availability, IImageAttachments images,
+    Ottoman.Application.Reservations.IReservationService reservations) : ControllerBase
 {
     private bool IsAdmin => User.IsInRole(Roles.Admin);
     private bool IsAdminOrSelf(string id) => IsAdmin || User.UserId() == id;
@@ -141,7 +143,19 @@ public class EmployeesController(IEmployeeService employees, IAvailabilityServic
         [FromQuery] bool allTimes = false,
         [FromQuery] int? excludeReservationId = null,
         CancellationToken ct = default) =>
-        // Only admins may ask for a reservation to be ignored; for everyone else the parameter has no effect.
         this.ToActionResult(await availability.GetAsync(
-            id, date, serviceIds, allTimes, IsAdmin ? excludeReservationId : null, ct));
+            id, date, serviceIds, allTimes, await OwnExclusionAsync(excludeReservationId, ct), ct));
+
+    /// <summary>
+    /// The reservation whose own time may be shown as free (when it is being moved): any for the admin, only their own
+    /// for a client. For anyone else, or someone else's reservation, the parameter has no effect.
+    /// </summary>
+    private async Task<int?> OwnExclusionAsync(int? reservationId, CancellationToken ct)
+    {
+        if (reservationId is not { } rid) return null;
+        if (IsAdmin) return rid;
+        if (!User.IsInRole(Roles.Client)) return null;
+        // GetAsync is scoped to the caller: a client only ever finds their own reservation.
+        return (await reservations.GetAsync(User.ToActor(), rid, ct)).Succeeded ? rid : null;
+    }
 }

@@ -111,15 +111,33 @@ public static class MessageComposer
         return list;
     }
 
-    public static IReadOnlyList<Message> ReservationRescheduled(ReservationFacts f, string oldLocalStart) =>
-    [
-        new("Termin pomjeren",
-            $"Vaš termin je pomjeren s {oldLocalStart} na {f.LocalStart} ({f.Employee.Name}).",
-            "ReservationRescheduled", UserId: f.Client.UserId),
-        new("Termin pomjeren",
-            $"Termin klijenta {f.Client.Name} je pomjeren s {oldLocalStart} na {f.LocalStart}.",
-            "ReservationRescheduled", UserId: f.Employee.UserId),
-    ];
+    /// <param name="by">"Client" when the client moved their own booking, otherwise the salon did.</param>
+    /// <param name="awaitsConfirmation">The new time waits for the salon to confirm it.</param>
+    public static IReadOnlyList<Message> ReservationRescheduled(
+        ReservationFacts f, string oldLocalStart, string by = "Admin", bool awaitsConfirmation = false)
+    {
+        var pending = awaitsConfirmation ? " Novi termin čeka potvrdu salona." : "";
+        if (by == "Client")
+            return
+            [
+                new("Termin promijenjen",
+                    $"Promijenili ste termin s {oldLocalStart} na {f.LocalStart} ({f.Employee.Name}).{pending}",
+                    "ReservationRescheduled", UserId: f.Client.UserId, SendEmail: false),
+                new(awaitsConfirmation ? "Promijenjen termin čeka potvrdu" : "Klijent je promijenio termin",
+                    $"{f.Client.Name} je promijenio/la termin s {oldLocalStart} na {f.LocalStart}." +
+                    (awaitsConfirmation ? " Potvrdite ga ili odbijte uz razlog." : ""),
+                    "ReservationRescheduled", UserId: f.Employee.UserId),
+            ];
+        return
+        [
+            new("Termin pomjeren",
+                $"Vaš termin je pomjeren s {oldLocalStart} na {f.LocalStart} ({f.Employee.Name}).{pending}",
+                "ReservationRescheduled", UserId: f.Client.UserId),
+            new("Termin pomjeren",
+                $"Termin klijenta {f.Client.Name} je pomjeren s {oldLocalStart} na {f.LocalStart}.",
+                "ReservationRescheduled", UserId: f.Employee.UserId),
+        ];
+    }
 
     public static IReadOnlyList<Message> ReservationAffectedByTimeOff(ReservationFacts f) =>
     [

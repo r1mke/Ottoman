@@ -32,7 +32,8 @@ public record ReservationDto(
     string? ConfirmedBy = null,
     DateTime? CompletedAtUtc = null,
     string? CompletedBy = null,
-    bool Declined = false);
+    bool Declined = false,
+    bool CanReschedule = false);
 
 /// <param name="ClientId">Only honoured for admins booking on behalf of a client (walk-ins).</param>
 public record CreateReservationRequest(
@@ -117,7 +118,10 @@ public interface IReservationService
     Task<Result<ReservationDto>> DeclineAsync(Actor actor, int id, string reason, CancellationToken ct);
     Task<Result<ReservationDto>> MarkNoShowAsync(Actor actor, int id, CancellationToken ct);
 
-    /// <summary>Admin only. Keeps the original price snapshot.</summary>
+    /// <summary>
+    /// The admin moves any open booking (and may change the barber); a client moves only their own, to another free
+    /// time of the same barber, before the cancellation deadline. Keeps the original price snapshot.
+    /// </summary>
     Task<Result<ReservationDto>> RescheduleAsync(Actor actor, int id, RescheduleReservationRequest request, CancellationToken ct);
 
     /// <param name="fromDate">Salon-local first day (inclusive).</param>

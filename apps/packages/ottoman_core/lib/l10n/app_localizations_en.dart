@@ -1840,4 +1840,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String chooseServicesOf(String name) {
     return 'Services $name does. Choose one or more, then a time.';
   }
+
+  @override
+  String get rescheduleBooking => 'Change time';
+
+  @override
+  String rescheduleQuestion(String from, String to) {
+    return 'Move the appointment from $from to $to?';
+  }
+
+  @override
+  String rescheduledTo(String when) {
+    return 'The appointment was moved to $when.';
+  }
+
+  @override
+  String rescheduledPending(String when) {
+    return 'The appointment was moved to $when. The new time waits for the salon to confirm it.';
+  }
+
+  @override
+  String currentBookingTime(String when) {
+    return 'Current time: $when';
+  }
 }

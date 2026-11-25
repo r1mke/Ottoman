@@ -3547,6 +3547,36 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Usluge koje radi {name}. Odaberite jednu ili više, a zatim termin.'**
   String chooseServicesOf(String name);
+
+  /// No description provided for @rescheduleBooking.
+  ///
+  /// In bs, this message translates to:
+  /// **'Promijeni termin'**
+  String get rescheduleBooking;
+
+  /// No description provided for @rescheduleQuestion.
+  ///
+  /// In bs, this message translates to:
+  /// **'Promijeniti termin s {from} na {to}?'**
+  String rescheduleQuestion(String from, String to);
+
+  /// No description provided for @rescheduledTo.
+  ///
+  /// In bs, this message translates to:
+  /// **'Termin je promijenjen: {when}.'**
+  String rescheduledTo(String when);
+
+  /// No description provided for @rescheduledPending.
+  ///
+  /// In bs, this message translates to:
+  /// **'Termin je promijenjen na {when}. Novi termin čeka potvrdu salona.'**
+  String rescheduledPending(String when);
+
+  /// No description provided for @currentBookingTime.
+  ///
+  /// In bs, this message translates to:
+  /// **'Sadašnji termin: {when}'**
+  String currentBookingTime(String when);
 }
 
 class _AppLocalizationsDelegate

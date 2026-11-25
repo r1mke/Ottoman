@@ -691,5 +691,14 @@
   "noBarbers": "No barbers are available right now.",
   "barberHasNoServices": "This barber has no services to book right now. Go back and choose another.",
   "chooseServicesOf": "Services {name} does. Choose one or more, then a time.",
-  "@chooseServicesOf": {"placeholders": {"name": {"type": "String"}}}
+  "@chooseServicesOf": {"placeholders": {"name": {"type": "String"}}},
+  "rescheduleBooking": "Change time",
+  "rescheduleQuestion": "Move the appointment from {from} to {to}?",
+  "@rescheduleQuestion": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "rescheduledTo": "The appointment was moved to {when}.",
+  "@rescheduledTo": {"placeholders": {"when": {"type": "String"}}},
+  "rescheduledPending": "The appointment was moved to {when}. The new time waits for the salon to confirm it.",
+  "@rescheduledPending": {"placeholders": {"when": {"type": "String"}}},
+  "currentBookingTime": "Current time: {when}",
+  "@currentBookingTime": {"placeholders": {"when": {"type": "String"}}}
 }

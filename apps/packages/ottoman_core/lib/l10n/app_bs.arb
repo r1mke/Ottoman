@@ -702,5 +702,14 @@
   "noBarbers": "Trenutno nema dostupnih uposlenika.",
   "barberHasNoServices": "Ovaj uposlenik trenutno nema usluga za rezervaciju. Vratite se i odaberite drugog.",
   "chooseServicesOf": "Usluge koje radi {name}. Odaberite jednu ili više, a zatim termin.",
-  "@chooseServicesOf": {"placeholders": {"name": {"type": "String"}}}
+  "@chooseServicesOf": {"placeholders": {"name": {"type": "String"}}},
+  "rescheduleBooking": "Promijeni termin",
+  "rescheduleQuestion": "Promijeniti termin s {from} na {to}?",
+  "@rescheduleQuestion": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "rescheduledTo": "Termin je promijenjen: {when}.",
+  "@rescheduledTo": {"placeholders": {"when": {"type": "String"}}},
+  "rescheduledPending": "Termin je promijenjen na {when}. Novi termin čeka potvrdu salona.",
+  "@rescheduledPending": {"placeholders": {"when": {"type": "String"}}},
+  "currentBookingTime": "Sadašnji termin: {when}",
+  "@currentBookingTime": {"placeholders": {"when": {"type": "String"}}}
 }

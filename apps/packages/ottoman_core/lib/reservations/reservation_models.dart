@@ -43,6 +43,7 @@ class Reservation {
     required this.totalDurationMinutes,
     required this.items,
     required this.canCancel,
+    this.canReschedule = false,
     this.note,
     this.cancelReason,
     this.canConfirm = false,
@@ -68,6 +69,9 @@ class Reservation {
   final int totalDurationMinutes;
   final List<ReservationItem> items;
   final bool canCancel;
+
+  /// The server says this person may move it to another time now (own booking, before the deadline).
+  final bool canReschedule;
   final String? cancelReason;
 
   /// The server says this person may confirm / decline it now (staff, booking still waiting).
@@ -111,6 +115,7 @@ class Reservation {
         .map((e) => ReservationItem.fromJson(e as Map<String, dynamic>))
         .toList(),
     canCancel: j['canCancel'] as bool,
+    canReschedule: (j['canReschedule'] as bool?) ?? false,
     cancelReason: j['cancelReason'] as String?,
     canConfirm: (j['canConfirm'] as bool?) ?? false,
     canDecline: (j['canDecline'] as bool?) ?? false,

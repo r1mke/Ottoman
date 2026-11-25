@@ -104,7 +104,8 @@ public class EventProcessor(
                 {
                     var e = Read<ReservationRescheduled>(json);
                     var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.NewStartUtc, null, ct);
-                    return MessageComposer.ReservationRescheduled(f, await LocalAsync(e.OldStartUtc, ct));
+                    return MessageComposer.ReservationRescheduled(
+                        f, await LocalAsync(e.OldStartUtc, ct), e.RescheduledBy ?? "Admin", e.AwaitsConfirmation);
                 }
             case nameof(ReservationAffectedByTimeOff):
                 {

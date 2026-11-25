@@ -1838,4 +1838,27 @@ class AppLocalizationsBs extends AppLocalizations {
   String chooseServicesOf(String name) {
     return 'Usluge koje radi $name. Odaberite jednu ili više, a zatim termin.';
   }
+
+  @override
+  String get rescheduleBooking => 'Promijeni termin';
+
+  @override
+  String rescheduleQuestion(String from, String to) {
+    return 'Promijeniti termin s $from na $to?';
+  }
+
+  @override
+  String rescheduledTo(String when) {
+    return 'Termin je promijenjen: $when.';
+  }
+
+  @override
+  String rescheduledPending(String when) {
+    return 'Termin je promijenjen na $when. Novi termin čeka potvrdu salona.';
+  }
+
+  @override
+  String currentBookingTime(String when) {
+    return 'Sadašnji termin: $when';
+  }
 }

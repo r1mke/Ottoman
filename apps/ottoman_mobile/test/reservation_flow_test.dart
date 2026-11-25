@@ -16,6 +16,7 @@ class _Api implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   int createStatus = 201;
   int cancelStatus = 200;
+  int rescheduleStatus = 200;
   List<Map<String, dynamic>> reservations = [];
 
   RequestOptions? last(String method, String pathPart) => requests.reversed
@@ -35,6 +36,7 @@ class _Api implements HttpClientAdapter {
     int id = 1,
     String status = 'Confirmed',
     bool canCancel = true,
+    bool canReschedule = false,
     String localStart = '2030-01-07 10:00',
     DateTime? startUtc,
   }) => {
@@ -56,6 +58,7 @@ class _Api implements HttpClientAdapter {
       {'serviceId': 1, 'name': 'Šišanje', 'price': 25, 'durationMinutes': 30},
     ],
     'canCancel': canCancel,
+    'canReschedule': canReschedule,
     'createdAtUtc': DateTime.utc(2029).toIso8601String(),
     'cancelledAtUtc': null,
     'cancelReason': null,
@@ -181,6 +184,19 @@ class _Api implements HttpClientAdapter {
           : {
               'title': 'Sukob podataka.',
               'detail': 'Termin se može otkazati najkasnije 2 h prije početka.',
+              'status': 409,
+            };
+    } else if (o.method == 'PUT' && p.endsWith('/reschedule')) {
+      status = rescheduleStatus;
+      body = rescheduleStatus == 200
+          ? reservation(
+              status: 'Pending',
+              localStart: '2030-01-07 09:15',
+              startUtc: DateTime.utc(2030, 1, 7, 8, 15),
+            )
+          : {
+              'title': 'Sukob podataka.',
+              'detail': 'Termin se može promijeniti najkasnije 2 h prije početka.',
               'status': 409,
             };
     } else if (o.method == 'GET' && p.endsWith('/reservations')) {
@@ -349,6 +365,75 @@ void main() {
       expect(api.count('POST', '/cancel'), 1);
     },
   );
+
+  testWidgets(
+    'a client changes their own appointment: same barber and services, own time shown free, saved time shown',
+    (tester) async {
+      final api = _Api()
+        ..reservations = [_Api.reservation(canReschedule: true)];
+      await _start(tester, api);
+      await tester.tap(find.text('Termini').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('reschedule_1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('current_time')), findsOneWidget);
+      final asked = api.requests.lastWhere(
+        (r) => r.path.endsWith('/availability'),
+      );
+      expect(asked.path, contains('/employees/e1/'));
+      expect(asked.queryParameters['excludeReservationId'], 1);
+
+      await tester.tap(find.byKey(const Key('slot_09:15')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('reschedule_save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_action')));
+      await tester.pumpAndSettle();
+
+      final put = api.last('PUT', '/reschedule')!;
+      expect(put.path, endsWith('/reservations/1/reschedule'));
+      expect((put.data as Map)['startUtc'], '2030-01-07T08:15:00.000Z');
+      expect(
+        find.text(
+          'Termin je promijenjen na 2030-01-07 09:15. Novi termin čeka potvrdu salona.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('the change action is offered only when the server allows it', (
+    tester,
+  ) async {
+    final api = _Api()..reservations = [_Api.reservation()];
+    await _start(tester, api);
+    await tester.tap(find.text('Termini').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reschedule_1')), findsNothing);
+  });
+
+  testWidgets('a refused change shows the server reason and stays open', (
+    tester,
+  ) async {
+    final api = _Api()
+      ..rescheduleStatus = 409
+      ..reservations = [_Api.reservation(canReschedule: true)];
+    await _start(tester, api);
+    await tester.tap(find.text('Termini').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('reschedule_1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('slot_09:15')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('reschedule_save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm_action')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('reschedule_error')), findsOneWidget);
+    expect(find.textContaining('najkasnije 2 h'), findsOneWidget);
+  });
 
   testWidgets('a client may explain the cancellation but does not have to', (
     tester,

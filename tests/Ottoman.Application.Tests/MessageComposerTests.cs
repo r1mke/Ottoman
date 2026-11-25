@@ -31,6 +31,17 @@ public class MessageComposerTests
     }
 
     [Fact]
+    public void A_client_who_moved_their_own_booking_is_not_told_the_salon_moved_it()
+    {
+        var m = MessageComposer.ReservationRescheduled(Res, "06.01.2030. u 10:00", "Client", awaitsConfirmation: true);
+        m.Single(x => x.UserId == "c1").Body.Should().StartWith("Promijenili ste termin").And.Contain("čeka potvrdu");
+        m.Single(x => x.UserId == "e1").Body.Should().Contain("Ana Anić").And.Contain("Potvrdite");
+
+        var bySalon = MessageComposer.ReservationRescheduled(Res, "06.01.2030. u 10:00");
+        bySalon.Single(x => x.UserId == "c1").Body.Should().StartWith("Vaš termin je pomjeren");
+    }
+
+    [Fact]
     public void A_confirmation_and_a_decline_go_to_the_client_with_the_reason()
     {
         MessageComposer.ReservationConfirmed(Res).Single().UserId.Should().Be("c1");

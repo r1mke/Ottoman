@@ -40,6 +40,41 @@ public static class ReservationStateMachine
             : Transition.Deny("Odbiti se može samo rezervacija koja čeka potvrdu.");
     }
 
+    /// <summary>
+    /// Whether <paramref name="actor"/> may move an open reservation to another time. The admin may always move it
+    /// (the salon's own planning); a client may move only their own (checked by the caller), before it starts and no
+    /// later than the cancellation window, the same deadline as for cancelling: a later change frees a time nobody
+    /// can take any more. Barbers do not move bookings.
+    /// </summary>
+    public static Transition CanReschedule(
+        ReservationStatus from, ActorKind actor, DateTime nowUtc, DateTime startUtc, int cancelWindowMinutes)
+    {
+        if (from is not (ReservationStatus.Pending or ReservationStatus.Confirmed))
+            return Transition.Deny("Zatvorena rezervacija se ne može pomjeriti.");
+
+        switch (actor)
+        {
+            case ActorKind.Admin:
+                return Transition.Ok;
+            case ActorKind.Client:
+                if (nowUtc >= startUtc) return Transition.Deny("Termin je već počeo i ne može se promijeniti.");
+                return startUtc - nowUtc >= TimeSpan.FromMinutes(cancelWindowMinutes)
+                    ? Transition.Ok
+                    : Transition.Deny($"Termin se može promijeniti najkasnije {FormatWindow(cancelWindowMinutes)} prije početka. Kontaktirajte salon.");
+            default:
+                return Transition.Deny("Termin može pomjeriti administrator ili klijent.");
+        }
+    }
+
+    /// <summary>
+    /// The status after a move. When the salon confirms bookings by hand, a client's new time is a new request: a
+    /// confirmed booking goes back to Pending so a barber confirms the new time. Otherwise the status stays.
+    /// </summary>
+    public static ReservationStatus StatusAfterReschedule(ReservationStatus from, ActorKind actor, bool autoConfirm) =>
+        actor == ActorKind.Client && from == ReservationStatus.Confirmed && !autoConfirm
+            ? ReservationStatus.Pending
+            : from;
+
     public static Transition Can(
         ReservationStatus from,
         ReservationStatus to,

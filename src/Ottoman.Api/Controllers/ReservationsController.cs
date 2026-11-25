@@ -84,8 +84,9 @@ public class ReservationsController(IReservationService reservations) : Controll
     public async Task<ActionResult<ReservationDto>> NoShow(int id, CancellationToken ct) =>
         this.ToActionResult(await reservations.MarkNoShowAsync(User.ToActor(), id, ct));
 
+    /// <summary>The admin moves any open booking; a client moves their own (ownership and deadline are checked by the service).</summary>
     [HttpPut("{id:int}/reschedule")]
-    [Authorize(Policy = Policies.AdminOnly)]
+    [Authorize(Roles = $"{Roles.Client},{Roles.Admin}")]
     public async Task<ActionResult<ReservationDto>> Reschedule(int id, RescheduleReservationRequest request, CancellationToken ct) =>
         this.ToActionResult(await reservations.RescheduleAsync(User.ToActor(), id, request, ct));
 }

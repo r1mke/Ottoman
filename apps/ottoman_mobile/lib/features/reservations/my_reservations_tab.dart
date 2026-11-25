@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
-/// The client's own appointments, upcoming and past, with cancellation.
+import 'reschedule_page.dart';
+
+/// The client's own appointments, upcoming and past, with changing the time and cancellation.
 class MyReservationsTab extends StatelessWidget {
   const MyReservationsTab({
     super.key,
+    required this.catalog,
     required this.reservations,
     required this.reviews,
   });
 
+  final CatalogApi catalog;
   final ReservationsApi reservations;
   final ReviewsApi reviews;
 
@@ -29,11 +33,13 @@ class MyReservationsTab extends StatelessWidget {
             child: TabBarView(
               children: [
                 _List(
+                  catalog: catalog,
                   reservations: reservations,
                   reviews: reviews,
                   upcoming: true,
                 ),
                 _List(
+                  catalog: catalog,
                   reservations: reservations,
                   reviews: reviews,
                   upcoming: false,
@@ -49,11 +55,13 @@ class MyReservationsTab extends StatelessWidget {
 
 class _List extends StatefulWidget {
   const _List({
+    required this.catalog,
     required this.reservations,
     required this.reviews,
     required this.upcoming,
   });
 
+  final CatalogApi catalog;
   final ReservationsApi reservations;
   final ReviewsApi reviews;
   final bool upcoming;
@@ -84,6 +92,20 @@ class _ListState extends State<_List> {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
       if (mounted) setState(() => _version++);
     }
+  }
+
+  /// Opens the calendar of the same barber; the list reloads when a new time was saved.
+  Future<void> _reschedule(Reservation r) async {
+    final saved = await Navigator.of(context).push<Reservation>(
+      MaterialPageRoute(
+        builder: (_) => ReschedulePage(
+          catalog: widget.catalog,
+          reservations: widget.reservations,
+          reservation: r,
+        ),
+      ),
+    );
+    if (saved != null && mounted) setState(() => _version++);
   }
 
   /// A finished appointment can be rated twice over: the barber, and each service it included.
@@ -167,6 +189,9 @@ class _ListState extends State<_List> {
             onCancel: page.items[i].canCancel
                 ? () => _cancel(page.items[i])
                 : null,
+            onReschedule: page.items[i].canReschedule
+                ? () => _reschedule(page.items[i])
+                : null,
             onReview: page.items[i].status == ReservationStatus.completed
                 ? () => _review(page.items[i])
                 : null,
@@ -183,10 +208,14 @@ class ReservationCard extends StatelessWidget {
     required this.reservation,
     this.onCancel,
     this.onReview,
+    this.onReschedule,
   });
 
   final Reservation reservation;
   final VoidCallback? onCancel;
+
+  /// Offered while the server allows the client to move it.
+  final VoidCallback? onReschedule;
 
   /// Offered for finished appointments: rate the barber.
   final VoidCallback? onReview;
@@ -266,13 +295,26 @@ class ReservationCard extends StatelessWidget {
                   label: Text(t.writeReview),
                 ),
               ),
-            if (onCancel != null)
+            if (onCancel != null || onReschedule != null)
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: Key('cancel_${r.id}'),
-                  onPressed: onCancel,
-                  child: Text(t.cancelBooking),
+                child: Wrap(
+                  spacing: 4,
+                  children: [
+                    if (onReschedule != null)
+                      TextButton.icon(
+                        key: Key('reschedule_${r.id}'),
+                        onPressed: onReschedule,
+                        icon: const Icon(Icons.edit_calendar_outlined),
+                        label: Text(t.rescheduleBooking),
+                      ),
+                    if (onCancel != null)
+                      TextButton(
+                        key: Key('cancel_${r.id}'),
+                        onPressed: onCancel,
+                        child: Text(t.cancelBooking),
+                      ),
+                  ],
                 ),
               ),
           ],

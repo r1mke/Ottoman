@@ -33,7 +33,11 @@ public record ReservationCancelled(int ReservationId, string ClientId, string Em
 /// <summary>The admin added time off for the barber over this booking on purpose; the booking stays, the client is told.</summary>
 public record ReservationAffectedByTimeOff(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc);
 
-public record ReservationRescheduled(int ReservationId, string ClientId, string EmployeeId, DateTime OldStartUtc, DateTime NewStartUtc);
+/// <param name="RescheduledBy">"Admin" or "Client" (older events have none: the salon moved them).</param>
+/// <param name="AwaitsConfirmation">The new time waits for the salon to confirm it.</param>
+public record ReservationRescheduled(
+    int ReservationId, string ClientId, string EmployeeId, DateTime OldStartUtc, DateTime NewStartUtc,
+    string RescheduledBy = "Admin", bool AwaitsConfirmation = false);
 
 /// <param name="Method">"Card" or "OnReceipt".</param>
 public record OrderPlaced(int OrderId, string ClientId, decimal TotalPrice, string Method);

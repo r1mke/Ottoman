@@ -333,15 +333,20 @@ public class ReservationService(
     public async Task<Result<ReservationDto>> RescheduleAsync(
         Actor actor, int id, RescheduleReservationRequest r, CancellationToken ct)
     {
-        if (!actor.IsAdmin) return Result<ReservationDto>.NotFound("Rezervacija nije pronađena.");
-
         var res = await db.Reservations.Include(x => x.Items).Include(x => x.Slots).FirstOrDefaultAsync(x => x.Id == id, ct);
-        if (res is null) return Result<ReservationDto>.NotFound("Rezervacija nije pronađena.");
-        if (res.Status is not (ReservationStatus.Confirmed or ReservationStatus.Pending))
-            return Result<ReservationDto>.Conflict("Zatvorena rezervacija se ne može pomjeriti.");
+        // Ownership first: a client asking to move someone else's booking sees one that does not exist.
+        if (res is null || !(actor.IsAdmin || (actor.IsClient && res.ClientId == actor.UserId)))
+            return Result<ReservationDto>.NotFound("Rezervacija nije pronađena.");
 
         var now = Now;
         var settings = await db.SalonSettings.AsNoTracking().SingleAsync(ct);
+        var decision = ReservationStateMachine.CanReschedule(res.Status, actor.Kind, now, res.StartUtc, settings.CancelWindowMinutes);
+        if (!decision.Allowed) return Result<ReservationDto>.Conflict(decision.Reason!);
+
+        // A client moves the time, not the barber: the services were chosen among that barber's.
+        if (actor.IsClient && r.EmployeeId is not null && r.EmployeeId != res.EmployeeId)
+            return Result<ReservationDto>.Invalid("Uposlenika ne možete promijeniti. Otkažite termin i rezervišite novi.");
+
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZoneId);
         var employeeId = r.EmployeeId ?? res.EmployeeId;
         var localDate = DateOnly.FromDateTime(LocalTime.ToLocal(r.StartUtc, zone));
@@ -349,18 +354,23 @@ public class ReservationService(
         var loaded = await loader.LoadAsync(employeeId, localDate, res.Items.Select(i => i.ServiceId).ToList(), res.Id, ct);
         if (!loaded.Succeeded) return new Result<ReservationDto>(loaded.Status, Error: loaded.Error);
 
-        // Keep the booked duration (snapshot) even if the catalogue changed since, and allow short notice for staff.
-        var query = loaded.Value!.Query with { DurationMinutes = res.TotalDurationMinutes, MinLeadMinutes = 0 };
+        // Keep the booked duration (snapshot) even if the catalogue changed since. Staff may move at short notice; a
+        // client keeps the same lead time as for a new booking.
+        var query = loaded.Value!.Query with { DurationMinutes = res.TotalDurationMinutes };
+        if (!actor.IsClient) query = query with { MinLeadMinutes = 0 };
         if (r.StartUtc < now) return Result<ReservationDto>.Invalid("Termin ne može biti u prošlosti.");
         if (r.StartUtc > now.AddDays(BookingPolicy.MaxAdvanceDays))
             return Result<ReservationDto>.Invalid($"Termin se može rezervisati najviše {BookingPolicy.MaxAdvanceDays} dana unaprijed.");
+        if (r.StartUtc == res.StartUtc && employeeId == res.EmployeeId)
+            return Result<ReservationDto>.Invalid("Odaberite termin koji se razlikuje od postojećeg.");
         if (!SlotCalculator.AllStarts(query).Contains(r.StartUtc))
-            return Result<ReservationDto>.Conflict("Odabrani termin nije dostupan.");
+            return Result<ReservationDto>.Conflict("Odabrani termin nije dostupan. Osvježite termine i odaberite drugi.");
 
         if (await ClientBusyAsync(res.ClientId, r.StartUtc, r.StartUtc.AddMinutes(res.TotalDurationMinutes), res.Id, zone, ct) is { } busy)
             return Result<ReservationDto>.Conflict(ClientBusyMessage(actor, busy));
 
         var oldStart = res.StartUtc;
+        var newStatus = ReservationStateMachine.StatusAfterReschedule(res.Status, actor.Kind, settings.AutoConfirmReservations);
         var newSlots = SlotGrid.Occupied(r.StartUtc, res.TotalDurationMinutes, settings.SlotMinutes);
 
         var conflict = false;
@@ -382,7 +392,15 @@ public class ReservationService(
                 res.StartUtc = r.StartUtc;
                 res.EndUtc = r.StartUtc.AddMinutes(res.TotalDurationMinutes);
                 res.Slots = newSlots.Select(t => new ReservationSlot { EmployeeId = employeeId, ClientId = res.ClientId, SlotStartUtc = t }).ToList();
-                outbox.Enqueue(new ReservationRescheduled(res.Id, res.ClientId, employeeId, oldStart, r.StartUtc));
+                if (newStatus != res.Status)
+                {
+                    res.Status = newStatus; // back to Pending: the salon confirms the new time
+                    res.ConfirmedAtUtc = null;
+                    res.ConfirmedBy = null;
+                }
+                outbox.Enqueue(new ReservationRescheduled(
+                    res.Id, res.ClientId, employeeId, oldStart, r.StartUtc, actor.Kind.ToString(),
+                    AwaitsConfirmation: res.Status == ReservationStatus.Pending));
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
             }
@@ -484,7 +502,9 @@ public class ReservationService(
             CanDecline: ReservationStateMachine.CanDecline(r.Status, actor.Kind).Allowed,
             ConfirmedAtUtc: AsUtc(r.ConfirmedAtUtc), ConfirmedBy: r.ConfirmedBy,
             CompletedAtUtc: AsUtc(r.CompletedAtUtc), CompletedBy: r.CompletedBy,
-            Declined: r.Declined)).ToList();
+            Declined: r.Declined,
+            CanReschedule: (actor.IsAdmin || actor.IsClient) &&
+                ReservationStateMachine.CanReschedule(r.Status, actor.Kind, now, r.StartUtc, settings.CancelWindowMinutes).Allowed)).ToList();
     }
 
     private static DateTime? AsUtc(DateTime? d) => d is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null;

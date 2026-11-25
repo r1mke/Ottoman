@@ -711,17 +711,78 @@ public class ReservationTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Only_admins_can_reschedule()
+    public async Task Barbers_cannot_reschedule_and_a_client_cannot_move_someone_elses_booking()
     {
         var (_, client, _) = await NewClient();
+        var (_, stranger, _) = await NewClient();
         var (kerimId, kerim) = await Employee("kerim@ottoman.local");
         var day = Days.Next();
         var sisanje = await ServiceId("Šišanje");
         var booked = await Dto(await Book(client, kerimId, At(day, 10), [sisanje]));
         var body = new RescheduleReservationRequest(At(day, 11));
 
-        (await client.PutAsJsonAsync($"/api/v1/reservations/{booked.Id}/reschedule", body)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await kerim.PutAsJsonAsync($"/api/v1/reservations/{booked.Id}/reschedule", body)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        // Someone else's booking looks like one that does not exist.
+        (await stranger.PutAsJsonAsync($"/api/v1/reservations/{booked.Id}/reschedule", body)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await Dto(await client.GetAsync($"/api/v1/reservations/{booked.Id}"))).StartUtc.Should().Be(At(day, 10));
+    }
+
+    [Fact]
+    public async Task A_client_moves_their_own_booking_to_a_free_time_and_the_old_time_is_released()
+    {
+        var (_, client, _) = await NewClient();
+        var (_, other, _) = await NewClient();
+        var kerim = await KerimId();
+        var day = Days.Next();
+        var sisanje = await ServiceId("Šišanje");
+        var booked = await Dto(await Book(client, kerim, At(day, 10), [sisanje]));
+        booked.CanReschedule.Should().BeTrue();
+
+        var moved = await client.PutAsJsonAsync($"/api/v1/reservations/{booked.Id}/reschedule", new RescheduleReservationRequest(At(day, 11)));
+
+        moved.StatusCode.Should().Be(HttpStatusCode.OK);
+        var dto = await Dto(moved);
+        dto.StartUtc.Should().Be(At(day, 11));
+        dto.TotalPrice.Should().Be(booked.TotalPrice);
+        (await Book(other, kerim, At(day, 10), [sisanje])).StatusCode.Should().Be(HttpStatusCode.Created);  // old time is free
+        (await Book(other, kerim, At(day, 11), [sisanje])).StatusCode.Should().Be(HttpStatusCode.Conflict); // new one is held
+    }
+
+    [Fact]
+    public async Task A_client_cannot_move_onto_a_taken_time_or_change_the_barber()
+    {
+        var (_, a, _) = await NewClient();
+        var (_, b, _) = await NewClient();
+        var kerim = await KerimId();
+        var (tarik, _) = await Employee("tarik@ottoman.local");
+        var day = Days.Next();
+        var sisanje = await ServiceId("Šišanje");
+        await Book(a, kerim, At(day, 10), [sisanje]);
+        var mine = await Dto(await Book(b, kerim, At(day, 13), [sisanje]));
+
+        var taken = await b.PutAsJsonAsync($"/api/v1/reservations/{mine.Id}/reschedule", new RescheduleReservationRequest(At(day, 10)));
+        taken.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var barber = await b.PutAsJsonAsync($"/api/v1/reservations/{mine.Id}/reschedule", new RescheduleReservationRequest(At(day, 15), tarik));
+        barber.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Dto(await b.GetAsync($"/api/v1/reservations/{mine.Id}"))).StartUtc.Should().Be(At(day, 13));
+    }
+
+    [Fact]
+    public async Task A_client_rescheduling_emits_an_event_that_names_the_client()
+    {
+        var (_, client, _) = await NewClient();
+        var kerim = await KerimId();
+        var day = Days.Next();
+        var sisanje = await ServiceId("Šišanje");
+        var booked = await Dto(await Book(client, kerim, At(day, 10), [sisanje]));
+
+        (await client.PutAsJsonAsync($"/api/v1/reservations/{booked.Id}/reschedule", new RescheduleReservationRequest(At(day, 14))))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Ottoman.Infrastructure.Persistence.OttomanDbContext>();
+        var payloads = await db.OutboxMessages.Where(m => m.Type == "ReservationRescheduled").Select(m => m.PayloadJson).ToListAsync();
+        payloads.Should().Contain(p => p.Contains($"\"ReservationId\":{booked.Id}") && p.Contains("\"RescheduledBy\":\"Client\""));
     }
 
     // ----------------------------------------------------------------- summary
@@ -788,7 +849,7 @@ public class ReservationTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Admin_can_see_a_reservations_own_time_as_free_when_moving_it_but_clients_cannot()
+    public async Task Admin_and_the_owner_see_a_reservations_own_time_as_free_when_moving_it_but_nobody_else()
     {
         var admin = await Admin();
         var (_, client, _) = await NewClient();
@@ -801,9 +862,12 @@ public class ReservationTests(ApiFixture api)
             + (exclude is null ? "" : $"&excludeReservationId={exclude}");
 
         var adminView = (await admin.GetFromJsonAsync<Ottoman.Application.Scheduling.AvailabilityDto>(Url(booked.Id)))!;
-        var clientView = (await client.GetFromJsonAsync<Ottoman.Application.Scheduling.AvailabilityDto>(Url(booked.Id)))!;
+        var ownerView = (await client.GetFromJsonAsync<Ottoman.Application.Scheduling.AvailabilityDto>(Url(booked.Id)))!;
+        var (_, stranger, _) = await NewClient();
+        var strangerView = (await stranger.GetFromJsonAsync<Ottoman.Application.Scheduling.AvailabilityDto>(Url(booked.Id)))!;
 
-        adminView.Starts.Should().Contain(At(day, 10, 15));    // overlaps only its own booking
-        clientView.Starts.Should().NotContain(At(day, 10, 15)); // the parameter is ignored for non-admins
+        adminView.Starts.Should().Contain(At(day, 10, 15));      // overlaps only its own booking
+        ownerView.Starts.Should().Contain(At(day, 10, 15));      // the client moving their own booking
+        strangerView.Starts.Should().NotContain(At(day, 10, 15)); // ignored for someone else's reservation
     }
 }

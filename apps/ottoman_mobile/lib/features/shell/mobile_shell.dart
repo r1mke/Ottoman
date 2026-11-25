@@ -200,6 +200,7 @@ class _MobileShellState extends State<MobileShell> {
         (t) => t.appointments,
         () => MyReservationsTab(
           key: ValueKey(_bookingsVersion),
+          catalog: _catalog,
           reservations: _reservations,
           reviews: _reviews,
         ),
