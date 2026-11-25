@@ -196,7 +196,8 @@ class _Api implements HttpClientAdapter {
             )
           : {
               'title': 'Sukob podataka.',
-              'detail': 'Termin se može promijeniti najkasnije 2 h prije početka.',
+              'detail':
+                  'Termin se može promijeniti najkasnije 2 h prije početka.',
               'status': 409,
             };
     } else if (o.method == 'GET' && p.endsWith('/reservations')) {

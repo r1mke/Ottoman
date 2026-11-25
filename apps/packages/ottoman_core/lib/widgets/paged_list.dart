@@ -12,6 +12,13 @@ import 'states.dart';
 int pageCount(int total, int pageSize) =>
     total <= 0 ? 1 : (total + pageSize - 1) ~/ pageSize;
 
+/// The page to show when [page] is past the end (the last item of the last page was handled or removed):
+/// the last page that still exists, never below 1.
+int clampPage(int page, int total, int pageSize) {
+  final last = pageCount(total, pageSize);
+  return page < 1 ? 1 : (page > last ? last : page);
+}
+
 /// Whether there is more to load after [loaded] of [total] items.
 bool hasMore(int loaded, int total) => loaded < total;
 
@@ -54,6 +61,7 @@ class _LoadMoreListState<T> extends State<LoadMoreList<T>> {
   int _page = 0;
   bool _loading = false;
   bool _started = false;
+  int _generation = 0;
   Object? _error;
 
   Timer? _timer;
@@ -78,31 +86,36 @@ class _LoadMoreListState<T> extends State<LoadMoreList<T>> {
 
   /// From the first page again (pull to refresh, or after an action changed the data).
   Future<void> _reload() async {
+    // A reload while a page is still on its way must not be swallowed, and that late answer must not land in the
+    // fresh list (it would be page 2 shown as page 1): every reload starts a new generation, older answers are dropped.
+    _generation++;
     _page = 0;
     _items.clear();
     _total = 0;
     _started = false;
+    _loading = false;
     await _next();
   }
 
   Future<void> _next() async {
     if (_loading) return;
+    final generation = _generation;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final page = await widget.load(_page + 1, widget.pageSize);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _page++;
         _items.addAll(page.items);
         _total = page.totalCount;
       });
     } on Object catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && generation == _generation) setState(() => _error = e);
     } finally {
-      if (mounted) {
+      if (mounted && generation == _generation) {
         setState(() {
           _loading = false;
           _started = true;

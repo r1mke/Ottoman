@@ -26,6 +26,13 @@ class _OrdersPageState extends State<OrdersPage> {
       page: _page,
       pageSize: _pageSize,
     );
+    // Handled or removed the last item of the last page: show the last page that still exists, not an empty one.
+    final target = clampPage(_page, page.totalCount, _pageSize);
+    if (page.items.isEmpty && target != _page) {
+      _page = target;
+      if (mounted) setState(() => _total = page.totalCount);
+      return _loadPage();
+    }
     if (mounted && page.totalCount != _total) {
       setState(() => _total = page.totalCount);
     }
