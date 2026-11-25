@@ -322,4 +322,19 @@ public class EdgeCaseFixTests(ApiFixture api)
             late.StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.Conflict);
         }
     }
+
+    // ---- B18: numbers are numbers
+
+    [Fact]
+    public async Task A_number_sent_as_text_is_refused_instead_of_quietly_converted()
+    {
+        var admin = await Admin();
+        var asText = await admin.PostAsJsonAsync("/api/v1/services",
+            new { name = Unique("Tekst"), price = "25", durationMinutes = 30 });
+        asText.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var asNumber = await admin.PostAsJsonAsync("/api/v1/services",
+            new { name = Unique("Broj"), price = 25, durationMinutes = 30 });
+        asNumber.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
 }

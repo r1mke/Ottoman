@@ -63,7 +63,10 @@ try
         o.Filters.Add<SearchLengthFilter>();
         o.Filters.Add<ValidationFilter>();
         o.Filters.Add<AuditFilter>();
-    }).ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = InvalidModelState.Respond);
+    })
+    // "price": "25" is a mistake in the caller, not a number: say so instead of quietly converting it.
+    .AddJsonOptions(o => o.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict)
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = InvalidModelState.Respond);
     builder.Services.AddOpenApi();
     builder.Services.AddExceptionHandler<HttpExceptionHandler>();
     builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
