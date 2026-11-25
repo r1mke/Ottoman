@@ -40,6 +40,8 @@ public class ReservationService(
         {
             if (!await IsClientAsync(r.ClientId, ct))
                 return Result<ReservationDto>.Invalid("Odabrani klijent ne postoji.");
+            if (await db.Users.AnyAsync(u => u.Id == r.ClientId && u.IsBlocked, ct))
+                return Result<ReservationDto>.Invalid("Klijent je blokiran i ne može imati nove termine.");
             clientId = r.ClientId;
         }
         else

@@ -3,13 +3,17 @@ using Ottoman.Application.Accounts;
 using Ottoman.Application.Auth;
 using Ottoman.Application.Clients;
 using Ottoman.Application.Common;
+using Ottoman.Application.Orders;
+using Ottoman.Application.Reservations;
 using Ottoman.Domain;
 using Ottoman.Domain.Entities;
 using Ottoman.Infrastructure.Persistence;
 
 namespace Ottoman.Infrastructure.Identity;
 
-public class ClientQueries(OttomanDbContext db, IAccessGate gate, Images.ImageUrlBuilder images, TimeProvider clock) : IClientQueries
+public class ClientQueries(
+    OttomanDbContext db, IAccessGate gate, Images.ImageUrlBuilder images, TimeProvider clock,
+    IReservationService reservations, IOrderService orders) : IClientQueries
 {
     public async Task<PagedResult<ClientListItem>> ListAsync(string? search, PageQuery page, CancellationToken ct)
     {
@@ -112,7 +116,31 @@ public class ClientQueries(OttomanDbContext db, IAccessGate gate, Images.ImageUr
             AccountLock.LockedUntil(u.LockoutEnabled, u.LockoutEnd, now)));
     }
 
-    public async Task<Result<ClientListItem>> SetBlockedAsync(string id, bool blocked, CancellationToken ct)
+    private const string BlockedReason = "Vaš nalog je blokiran.";
+
+    /// <summary>
+    /// A blocked client cannot sign in to cancel anything, so their future bookings and the orders nobody paid for
+    /// (which hold stock) are cancelled through the normal flows: the barber and the client are notified, time and
+    /// stock are released. Paid orders are left to the salon to decide (they may need a refund).
+    /// </summary>
+    private async Task CancelOpenWorkAsync(string clientId, string byAdminId, CancellationToken ct)
+    {
+        var admin = new Actor(byAdminId, Ottoman.Domain.Reservations.ActorKind.Admin);
+        var now = clock.GetUtcNow().UtcDateTime;
+
+        var bookings = await db.Reservations.Where(r => r.ClientId == clientId && r.StartUtc > now
+                && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed))
+            .Select(r => r.Id).ToListAsync(ct);
+        foreach (var bookingId in bookings) await reservations.CancelAsync(admin, bookingId, BlockedReason, ct);
+
+        var open = await db.Orders.Where(o => o.ClientId == clientId
+                && (o.Status == OrderStatus.PendingPayment || o.Status == OrderStatus.Placed))
+            .Select(o => new { o.Id, o.Status, o.PaymentMethod }).ToListAsync(ct);
+        foreach (var order in open.Where(o => Ottoman.Domain.Orders.OrderLimits.IsUnpaidHold(o.Status, o.PaymentMethod)))
+            await orders.CancelAsync(admin, order.Id, BlockedReason, ct);
+    }
+
+    public async Task<Result<ClientListItem>> SetBlockedAsync(string id, bool blocked, string byAdminId, CancellationToken ct)
     {
         if (!await IsClientAsync(id, ct)) return Result<ClientListItem>.NotFound();
 
@@ -125,6 +153,7 @@ public class ClientQueries(OttomanDbContext db, IAccessGate gate, Images.ImageUr
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedUtc, now), ct);
         }
         gate.Invalidate(id);
+        if (blocked) await CancelOpenWorkAsync(id, byAdminId, ct);
 
         var row = await db.Users.AsNoTracking().Where(x => x.Id == id).Select(x => new
         {

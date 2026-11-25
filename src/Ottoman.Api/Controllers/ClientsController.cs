@@ -22,9 +22,9 @@ public class ClientsController(IClientQueries clients) : ControllerBase
 
     [HttpPost("{id}/block")]
     public async Task<ActionResult<ClientListItem>> Block(string id, CancellationToken ct) =>
-        this.ToActionResult(await clients.SetBlockedAsync(id, true, ct));
+        this.ToActionResult(await clients.SetBlockedAsync(id, true, User.UserId(), ct));
 
     [HttpPost("{id}/unblock")]
     public async Task<ActionResult<ClientListItem>> Unblock(string id, CancellationToken ct) =>
-        this.ToActionResult(await clients.SetBlockedAsync(id, false, ct));
+        this.ToActionResult(await clients.SetBlockedAsync(id, false, User.UserId(), ct));
 }

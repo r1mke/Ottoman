@@ -53,5 +53,9 @@ public interface IClientQueries
     /// Blocks or unblocks a client. Blocking ends every session at once: refresh tokens are revoked and the
     /// access token stops working on the next request. Only accounts with the Client role can be blocked.
     /// </summary>
-    Task<Result<ClientListItem>> SetBlockedAsync(string id, bool blocked, CancellationToken ct);
+    /// <summary>
+    /// Blocks or unblocks a client. Blocking also cancels the client's future bookings and unpaid orders (as
+    /// <paramref name="byAdminId"/>, with a reason the client sees), so nothing of theirs keeps holding time or stock.
+    /// </summary>
+    Task<Result<ClientListItem>> SetBlockedAsync(string id, bool blocked, string byAdminId, CancellationToken ct);
 }
