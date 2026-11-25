@@ -704,5 +704,12 @@
   "affectedBookingsTitle": "Affected appointments",
   "affectedBookingsHint": "Move or cancel each appointment (the client is notified), then save the change again.",
   "affectedBookingsResolved": "All affected appointments are handled.",
-  "saveAgain": "Save again"
+  "saveAgain": "Save again",
+  "statusExpiredRequest": "Expired request",
+  "markExpired": "Mark as expired",
+  "markExpiredQuestion": "The request {booking} was not confirmed before its time. Close it as expired? The record stays and the client is notified.",
+  "@markExpiredQuestion": {"placeholders": {"booking": {"type": "String"}}},
+  "expiredRequestReason": "The request was not confirmed before the appointment time.",
+  "requestMarkedExpired": "The request was closed as expired.",
+  "expiredShort": "Expired"
 }

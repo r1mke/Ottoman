@@ -234,6 +234,34 @@ void main() {
     expect((sent.data as Map)['reason'], 'Zauzeto');
   });
 
+  testWidgets(
+    'a request whose time passed offers no confirm, only closing it as expired',
+    (tester) async {
+      final api = _Api('Admin');
+      api.first = {
+        ..._Api.reservation(status: 'Pending'),
+        'canConfirm': false,
+        'canDecline': true,
+        'expired': true,
+      };
+      await _openWith(tester, api);
+
+      expect(find.text('Istekao zahtjev'), findsOneWidget);
+      expect(find.byKey(const Key('confirm_1')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('expire_1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_action')));
+      await tester.pumpAndSettle();
+
+      final sent = api.where('POST', '/reservations/1/decline').single;
+      expect(
+        (sent.data as Map)['reason'],
+        'Zahtjev nije potvrđen do početka termina.',
+      );
+    },
+  );
+
   testWidgets('only open appointments can be edited or cancelled', (
     tester,
   ) async {

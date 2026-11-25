@@ -31,6 +31,16 @@ public static class ReservationStateMachine
     public static (ReservationStatus Initial, bool SystemConfirms) OnCreate(bool autoConfirm) =>
         (ReservationStatus.Pending, autoConfirm);
 
+    /// <summary>
+    /// A request nobody confirmed before its time came. It can no longer be confirmed (a confirmation of a past time
+    /// tells the client nothing useful); staff close it as expired or declined, and the record stays.
+    /// </summary>
+    public static bool IsExpiredRequest(ReservationStatus status, DateTime nowUtc, DateTime startUtc) =>
+        status == ReservationStatus.Pending && nowUtc >= startUtc;
+
+    /// <summary>The reason recorded when staff close an expired request.</summary>
+    public const string ExpiredReason = "Zahtjev nije potvrđen do početka termina.";
+
     /// <summary>The salon turns down a booking it has not confirmed yet. The reason is checked by <see cref="CancellationRules"/>.</summary>
     public static Transition CanDecline(ReservationStatus from, ActorKind actor)
     {
@@ -88,9 +98,11 @@ public static class ReservationStateMachine
 
         return to switch
         {
-            ReservationStatus.Confirmed => from == ReservationStatus.Pending
-                ? Staff(actor, "Samo osoblje može potvrditi rezervaciju.")
-                : Transition.Deny("Rezervacija je već potvrđena."),
+            ReservationStatus.Confirmed => from != ReservationStatus.Pending
+                ? Transition.Deny("Rezervacija je već potvrđena.")
+                : IsExpiredRequest(from, nowUtc, startUtc)
+                    ? Transition.Deny("Termin je već prošao i ne može se potvrditi. Zahtjev označite kao istekao ili ga odbijte.")
+                    : Staff(actor, "Samo osoblje može potvrditi rezervaciju."),
 
             ReservationStatus.Cancelled => Cancel(actor, nowUtc, startUtc, cancelWindowMinutes),
 

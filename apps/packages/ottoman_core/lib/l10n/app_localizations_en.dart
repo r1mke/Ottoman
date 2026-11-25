@@ -1877,4 +1877,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveAgain => 'Save again';
+
+  @override
+  String get statusExpiredRequest => 'Expired request';
+
+  @override
+  String get markExpired => 'Mark as expired';
+
+  @override
+  String markExpiredQuestion(String booking) {
+    return 'The request $booking was not confirmed before its time. Close it as expired? The record stays and the client is notified.';
+  }
+
+  @override
+  String get expiredRequestReason =>
+      'The request was not confirmed before the appointment time.';
+
+  @override
+  String get requestMarkedExpired => 'The request was closed as expired.';
+
+  @override
+  String get expiredShort => 'Expired';
 }

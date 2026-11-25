@@ -352,8 +352,11 @@ class _BlockTitle extends StatelessWidget {
 
 /// Localised label for an API reservation status.
 /// The label of a reservation, telling a declined booking from a cancelled one.
-String reservationLabel(AppLocalizations t, Reservation r) =>
-    r.declined ? t.statusDeclined : reservationStatusLabel(t, r.status);
+String reservationLabel(AppLocalizations t, Reservation r) => r.declined
+    ? t.statusDeclined
+    : r.expired
+    ? t.statusExpiredRequest
+    : reservationStatusLabel(t, r.status);
 
 String reservationStatusLabel(AppLocalizations t, String status) =>
     switch (status) {

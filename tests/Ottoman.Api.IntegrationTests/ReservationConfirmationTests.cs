@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Ottoman.Application.Catalog;
 using Ottoman.Application.Reservations;
+using Ottoman.Domain;
+using Ottoman.Domain.Entities;
 using Ottoman.Domain.Scheduling;
 using Ottoman.Infrastructure.Persistence;
 
@@ -123,6 +125,50 @@ public class ReservationConfirmationTests(ApiFixture api)
         {
             await SetAutoConfirm(true);
         }
+    }
+
+    [Fact]
+    public async Task A_request_whose_time_has_passed_cannot_be_confirmed_and_is_closed_as_expired_with_its_record_kept()
+    {
+        var (kerimId, kerimHttp) = await Staff("kerim@ottoman.local");
+        var (_, clientAuth) = await api.CreateClient().NewClient();
+        int id;
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
+            var start = DateTime.UtcNow.AddMinutes(-20);
+            var r = new Reservation
+            {
+                ClientId = clientAuth.User.Id, EmployeeId = kerimId, StartUtc = start, EndUtc = start.AddMinutes(30),
+                Status = ReservationStatus.Pending, CreatedAtUtc = start.AddDays(-1), TotalPrice = 25m, TotalDurationMinutes = 30,
+            };
+            db.Reservations.Add(r);
+            await db.SaveChangesAsync();
+            id = r.Id;
+        }
+
+        var seen = (await kerimHttp.GetFromJsonAsync<ReservationDto>($"/api/v1/reservations/{id}"))!;
+        seen.Expired.Should().BeTrue();
+        seen.CanConfirm.Should().BeFalse("the action follows the server rule");
+        seen.CanDecline.Should().BeTrue();
+
+        var confirm = await kerimHttp.PostAsync($"/api/v1/reservations/{id}/confirm", null);
+        confirm.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await confirm.Content.ReadAsStringAsync()).Should().Contain("već prošao");
+
+        var closed = await kerimHttp.PostAsJsonAsync($"/api/v1/reservations/{id}/decline",
+            new DeclineReservationRequest("Zahtjev nije potvrđen do početka termina."));
+        closed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var d = (await closed.Content.ReadFromJsonAsync<ReservationDto>())!;
+        d.Status.Should().Be("Cancelled");
+        d.Declined.Should().BeTrue();
+        d.ConfirmedAtUtc.Should().BeNull();
+
+        await using var check = api.Services.CreateAsyncScope();
+        var dbc = check.ServiceProvider.GetRequiredService<OttomanDbContext>();
+        (await dbc.Reservations.AnyAsync(x => x.Id == id)).Should().BeTrue("the record is kept");
+        (await dbc.OutboxMessages.AnyAsync(m => m.Type == "ReservationConfirmed" && m.PayloadJson.Contains($"\"ReservationId\":{id},")))
+            .Should().BeFalse("no confirmation is sent for a past time");
     }
 
     [Fact]

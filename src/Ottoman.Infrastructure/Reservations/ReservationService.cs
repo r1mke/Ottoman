@@ -510,7 +510,8 @@ public class ReservationService(
             CompletedAtUtc: AsUtc(r.CompletedAtUtc), CompletedBy: r.CompletedBy,
             Declined: r.Declined,
             CanReschedule: (actor.IsAdmin || actor.IsClient) &&
-                ReservationStateMachine.CanReschedule(r.Status, actor.Kind, now, r.StartUtc, settings.CancelWindowMinutes).Allowed)).ToList();
+                ReservationStateMachine.CanReschedule(r.Status, actor.Kind, now, r.StartUtc, settings.CancelWindowMinutes).Allowed,
+            Expired: ReservationStateMachine.IsExpiredRequest(r.Status, now, r.StartUtc))).ToList();
     }
 
     private static DateTime? AsUtc(DateTime? d) => d is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null;

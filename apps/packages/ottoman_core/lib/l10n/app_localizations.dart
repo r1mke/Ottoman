@@ -3601,6 +3601,42 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Sačuvaj ponovo'**
   String get saveAgain;
+
+  /// No description provided for @statusExpiredRequest.
+  ///
+  /// In bs, this message translates to:
+  /// **'Istekao zahtjev'**
+  String get statusExpiredRequest;
+
+  /// No description provided for @markExpired.
+  ///
+  /// In bs, this message translates to:
+  /// **'Označi kao istekao'**
+  String get markExpired;
+
+  /// No description provided for @markExpiredQuestion.
+  ///
+  /// In bs, this message translates to:
+  /// **'Zahtjev {booking} nije potvrđen do početka termina. Zatvoriti ga kao istekao? Zapis ostaje u evidenciji, a klijent dobija obavijest.'**
+  String markExpiredQuestion(String booking);
+
+  /// No description provided for @expiredRequestReason.
+  ///
+  /// In bs, this message translates to:
+  /// **'Zahtjev nije potvrđen do početka termina.'**
+  String get expiredRequestReason;
+
+  /// No description provided for @requestMarkedExpired.
+  ///
+  /// In bs, this message translates to:
+  /// **'Zahtjev je zatvoren kao istekao.'**
+  String get requestMarkedExpired;
+
+  /// No description provided for @expiredShort.
+  ///
+  /// In bs, this message translates to:
+  /// **'Istekao'**
+  String get expiredShort;
 }
 
 class _AppLocalizationsDelegate

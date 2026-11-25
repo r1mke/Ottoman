@@ -27,6 +27,30 @@ public class ReservationConfirmationTests
     public void The_salon_and_the_system_confirm_a_pending_booking(ActorKind actor) =>
         Confirm(ReservationStatus.Pending, actor).Allowed.Should().BeTrue();
 
+    [Theory]
+    [InlineData(ActorKind.Employee)]
+    [InlineData(ActorKind.Admin)]
+    [InlineData(ActorKind.System)]
+    public void Nobody_confirms_a_request_once_its_time_has_come(ActorKind actor)
+    {
+        ReservationStateMachine.Can(ReservationStatus.Pending, ReservationStatus.Confirmed, actor, Now, Now, 120)
+            .Reason.Should().Contain("već prošao");
+        ReservationStateMachine.Can(ReservationStatus.Pending, ReservationStatus.Confirmed, actor, Now, Now.AddMinutes(-30), 120)
+            .Allowed.Should().BeFalse();
+        ReservationStateMachine.Can(ReservationStatus.Pending, ReservationStatus.Confirmed, actor, Now, Now.AddMinutes(1), 120)
+            .Allowed.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Only_a_pending_booking_whose_time_has_come_is_an_expired_request()
+    {
+        ReservationStateMachine.IsExpiredRequest(ReservationStatus.Pending, Now, Now.AddMinutes(-1)).Should().BeTrue();
+        ReservationStateMachine.IsExpiredRequest(ReservationStatus.Pending, Now, Now.AddMinutes(1)).Should().BeFalse();
+        ReservationStateMachine.IsExpiredRequest(ReservationStatus.Confirmed, Now, Now.AddMinutes(-1)).Should().BeFalse();
+        // It can still be declined (closed as expired), which keeps the record.
+        ReservationStateMachine.CanDecline(ReservationStatus.Pending, ActorKind.Employee).Allowed.Should().BeTrue();
+    }
+
     [Fact]
     public void A_client_never_confirms_and_nothing_is_confirmed_twice()
     {

@@ -88,6 +88,28 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
     if (mounted) _refresh();
   }
 
+  /// A request whose time passed without a confirmation: closed with a fixed reason, the record stays.
+  Future<void> _expire(Reservation r) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await confirmAction(
+      context,
+      title: t.markExpired,
+      message: t.markExpiredQuestion(
+        '${r.clientName} · ${r.localDate} ${r.localTime}',
+      ),
+      confirmLabel: t.markExpired,
+    );
+    if (!ok) return;
+    try {
+      await widget.reservations.decline(r.id, reason: t.expiredRequestReason);
+      messenger.showSnackBar(SnackBar(content: Text(t.requestMarkedExpired)));
+    } on AppException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    if (mounted) _refresh();
+  }
+
   /// Turning a waiting booking down needs a reason: the client is told why.
   Future<void> _decline(Reservation r) async {
     final t = AppLocalizations.of(context);
@@ -298,6 +320,23 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                                               ),
                                               const SizedBox(width: 8),
                                             ],
+                                            if (r.expired && r.canDecline) ...[
+                                              FilledButton.tonal(
+                                                key: Key('expire_${r.id}'),
+                                                style: FilledButton.styleFrom(
+                                                  minimumSize: const Size(
+                                                    72,
+                                                    36,
+                                                  ),
+                                                ),
+                                                onPressed: () => _expire(r),
+                                                child: Tooltip(
+                                                  message: t.markExpired,
+                                                  child: Text(t.expiredShort),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                            ],
                                             if (r.canDecline) ...[
                                               OutlinedButton(
                                                 key: Key('decline_${r.id}'),
@@ -312,7 +351,9 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                                               ),
                                               const SizedBox(width: 8),
                                             ],
-                                            if (widget.isAdmin) ...[
+                                            // An expired request is only closed (expired or declined).
+                                            if (widget.isAdmin &&
+                                                !r.expired) ...[
                                               OutlinedButton(
                                                 key: Key('edit_${r.id}'),
                                                 style: OutlinedButton.styleFrom(
@@ -333,14 +374,18 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                                               ),
                                               const SizedBox(width: 8),
                                             ],
-                                            OutlinedButton(
-                                              key: Key('cancel_${r.id}'),
-                                              style: OutlinedButton.styleFrom(
-                                                minimumSize: const Size(72, 36),
+                                            if (!r.expired)
+                                              OutlinedButton(
+                                                key: Key('cancel_${r.id}'),
+                                                style: OutlinedButton.styleFrom(
+                                                  minimumSize: const Size(
+                                                    72,
+                                                    36,
+                                                  ),
+                                                ),
+                                                onPressed: () => _cancel(r),
+                                                child: Text(t.cancel),
                                               ),
-                                              onPressed: () => _cancel(r),
-                                              child: Text(t.cancel),
-                                            ),
                                           ],
                                         )
                                       : const SizedBox.shrink(),

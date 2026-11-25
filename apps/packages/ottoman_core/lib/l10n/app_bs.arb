@@ -715,5 +715,12 @@
   "affectedBookingsTitle": "Pogođeni termini",
   "affectedBookingsHint": "Pomjerite ili otkažite svaki termin (klijent dobija obavijest), pa sačuvajte promjenu ponovo.",
   "affectedBookingsResolved": "Svi pogođeni termini su riješeni.",
-  "saveAgain": "Sačuvaj ponovo"
+  "saveAgain": "Sačuvaj ponovo",
+  "statusExpiredRequest": "Istekao zahtjev",
+  "markExpired": "Označi kao istekao",
+  "markExpiredQuestion": "Zahtjev {booking} nije potvrđen do početka termina. Zatvoriti ga kao istekao? Zapis ostaje u evidenciji, a klijent dobija obavijest.",
+  "@markExpiredQuestion": {"placeholders": {"booking": {"type": "String"}}},
+  "expiredRequestReason": "Zahtjev nije potvrđen do početka termina.",
+  "requestMarkedExpired": "Zahtjev je zatvoren kao istekao.",
+  "expiredShort": "Istekao"
 }

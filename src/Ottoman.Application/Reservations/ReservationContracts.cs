@@ -33,7 +33,8 @@ public record ReservationDto(
     DateTime? CompletedAtUtc = null,
     string? CompletedBy = null,
     bool Declined = false,
-    bool CanReschedule = false);
+    bool CanReschedule = false,
+    bool Expired = false);
 
 /// <param name="ClientId">Only honoured for admins booking on behalf of a client (walk-ins).</param>
 public record CreateReservationRequest(

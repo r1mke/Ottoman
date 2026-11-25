@@ -1874,4 +1874,25 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get saveAgain => 'Sačuvaj ponovo';
+
+  @override
+  String get statusExpiredRequest => 'Istekao zahtjev';
+
+  @override
+  String get markExpired => 'Označi kao istekao';
+
+  @override
+  String markExpiredQuestion(String booking) {
+    return 'Zahtjev $booking nije potvrđen do početka termina. Zatvoriti ga kao istekao? Zapis ostaje u evidenciji, a klijent dobija obavijest.';
+  }
+
+  @override
+  String get expiredRequestReason =>
+      'Zahtjev nije potvrđen do početka termina.';
+
+  @override
+  String get requestMarkedExpired => 'Zahtjev je zatvoren kao istekao.';
+
+  @override
+  String get expiredShort => 'Istekao';
 }
