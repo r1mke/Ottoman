@@ -173,11 +173,29 @@ class ShopApi {
         ),
       );
 
-  /// The products a section currently holds (what its card opens).
-  Future<List<Product>> sectionProducts(int id) async =>
-      (await _api.get<List<dynamic>>('/api/v1/shop/sections/$id/products'))
-          .map((e) => Product.fromJson(e as Map<String, dynamic>))
-          .toList();
+  /// The products a section holds (what its card opens), a page at a time over all of them. The server searches
+  /// (name or brand) and sorts; [sort] null keeps the section's own order.
+  Future<Paged<Product>> sectionProducts(
+    int id, {
+    String? search,
+    String? sort,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final (items, total) = await _api.getPage(
+      '/api/v1/shop/sections/$id/products',
+      query: {
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        'sort': ?sort,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    );
+    return Paged(
+      items.map((e) => Product.fromJson(e as Map<String, dynamic>)).toList(),
+      total,
+    );
+  }
 
   /// Sets the logo of a brand (admin). It is shown on the shop entry page.
   Future<Brand> setBrandLogo(int id, List<int> bytes, String filename) async =>

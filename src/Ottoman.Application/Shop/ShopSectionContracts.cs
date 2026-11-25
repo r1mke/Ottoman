@@ -151,8 +151,12 @@ public interface IShopSectionService
     /// <summary>Picks a product picture for the card (an uploaded picture is dropped).</summary>
     Task<Result<ShopSectionAdminDto>> PickImageAsync(int id, int productImageId, CancellationToken ct);
 
-    /// <summary>All products a section currently resolves to (what its card opens).</summary>
-    Task<Result<PagedResult<ProductDto>>> GetProductsAsync(int id, PageQuery page, CancellationToken ct);
+    /// <summary>
+    /// All products a section currently resolves to (what its card opens), a page at a time over the whole set, with
+    /// an optional search (name or brand) and order (null keeps the section's own order).
+    /// </summary>
+    Task<Result<PagedResult<ProductDto>>> GetProductsAsync(
+        int id, string? search, ProductSort? sort, PageQuery page, CancellationToken ct);
 
     /// <summary>The blocks of the entry page in the admin's order. Empty ones are left out.</summary>
     /// <param name="categoryTiles">All categories with products on the shelf, busiest first.</param>

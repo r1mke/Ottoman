@@ -61,6 +61,9 @@ class _Api implements HttpClientAdapter {
 
   /// What GET /orders/{id} returns; by default an unpaid card order.
   Map<String, dynamic>? orderDetail;
+
+  /// Products of a section beyond the three fixtures, to have more than one page.
+  int sectionExtra = 0;
   int orderDetailStatus = 200;
 
   /// What POST /orders/{id}/confirm-payment returns; by default "not confirmed yet".
@@ -92,6 +95,7 @@ class _Api implements HttpClientAdapter {
   ) async {
     requests.add(o);
     Object? body;
+    String? totalHeader;
     var status = 200;
     final path = o.path;
     if (path.endsWith('/login')) {
@@ -171,11 +175,22 @@ class _Api implements HttpClientAdapter {
         ],
       };
     } else if (path.contains('/shop/sections/') && path.endsWith('/products')) {
-      body = [
+      // Like the server: search and page over the whole section, the total in X-Total-Count.
+      final all = [
         _product(7, 'Sezonski vosak', 12, 4),
         _product(8, 'Šampon za bradu', 5, 4),
         _product(9, 'Ulje za bradu', 20, 4),
+        for (var i = 0; i < sectionExtra; i++)
+          _product(100 + i, 'Dodatni $i', 10, 4),
       ];
+      final term = (o.queryParameters['search'] as String? ?? '').toLowerCase();
+      final found = all
+          .where((p) => (p['name'] as String).toLowerCase().contains(term))
+          .toList();
+      final page = o.queryParameters['page'] as int? ?? 1;
+      final size = o.queryParameters['pageSize'] as int? ?? 20;
+      body = found.skip((page - 1) * size).take(size).toList();
+      totalHeader = '${found.length}';
     } else if (path.endsWith('/sections')) {
       body = sections;
     } else if (path.endsWith('/confirm-payment')) {
@@ -221,6 +236,7 @@ class _Api implements HttpClientAdapter {
       status,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+        if (totalHeader != null) 'x-total-count': [totalHeader],
       },
     );
   }
@@ -1043,65 +1059,58 @@ void main() {
     expect(find.byKey(const Key('product_sort')), findsOneWidget);
   });
 
-  testWidgets('the list a card opens can be searched and sorted on the device, '
-      'without asking the server again', (tester) async {
-    final api = await _openShop(
-      tester,
-      openList: false,
-      cards: [
-        {
-          'sectionId': 4,
-          'title': 'Ljetna ponuda',
-          'kind': 'Manual',
-          'productCount': 3,
-          'maxDiscountPercent': 0,
-          'imageUrl': null,
-        },
-      ],
-    );
-    await tester.tap(find.byKey(const Key('card_4')));
-    await tester.pumpAndSettle();
-    int asked() => api.requests
-        .where((r) => r.path.contains('/shop/sections/4/products'))
-        .length;
-    expect(asked(), 1);
+  testWidgets(
+    'the list a card opens pages through the whole section and the server searches and sorts it',
+    (tester) async {
+      final api = await _openShop(
+        tester,
+        openList: false,
+        cards: [
+          {
+            'sectionId': 4,
+            'title': 'Ljetna ponuda',
+            'kind': 'Manual',
+            'productCount': 25,
+            'maxDiscountPercent': 0,
+            'imageUrl': null,
+          },
+        ],
+      );
+      api.sectionExtra = 22; // 25 products: two pages of 20
+      tester.view.physicalSize = const Size(420, 6000);
+      await tester.tap(find.byKey(const Key('card_4')));
+      await tester.pumpAndSettle();
+      Iterable<RequestOptions> asked() => api.requests.where(
+        (r) => r.path.contains('/shop/sections/4/products'),
+      );
 
-    // Search ignores case and the diacritics: "sampon" finds "Šampon za bradu".
-    await tester.enterText(find.byKey(const Key('product_search')), 'sampon');
-    await tester.pumpAndSettle();
-    expect(find.text('Šampon za bradu'), findsOneWidget);
-    expect(find.text('Sezonski vosak'), findsNothing);
+      expect(find.text('Prikazano 20 od 25'), findsOneWidget);
+      expect(find.text('Dodatni 21'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('load_more')));
+      await tester.tap(find.byKey(const Key('load_more')));
+      await tester.pumpAndSettle();
+      expect(asked().last.queryParameters['page'], 2);
+      expect(find.text('Dodatni 21'), findsOneWidget);
+      expect(find.text('Prikazano 25 od 25'), findsOneWidget);
+      expect(find.byKey(const Key('load_more')), findsNothing);
 
-    // The brand is searched too (all fixtures are by the same brand).
-    await tester.enterText(find.byKey(const Key('product_search')), 'dandy');
-    await tester.pumpAndSettle();
-    expect(find.text('Sezonski vosak'), findsOneWidget);
-    expect(find.text('Ulje za bradu'), findsOneWidget);
+      // The search goes to the server and starts again from the first page.
+      await tester.enterText(find.byKey(const Key('product_search')), 'šampon');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(asked().last.queryParameters['search'], 'šampon');
+      expect(asked().last.queryParameters['page'], 1);
+      expect(find.text('Šampon za bradu'), findsOneWidget);
+      expect(find.text('Sezonski vosak'), findsNothing);
 
-    await tester.enterText(find.byKey(const Key('product_search')), 'nema ga');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('section_list_empty')), findsOneWidget);
-
-    // Sorting by price, cheapest first, then dearest first.
-    await tester.enterText(find.byKey(const Key('product_search')), '');
-    await tester.pumpAndSettle();
-    double top(String name) => tester.getTopLeft(find.text(name)).dy;
-    await tester.tap(find.byKey(const Key('product_sort')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cijena: manja prvo'));
-    await tester.pumpAndSettle();
-    expect(top('Šampon za bradu') < top('Sezonski vosak'), isTrue);
-    expect(top('Sezonski vosak') < top('Ulje za bradu'), isTrue);
-
-    await tester.tap(find.byKey(const Key('product_sort')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cijena: veća prvo'));
-    await tester.pumpAndSettle();
-    expect(top('Ulje za bradu') < top('Sezonski vosak'), isTrue);
-
-    // None of this went back to the server.
-    expect(asked(), 1);
-  });
+      // So does the order.
+      await tester.tap(find.byKey(const Key('product_sort')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cijena: manja prvo'));
+      await tester.pumpAndSettle();
+      expect(asked().last.queryParameters['sort'], 'PriceAsc');
+    },
+  );
 
   testWidgets('a brand shows its logo whole on a light card, or a product '
       'photo, or the initials when it has no picture yet', (tester) async {

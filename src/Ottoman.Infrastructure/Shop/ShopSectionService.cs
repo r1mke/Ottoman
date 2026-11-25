@@ -111,15 +111,24 @@ public class ShopSectionService(
         return cards;
     }
 
-    public async Task<Result<PagedResult<ProductDto>>> GetProductsAsync(int id, PageQuery page, CancellationToken ct)
+    public async Task<Result<PagedResult<ProductDto>>> GetProductsAsync(
+        int id, string? search, ProductSort? sort, PageQuery page, CancellationToken ct)
     {
         var section = await Full().FirstOrDefaultAsync(s => s.Id == id && s.IsActive, ct);
         if (section is null || ShopSectionKinds.IsBuiltIn(section.Kind)) return Result<PagedResult<ProductDto>>.NotFound();
 
-        var ids = ResolveIds(section, CardListLimit, await ShelfAsync(ct));
-        var shown = await catalog.GetManyAsync(ids, ct);
-        return Result<PagedResult<ProductDto>>.Ok(
-            new PagedResult<ProductDto>(shown.Skip(page.Skip).Take(page.SafePageSize).ToList(), shown.Count));
+        // The whole set the section resolves to (the front page keeps its short preview; this list does not cap).
+        var ids = ResolveIds(section, int.MaxValue, await ShelfAsync(ct));
+        // Name, brand and price of just those products, active ones only (what customers may see), in one query.
+        var facts = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id) && p.IsActive)
+            .Select(p => new { p.Id, p.Name, Brand = p.Brand != null ? p.Brand.Name : null, Pay = p.SalePrice ?? p.Price })
+            .ToDictionaryAsync(p => p.Id, ct);
+        var ordered = ids.Where(facts.ContainsKey)
+            .Select(i => new ShopSectionRules.ListedProduct(i, facts[i].Name, facts[i].Brand, facts[i].Pay)).ToList();
+
+        var (pageIds, total) = ShopSectionRules.Page(ordered, search, sort, page.Skip, page.SafePageSize);
+        var shown = await catalog.GetManyAsync(pageIds, ct);
+        return Result<PagedResult<ProductDto>>.Ok(new PagedResult<ProductDto>(shown, total));
     }
 
     /// <summary>All the products of the given ids, in one query, by id.</summary>

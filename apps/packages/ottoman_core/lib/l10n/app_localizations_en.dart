@@ -1939,4 +1939,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String fulfilAndPaymentQuestion(String date, String client, String total) {
     return 'The order of $date ($client) is paid on receipt. Record the handover and the payment of $total received? This cannot be undone.';
   }
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String shownOfTotal(int shown, int total) {
+    return 'Showing $shown of $total';
+  }
 }

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Ottoman.Application.Orders;
 using Ottoman.Application.Shop;
 using Ottoman.Domain;
@@ -26,6 +28,47 @@ public class ShopSectionTests(ApiFixture api)
             new ProductUpsertRequest(Unique("Sekcija proizvod"), "opis", null, null, price, stock, null, true, sale));
         res.StatusCode.Should().Be(HttpStatusCode.Created);
         return (await res.Content.ReadFromJsonAsync<ProductDto>())!;
+    }
+
+    [Fact]
+    public async Task A_section_card_pages_over_all_its_products_and_the_server_searches_them()
+    {
+        var admin = await Admin();
+        var category = (await (await admin.PostAsJsonAsync("/api/v1/categories", new NameRequest(Unique("Velika"))))
+            .Content.ReadFromJsonAsync<CategoryDto>())!;
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Ottoman.Infrastructure.Persistence.OttomanDbContext>();
+            for (var i = 0; i < 105; i++)
+                db.Products.Add(new Product { Name = $"Masa {tag} {i:000}", CategoryId = category.Id, Price = 10m + i, Stock = 3, IsActive = true });
+            await db.SaveChangesAsync();
+        }
+        var section = (await (await admin.PostAsJsonAsync("/api/v1/shop/sections",
+            new ShopSectionRequest(Unique("Sve"), ShopSectionKind.Category, category.Id, 8)))
+            .Content.ReadFromJsonAsync<ShopSectionAdminDto>())!;
+
+        // Past the old cap of 100: the sixth page of 20 holds the last 5, and the total counts all 105.
+        var last = await admin.GetAsync($"/api/v1/shop/sections/{section.Id}/products?page=6&pageSize=20");
+        last.StatusCode.Should().Be(HttpStatusCode.OK);
+        last.Headers.GetValues("X-Total-Count").Single().Should().Be("105");
+        (await last.Content.ReadFromJsonAsync<List<ProductDto>>())!.Should().HaveCount(5);
+
+        // The search covers the whole section, not only the first page.
+        var found = await admin.GetAsync($"/api/v1/shop/sections/{section.Id}/products?search={tag}%20104");
+        (await found.Content.ReadFromJsonAsync<List<ProductDto>>())!.Single().Name.Should().Be($"Masa {tag} 104");
+        found.Headers.GetValues("X-Total-Count").Single().Should().Be("1");
+
+        // The server sorts the whole set too: dearest first is the last one created.
+        var dear = (await admin.GetFromJsonAsync<List<ProductDto>>($"/api/v1/shop/sections/{section.Id}/products?sort=PriceDesc&pageSize=1"))!;
+        dear.Single().Name.Should().Be($"Masa {tag} 104");
+
+        (await admin.DeleteAsync($"/api/v1/shop/sections/{section.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // The 105 helper products would change what other tests count on the shelf.
+        await using var cleanup = api.Services.CreateAsyncScope();
+        var dbc = cleanup.ServiceProvider.GetRequiredService<Ottoman.Infrastructure.Persistence.OttomanDbContext>();
+        await dbc.Products.Where(p => p.CategoryId == category.Id).ExecuteDeleteAsync();
+        await dbc.Categories.Where(c => c.Id == category.Id).ExecuteDeleteAsync();
     }
 
     [Fact]

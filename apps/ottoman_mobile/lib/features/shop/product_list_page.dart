@@ -101,8 +101,8 @@ class ProductListPage extends StatefulWidget {
   /// about one category or brand.
   final bool showCategoryFilter;
 
-  /// Lists what one shop section holds (what its card opens). Such a list has its own fixed contents, so it has no
-  /// search or sorting.
+  /// Lists what one shop section holds (what its card opens). All of it is reachable:
+  /// search and sort happen on the server over the whole section, page by page.
   final int? sectionId;
 
   @override
@@ -150,95 +150,28 @@ class _ProductListPageState extends State<ProductListPage> {
     ),
   );
 
-  // ---- a section's own list: loaded once (it is capped and already small), then searched and sorted on the device
+  // ---- a section's own list: every product it holds, a page at a time; the server searches and sorts the whole
+  // set, so nothing beyond the first page is out of reach.
 
-  Future<List<Product>>? _sectionLoad;
-
-  Future<List<Product>> get _sectionProducts =>
-      _sectionLoad ??= widget.shop.sectionProducts(widget.sectionId!);
-
-  /// Lower case without the Bosnian diacritics, so "sampon" finds "Šampon".
-  static String _fold(String s) {
-    const from = 'čćžšđ';
-    const to = 'cczsd';
-    final b = StringBuffer();
-    for (final c in s.toLowerCase().split('')) {
-      final i = from.indexOf(c);
-      b.write(i >= 0 ? to[i] : c);
-    }
-    return b.toString();
-  }
-
-  List<Product> _searchedAndSorted(List<Product> all) {
-    final term = _fold(_search.text.trim());
-    final items = all
-        .where(
-          (p) =>
-              term.isEmpty ||
-              _fold(p.name).contains(term) ||
-              _fold(p.brandName ?? '').contains(term),
-        )
-        .toList();
-    switch (_sort) {
-      case 'PriceAsc':
-        items.sort((a, b) => a.payPrice.compareTo(b.payPrice));
-      case 'PriceDesc':
-        items.sort((a, b) => b.payPrice.compareTo(a.payPrice));
-      case 'Newest':
-        items.sort((a, b) => b.id.compareTo(a.id));
-      default:
-        items.sort((a, b) => _fold(a.name).compareTo(_fold(b.name)));
-    }
-    return items;
-  }
-
-  Widget _sectionList(AppLocalizations t) {
-    return FutureBuilder<List<Product>>(
-      future: _sectionProducts,
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const ListSkeleton(rowHeight: 96);
-        }
-        if (snap.hasError) {
-          final e = snap.error;
-          return ErrorView(
-            message: e is AppException ? e.message : t.genericError,
-            retryLabel: t.retry,
-            onRetry: () => setState(() => _sectionLoad = null),
-          );
-        }
-        final items = _searchedAndSorted(snap.data!);
-        return RefreshIndicator(
-          onRefresh: () async {
-            setState(() => _sectionLoad = null);
-            await _sectionProducts;
-          },
-          child: items.isEmpty
-              ? ListView(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(40),
-                      child: Center(
-                        key: const Key('section_list_empty'),
-                        child: Text(t.noData),
-                      ),
-                    ),
-                  ],
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, i) => ProductCard(
-                    product: items[i],
-                    onAdd: () => _addToCart(items[i]),
-                    onOpen: () => _open(items[i]),
-                  ),
-                ),
-        );
-      },
-    );
-  }
+  Widget _sectionList(AppLocalizations t) => LoadMoreList<Product>(
+    // A new search or order starts again from the first page.
+    key: ValueKey('section-$_version-$_sort-${_search.text.trim()}'),
+    load: (page, size) => widget.shop.sectionProducts(
+      widget.sectionId!,
+      search: _search.text,
+      sort: _sort,
+      page: page,
+      pageSize: size,
+    ),
+    skeleton: const ListSkeleton(rowHeight: 96),
+    emptyMessage: t.noData,
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+    itemBuilder: (context, p, _) => ProductCard(
+      product: p,
+      onAdd: () => _addToCart(p),
+      onOpen: () => _open(p),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -270,9 +203,6 @@ class _ProductListPageState extends State<ProductListPage> {
                       prefixIcon: const Icon(Icons.search),
                       isDense: true,
                     ),
-                    onChanged: (_) {
-                      if (widget.sectionId != null) setState(() {});
-                    },
                     onSubmitted: (_) => _reload(),
                   ),
                 ),
@@ -283,8 +213,7 @@ class _ProductListPageState extends State<ProductListPage> {
                   initialValue: _sort,
                   onSelected: (v) {
                     _sort = v;
-                    // A section list is sorted where it is; the others ask the server again.
-                    widget.sectionId != null ? setState(() {}) : _reload();
+                    _reload(); // the server sorts, for a section list too
                   },
                   itemBuilder: (_) => [
                     PopupMenuItem(value: 'Name', child: Text(t.sortName)),
@@ -350,18 +279,14 @@ class _ProductListPageState extends State<ProductListPage> {
                 ? _sectionList(t)
                 : AsyncView<Paged<Product>>(
                     key: ValueKey(_version),
-                    load: () => widget.sectionId != null
-                        ? widget.shop
-                              .sectionProducts(widget.sectionId!)
-                              .then((items) => Paged(items, items.length))
-                        : widget.shop.products(
-                            search: _search.text,
-                            categoryId: _categoryId,
-                            brandId: widget.brandId,
-                            onSale: widget.onSale,
-                            sort: _sort,
-                            pageSize: 50,
-                          ),
+                    load: () => widget.shop.products(
+                      search: _search.text,
+                      categoryId: _categoryId,
+                      brandId: widget.brandId,
+                      onSale: widget.onSale,
+                      sort: _sort,
+                      pageSize: 50,
+                    ),
                     skeleton: const ListSkeleton(rowHeight: 96),
                     isEmpty: (p) => p.items.isEmpty,
                     emptyMessage: t.noData,

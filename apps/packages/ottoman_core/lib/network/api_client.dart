@@ -42,6 +42,22 @@ class ApiClient {
   Future<T> get<T>(String path, {Map<String, dynamic>? query}) =>
       _send(() => dio.get<dynamic>(path, queryParameters: query));
 
+  /// A list endpoint that answers with a plain JSON array and the total in the `X-Total-Count` header.
+  /// Returns the items and the total (the item count when the header is missing).
+  Future<(List<dynamic> items, int total)> getPage(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
+    try {
+      final res = await dio.get<dynamic>(path, queryParameters: query);
+      final items = (res.data as List?) ?? const [];
+      final total = int.tryParse(res.headers.value('x-total-count') ?? '');
+      return (items, total ?? items.length);
+    } on DioException catch (e) {
+      throw AppException.fromDio(e);
+    }
+  }
+
   /// [idempotencyKey] makes a repeat of the same write harmless: the server answers the second request with the
   /// first answer instead of doing it again (double tap, retry after a lost response).
   Future<T> post<T>(String path, {Object? body, String? idempotencyKey}) =>

@@ -725,5 +725,8 @@
   "paymentConfirmedOrderPlaced": "Payment confirmed. The order has been placed.",
   "paymentAwaitingShort": "Payment pending",
   "fulfilAndPaymentQuestion": "The order of {date} ({client}) is paid on receipt. Record the handover and the payment of {total} received? This cannot be undone.",
-  "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}}
+  "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}},
+  "loadMore": "Load more",
+  "shownOfTotal": "Showing {shown} of {total}",
+  "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}}
 }

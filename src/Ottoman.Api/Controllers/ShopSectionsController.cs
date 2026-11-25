@@ -26,12 +26,21 @@ public class ShopSectionsController(
         };
     }
 
-    /// <summary>The products a section card opens, a page at a time (at most <c>PageQuery.MaxPageSize</c>).</summary>
+    /// <summary>
+    /// The products a section card opens, a page at a time over all of them (at most <c>PageQuery.MaxPageSize</c> per
+    /// page; the total is in the X-Total-Count header). <c>search</c> looks in the name and brand; <c>sort</c> is
+    /// Name, PriceAsc, PriceDesc or Newest (none keeps the section's order).
+    /// </summary>
     [HttpGet("{id:int}/products")]
     public async Task<ActionResult<IReadOnlyList<ProductDto>>> Products(
-        int id, [FromQuery] int page = 1, [FromQuery] int pageSize = PageQuery.MaxPageSize, CancellationToken ct = default)
+        int id,
+        [FromQuery] string? search,
+        [FromQuery] ProductSort? sort,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = PageQuery.MaxPageSize,
+        CancellationToken ct = default)
     {
-        var result = await sections.GetProductsAsync(id, new PageQuery(page, pageSize), ct);
+        var result = await sections.GetProductsAsync(id, search, sort, new PageQuery(page, pageSize), ct);
         return result.Succeeded
             ? Ok(this.Page(result.Value!))
             : this.ToActionResult(new Result<IReadOnlyList<ProductDto>>(result.Status, default, result.Error));

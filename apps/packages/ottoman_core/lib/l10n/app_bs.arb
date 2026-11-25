@@ -736,5 +736,8 @@
   "paymentConfirmedOrderPlaced": "Plaćanje je potvrđeno. Narudžba je zaprimljena.",
   "paymentAwaitingShort": "Uplata čeka potvrdu",
   "fulfilAndPaymentQuestion": "Narudžba od {date} ({client}) se plaća pri preuzimanju. Evidentirati predaju proizvoda i primljenu uplatu od {total}? Ovo se ne može poništiti.",
-  "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}}
+  "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}},
+  "loadMore": "Učitaj još",
+  "shownOfTotal": "Prikazano {shown} od {total}",
+  "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}}
 }

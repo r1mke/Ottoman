@@ -1936,4 +1936,12 @@ class AppLocalizationsBs extends AppLocalizations {
   String fulfilAndPaymentQuestion(String date, String client, String total) {
     return 'Narudžba od $date ($client) se plaća pri preuzimanju. Evidentirati predaju proizvoda i primljenu uplatu od $total? Ovo se ne može poništiti.';
   }
+
+  @override
+  String get loadMore => 'Učitaj još';
+
+  @override
+  String shownOfTotal(int shown, int total) {
+    return 'Prikazano $shown od $total';
+  }
 }
