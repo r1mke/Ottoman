@@ -755,7 +755,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kpiAppointments => 'Completed appointments';
 
   @override
-  String get kpiOrders => 'Orders';
+  String get kpiOrders => 'Orders created';
 
   @override
   String get kpiNewClients => 'New clients';
@@ -1956,4 +1956,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reviewsSearchHint =>
       'Search: text, author, barber, service or product';
+
+  @override
+  String get kpiOrdersHint =>
+      'All made in the period, whatever their later status';
 }

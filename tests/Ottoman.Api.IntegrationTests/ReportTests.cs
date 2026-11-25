@@ -166,7 +166,29 @@ public class ReportTests(ApiFixture api)
         d.AverageTicket.Should().Be(28.33m, "85 over 2 appointments and 1 order");
         d.CancellationRate.Should().Be(25.0, "1 of 4 closed (2 done, 1 cancelled, 1 no-show)");
         d.NoShowRate.Should().Be(25.0);
-        d.Orders.Value.Should().Be(2, "fulfilled and placed orders were made; the cancelled one was not");
+        d.Orders.Value.Should().Be(3, "every order created in the period counts, also the one cancelled later");
+    }
+
+    [Fact]
+    public async Task The_created_orders_of_a_past_period_do_not_change_when_one_is_cancelled_later()
+    {
+        var (clientId, _) = await NewClient();
+        await Order(clientId, At(2004, 5, 3), 20, OrderStatus.Placed);
+        await Order(clientId, At(2004, 5, 4), 30, OrderStatus.Placed);
+        var admin = await Admin();
+        const string url = "/api/v1/reports/dashboard?from=2004-05-01&to=2004-05-07";
+        (await admin.GetFromJsonAsync<DashboardDto>(url))!.Orders.Value.Should().Be(2);
+
+        // One of them is cancelled afterwards: the period still had two orders made in it.
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
+            var first = await db.Orders.Where(o => o.ClientId == clientId).OrderBy(o => o.Id).FirstAsync();
+            first.Status = OrderStatus.Cancelled;
+            first.CancelledAtUtc = At(2004, 6, 1);
+            await db.SaveChangesAsync();
+        }
+        (await admin.GetFromJsonAsync<DashboardDto>(url))!.Orders.Value.Should().Be(2);
     }
 
     [Fact]

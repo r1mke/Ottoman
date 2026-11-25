@@ -1523,7 +1523,7 @@ abstract class AppLocalizations {
   /// No description provided for @kpiOrders.
   ///
   /// In bs, this message translates to:
-  /// **'Narudžbe'**
+  /// **'Kreirane narudžbe'**
   String get kpiOrders;
 
   /// No description provided for @kpiNewClients.
@@ -3733,6 +3733,12 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Pretraga: tekst, autor, frizer, usluga ili proizvod'**
   String get reviewsSearchHint;
+
+  /// No description provided for @kpiOrdersHint.
+  ///
+  /// In bs, this message translates to:
+  /// **'Sve nastale u periodu, bez obzira na kasniji status'**
+  String get kpiOrdersHint;
 }
 
 class _AppLocalizationsDelegate

@@ -755,7 +755,7 @@ class AppLocalizationsBs extends AppLocalizations {
   String get kpiAppointments => 'Završeni termini';
 
   @override
-  String get kpiOrders => 'Narudžbe';
+  String get kpiOrders => 'Kreirane narudžbe';
 
   @override
   String get kpiNewClients => 'Novi klijenti';
@@ -1953,4 +1953,8 @@ class AppLocalizationsBs extends AppLocalizations {
   @override
   String get reviewsSearchHint =>
       'Pretraga: tekst, autor, frizer, usluga ili proizvod';
+
+  @override
+  String get kpiOrdersHint =>
+      'Sve nastale u periodu, bez obzira na kasniji status';
 }

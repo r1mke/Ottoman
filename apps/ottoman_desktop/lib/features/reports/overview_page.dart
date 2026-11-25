@@ -106,6 +106,7 @@ class _Dashboard extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 accent: WorkspaceColors.info,
                 title: t.kpiOrders,
+                hint: t.kpiOrdersHint,
                 value: d.orders.value.toStringAsFixed(0),
                 change: d.orders.changePercent,
                 t: t,
@@ -243,10 +244,14 @@ class _KpiCard extends StatelessWidget {
     required this.icon,
     this.change,
     this.accent = WorkspaceColors.neutral,
+    this.hint,
   });
 
   final String id;
   final String title;
+
+  /// What exactly the number counts, shown under the title (and in full on hover).
+  final String? hint;
   final String value;
   final double? change;
   final AppLocalizations t;
@@ -276,7 +281,21 @@ class _KpiCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  if (hint != null)
+                    Tooltip(
+                      message: hint!,
+                      child: Text(
+                        hint!,
+                        key: Key('kpi_hint_$id'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: WorkspaceColors.muted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  SizedBox(height: hint == null ? 6 : 2),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -535,7 +554,7 @@ class _KpiGrid extends StatelessWidget {
 
   static const _gap = 16.0;
   static const _minWidth = 210.0;
-  static const _height = 124.0;
+  static const _height = 136.0; // room for the one-line definition under a title
 
   final List<Widget> children;
 

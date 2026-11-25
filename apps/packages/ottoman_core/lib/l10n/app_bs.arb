@@ -303,7 +303,7 @@
   "kpiServices": "Prihod od usluga",
   "kpiProducts": "Prihod od proizvoda",
   "kpiAppointments": "Završeni termini",
-  "kpiOrders": "Narudžbe",
+  "kpiOrders": "Kreirane narudžbe",
   "kpiNewClients": "Novi klijenti",
   "kpiAverageTicket": "Prosječan račun",
   "kpiNoShow": "Nije došlo",
@@ -742,5 +742,6 @@
   "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
   "visibleOfPicked": "vidljivo {shown} od {picked} odabranih",
   "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}},
-  "reviewsSearchHint": "Pretraga: tekst, autor, frizer, usluga ili proizvod"
+  "reviewsSearchHint": "Pretraga: tekst, autor, frizer, usluga ili proizvod",
+  "kpiOrdersHint": "Sve nastale u periodu, bez obzira na kasniji status"
 }

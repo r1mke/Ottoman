@@ -86,8 +86,9 @@ public class ReportService(OttomanDbContext db, TimeProvider clock) : IReportSer
             .Select(o => new { At = o.FulfilledAtUtc!.Value, o.TotalPrice }).ToListAsync(ct);
         var productSales = fulfilled.Select(o => (o.At, o.TotalPrice)).ToList();
 
-        var orders = await db.Orders.CountAsync(
-            o => (o.Status == OrderStatus.Placed || o.Status == OrderStatus.Fulfilled) && o.CreatedAtUtc >= a && o.CreatedAtUtc < b, ct);
+        // "Created orders": every order made in the period, whatever happened to it later. A later cancel does not
+        // shrink a past period's number; money is counted separately (only handed-over orders, by handover time).
+        var orders = await db.Orders.CountAsync(o => o.CreatedAtUtc >= a && o.CreatedAtUtc < b, ct);
 
         var clientRoleId = await db.Roles.Where(r => r.Name == Roles.Client).Select(r => r.Id).SingleAsync(ct);
         var newClients = await (

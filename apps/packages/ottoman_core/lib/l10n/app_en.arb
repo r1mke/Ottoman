@@ -296,7 +296,7 @@
   "kpiServices": "Services revenue",
   "kpiProducts": "Products revenue",
   "kpiAppointments": "Completed appointments",
-  "kpiOrders": "Orders",
+  "kpiOrders": "Orders created",
   "kpiNewClients": "New clients",
   "kpiAverageTicket": "Average ticket",
   "kpiNoShow": "No-show",
@@ -731,5 +731,6 @@
   "@shownOfTotal": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
   "visibleOfPicked": "{shown} of {picked} picks visible",
   "@visibleOfPicked": {"placeholders": {"shown": {"type": "int"}, "picked": {"type": "int"}}},
-  "reviewsSearchHint": "Search: text, author, barber, service or product"
+  "reviewsSearchHint": "Search: text, author, barber, service or product",
+  "kpiOrdersHint": "All made in the period, whatever their later status"
 }

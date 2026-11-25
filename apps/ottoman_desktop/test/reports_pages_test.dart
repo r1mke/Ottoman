@@ -259,6 +259,18 @@ void main() {
     );
 
     testWidgets(
+      'the order card says it counts every order created in the period',
+      (tester) async {
+        await _pump(tester, (api, _) => OverviewPage(api: api, now: _now));
+        expect(find.text('Kreirane narudžbe'), findsOneWidget);
+        expect(
+          tester.widget<Text>(find.byKey(const Key('kpi_hint_orders'))).data,
+          'Sve nastale u periodu, bez obzira na kasniji status',
+        );
+      },
+    );
+
+    testWidgets(
       'requests the last 30 days by default and a new period on tap',
       (tester) async {
         final (api, _) = await _pump(
