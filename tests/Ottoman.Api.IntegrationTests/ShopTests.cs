@@ -281,6 +281,49 @@ public class ShopTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_delivery_keeps_its_address_and_the_admin_sees_it_while_pickup_stays_available()
+    {
+        var p = await NewProduct();
+        var (_, client) = await NewClient();
+        var admin = await Admin();
+
+        var delivered = await client.PostAsJsonAsync("/api/v1/orders", new CreateOrderRequest(
+            [new OrderLineRequest(p.Id, 1)], FulfilmentType.Delivery, PaymentMethod.OnReceipt,
+            Delivery: new DeliveryDetails(" Ferhadija 12 ", "Sarajevo", "061 123 456")));
+        delivered.StatusCode.Should().Be(HttpStatusCode.Created);
+        var d = await Dto(delivered);
+        d.Fulfilment.Should().Be(FulfilmentType.Delivery);
+        d.DeliveryAddress.Should().Be("Ferhadija 12");
+        d.DeliveryCity.Should().Be("Sarajevo");
+
+        var seen = (await admin.GetFromJsonAsync<OrderDto>($"/api/v1/orders/{d.Id}"))!;
+        seen.Fulfilment.Should().Be(FulfilmentType.Delivery);
+        seen.DeliveryPhone.Should().Be("061 123 456");
+
+        // Pickup is still there; an address sent with it is not kept.
+        var pickup = await Dto(await client.PostAsJsonAsync("/api/v1/orders", new CreateOrderRequest(
+            [new OrderLineRequest(p.Id, 1)], FulfilmentType.Pickup, PaymentMethod.OnReceipt,
+            Delivery: new DeliveryDetails("Negdje 1", "Mostar", "061 111 222"))));
+        pickup.Fulfilment.Should().Be(FulfilmentType.Pickup);
+        pickup.DeliveryAddress.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_delivery_without_an_address_city_or_valid_phone_is_refused_and_holds_no_stock()
+    {
+        var p = await NewProduct(stock: 5);
+        var (_, client) = await NewClient();
+        Task<HttpResponseMessage> Send(DeliveryDetails? to) => client.PostAsJsonAsync("/api/v1/orders", new CreateOrderRequest(
+            [new OrderLineRequest(p.Id, 1)], FulfilmentType.Delivery, PaymentMethod.OnReceipt, Delivery: to));
+
+        (await Send(null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Send(new DeliveryDetails("", "Sarajevo", "061 123 456"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Send(new DeliveryDetails("Ferhadija 12", "", "061 123 456"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Send(new DeliveryDetails("Ferhadija 12", "Sarajevo", "12"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await StockOf(p)).Should().Be(5);
+    }
+
+    [Fact]
     public async Task A_multi_line_order_is_all_or_nothing()
     {
         var plenty = await NewProduct(stock: 10);
@@ -348,20 +391,19 @@ public class ShopTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Delivery_is_not_offered_only_pickup_at_the_salon()
+    public async Task Only_pickup_and_delivery_exist_and_a_delivery_needs_its_address()
     {
         var p = await NewProduct();
         var (_, client) = await NewClient();
-        // "Delivery" is not a value any more: a Bosnian 400, and an address sent along is simply ignored.
-        var delivery = await client.PostAsync("/api/v1/orders", new StringContent(
-            $"{{\"items\":[{{\"productId\":{p.Id},\"quantity\":1}}],\"fulfilment\":\"Delivery\",\"paymentMethod\":\"Card\"}}",
-            Encoding.UTF8, "application/json"));
-        delivery.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var withAddress = await client.PostAsync("/api/v1/orders", new StringContent(
-            $"{{\"items\":[{{\"productId\":{p.Id},\"quantity\":1}}],\"fulfilment\":\"Pickup\",\"paymentMethod\":\"OnReceipt\",\"deliveryAddress\":\"Ulica 1\"}}",
-            Encoding.UTF8, "application/json"));
-        withAddress.StatusCode.Should().Be(HttpStatusCode.Created);
-        (await withAddress.Content.ReadAsStringAsync()).Should().Contain("\"fulfilment\":\"Pickup\"").And.NotContain("deliveryAddress");
+        Task<HttpResponseMessage> Raw(string json) => client.PostAsync("/api/v1/orders", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        // An unknown method is a 400; a delivery with no address is a Bosnian 400.
+        (await Raw($"{{\"items\":[{{\"productId\":{p.Id},\"quantity\":1}}],\"fulfilment\":\"Drone\",\"paymentMethod\":\"Card\"}}"))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var noAddress = await Raw($"{{\"items\":[{{\"productId\":{p.Id},\"quantity\":1}}],\"fulfilment\":\"Delivery\",\"paymentMethod\":\"Card\"}}");
+        noAddress.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await noAddress.Content.ReadAsStringAsync()).Should().Contain("podatke za dostavu");
+
         (await Order(client, p, 1, PaymentMethod.Card)).StatusCode.Should().Be(HttpStatusCode.Created);
     }
 

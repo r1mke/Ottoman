@@ -278,6 +278,7 @@ class ShopApi {
     required String paymentMethod,
     String? note,
     String? idempotencyKey,
+    DeliveryDetails? delivery,
   }) async => ShopOrder.fromJson(
     await _api.post<Map<String, dynamic>>(
       '/api/v1/orders',
@@ -290,6 +291,7 @@ class ShopApi {
         'fulfilment': fulfilment,
         'paymentMethod': paymentMethod,
         'note': note,
+        if (delivery != null) 'delivery': delivery.toJson(),
       },
     ),
   );

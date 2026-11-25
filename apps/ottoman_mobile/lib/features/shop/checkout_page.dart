@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
-/// Goods are collected at the salon, so the only choice is how to pay: by card now or on receipt.
+/// The client chooses how the goods reach them (pickup in the salon or delivery to an address) and how to pay:
+/// by card now or on receipt (at the salon counter, or to the courier).
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({
     super.key,
@@ -20,6 +21,11 @@ class CheckoutPage extends StatefulWidget {
 
 class _CheckoutPageState extends State<CheckoutPage> {
   final _note = TextEditingController();
+  final _deliveryForm = GlobalKey<FormState>();
+  final _address = TextEditingController();
+  final _city = TextEditingController();
+  final _phone = TextEditingController();
+  String _fulfilment = FulfilmentType.pickup;
   late String _payment = widget.cardPayment.isAvailable
       ? PaymentMethod.card
       : PaymentMethod.onReceipt;
@@ -35,12 +41,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
   @override
   void dispose() {
     _note.dispose();
+    _address.dispose();
+    _city.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
   /// Sending an order cannot be taken back, so the customer confirms it first.
   Future<void> _confirmAndSubmit() async {
     final t = AppLocalizations.of(context);
+    // The address is checked here for quick feedback; the server checks it again.
+    if (_fulfilment == FulfilmentType.delivery &&
+        !(_deliveryForm.currentState?.validate() ?? false)) {
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -48,7 +62,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
         content: Text(
           t.confirmOrderBody(
             money(t, widget.cart.total),
-            _payment == PaymentMethod.card ? t.payByCard : t.payOnReceipt,
+            paymentMethodLabel(t, _payment, fulfilment: _fulfilment),
+            _fulfilment == FulfilmentType.delivery
+                ? t.deliveryTo('${_address.text.trim()}, ${_city.text.trim()}')
+                : t.pickup,
           ),
           key: const Key('confirm_order_text'),
         ),
@@ -80,7 +97,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
     try {
       final order = await widget.shop.createOrder(
         quantities: widget.cart.toQuantities(),
-        fulfilment: FulfilmentType.pickup,
+        fulfilment: _fulfilment,
+        delivery: _fulfilment == FulfilmentType.delivery
+            ? DeliveryDetails(
+                address: _address.text,
+                city: _city.text,
+                phone: _phone.text,
+              )
+            : null,
         paymentMethod: _payment,
         idempotencyKey: _attempt,
         note: _note.text.trim().isEmpty ? null : _note.text.trim(),
@@ -158,11 +182,72 @@ class _CheckoutPageState extends State<CheckoutPage> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.storefront_outlined),
-              title: Text(t.pickup),
+            Text(t.fulfilmentChoice, style: _heading(context)),
+            RadioGroup<String>(
+              groupValue: _fulfilment,
+              onChanged: (v) => setState(() {
+                _fulfilment = v!;
+                _attempt = newIdempotencyKey();
+              }),
+              child: Column(
+                children: [
+                  RadioListTile<String>(
+                    key: const Key('fulfil_pickup'),
+                    value: FulfilmentType.pickup,
+                    secondary: const Icon(Icons.storefront_outlined),
+                    title: Text(t.pickup),
+                  ),
+                  RadioListTile<String>(
+                    key: const Key('fulfil_delivery'),
+                    value: FulfilmentType.delivery,
+                    secondary: const Icon(Icons.local_shipping_outlined),
+                    title: Text(t.delivery),
+                  ),
+                ],
+              ),
             ),
+            if (_fulfilment == FulfilmentType.delivery)
+              Form(
+                key: _deliveryForm,
+                child: Column(
+                  children: [
+                    TextFormField(
+                      key: const Key('delivery_address'),
+                      controller: _address,
+                      maxLength: 200,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: t.deliveryAddress,
+                      ),
+                      onChanged: (_) => _attempt = newIdempotencyKey(),
+                      validator: (v) => (v ?? '').trim().length < 5
+                          ? t.deliveryAddressRequired
+                          : null,
+                    ),
+                    TextFormField(
+                      key: const Key('delivery_city'),
+                      controller: _city,
+                      maxLength: 80,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(labelText: t.deliveryCity),
+                      onChanged: (_) => _attempt = newIdempotencyKey(),
+                      validator: (v) => (v ?? '').trim().length < 2
+                          ? t.deliveryCityRequired
+                          : null,
+                    ),
+                    TextFormField(
+                      key: const Key('delivery_phone'),
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(labelText: t.deliveryPhone),
+                      onChanged: (_) => _attempt = newIdempotencyKey(),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? t.deliveryPhoneRequired
+                          : Validators.phone(t, v),
+                    ),
+                  ],
+                ),
+              ),
             const Divider(),
             Text(t.payment, style: _heading(context)),
             RadioGroup<String>(
@@ -183,7 +268,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   RadioListTile<String>(
                     key: const Key('pay_receipt'),
                     value: PaymentMethod.onReceipt,
-                    title: Text(t.payOnReceipt),
+                    title: Text(
+                      paymentMethodLabel(
+                        t,
+                        PaymentMethod.onReceipt,
+                        fulfilment: _fulfilment,
+                      ),
+                    ),
                   ),
                 ],
               ),

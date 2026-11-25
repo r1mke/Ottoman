@@ -376,6 +376,65 @@ void main() {
     },
   );
 
+  testWidgets(
+    'delivery is a choice next to pickup; it asks for the address and sends it',
+    (tester) async {
+      final api = await _openShop(tester);
+      await tester.tap(find.byKey(const Key('add_1')));
+      await tester.tap(find.byKey(const Key('open_cart')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('go_checkout')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('fulfil_pickup')), findsOneWidget);
+      expect(find.byKey(const Key('delivery_address')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('fulfil_delivery')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pri dostavi (pouzećem)'), findsOneWidget);
+
+      // Nothing is sent while the address is missing.
+      await tester.ensureVisible(find.byKey(const Key('place_order')));
+      await tester.tap(find.byKey(const Key('place_order')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('confirm_order')), findsNothing);
+      expect(
+        find.text('Unesite adresu za dostavu (ulica i broj).'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('delivery_address')),
+        'Ferhadija 12',
+      );
+      await tester.enterText(
+        find.byKey(const Key('delivery_city')),
+        'Sarajevo',
+      );
+      await tester.enterText(
+        find.byKey(const Key('delivery_phone')),
+        '061 123 456',
+      );
+      await tester.ensureVisible(find.byKey(const Key('place_order')));
+      await tester.tap(find.byKey(const Key('place_order')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Dostava na adresu: Ferhadija 12, Sarajevo'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('confirm_order')));
+      await tester.pumpAndSettle();
+
+      final sent = api.last('POST', '/orders')!.data as Map<String, dynamic>;
+      expect(sent['fulfilment'], 'Delivery');
+      expect(sent['delivery'], {
+        'address': 'Ferhadija 12',
+        'city': 'Sarajevo',
+        'phone': '061 123 456',
+      });
+    },
+  );
+
   testWidgets('checkout sends only ids and quantities and clears the cart', (
     tester,
   ) async {

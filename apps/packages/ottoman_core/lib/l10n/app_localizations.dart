@@ -3131,8 +3131,8 @@ abstract class AppLocalizations {
   /// No description provided for @confirmOrderBody.
   ///
   /// In bs, this message translates to:
-  /// **'Narudžba na iznos {total}. {payment}. Preuzimanje u salonu.'**
-  String confirmOrderBody(String total, String payment);
+  /// **'Narudžba na iznos {total}. {payment}. {fulfilment}.'**
+  String confirmOrderBody(String total, String payment, String fulfilment);
 
   /// No description provided for @confirmBookingTitle.
   ///
@@ -3637,6 +3637,66 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Istekao'**
   String get expiredShort;
+
+  /// No description provided for @delivery.
+  ///
+  /// In bs, this message translates to:
+  /// **'Dostava na adresu'**
+  String get delivery;
+
+  /// No description provided for @deliveryTo.
+  ///
+  /// In bs, this message translates to:
+  /// **'Dostava na adresu: {address}'**
+  String deliveryTo(String address);
+
+  /// No description provided for @fulfilmentChoice.
+  ///
+  /// In bs, this message translates to:
+  /// **'Način preuzimanja'**
+  String get fulfilmentChoice;
+
+  /// No description provided for @deliveryAddress.
+  ///
+  /// In bs, this message translates to:
+  /// **'Adresa (ulica i broj)'**
+  String get deliveryAddress;
+
+  /// No description provided for @deliveryCity.
+  ///
+  /// In bs, this message translates to:
+  /// **'Grad'**
+  String get deliveryCity;
+
+  /// No description provided for @deliveryPhone.
+  ///
+  /// In bs, this message translates to:
+  /// **'Telefon za dostavu'**
+  String get deliveryPhone;
+
+  /// No description provided for @deliveryAddressRequired.
+  ///
+  /// In bs, this message translates to:
+  /// **'Unesite adresu za dostavu (ulica i broj).'**
+  String get deliveryAddressRequired;
+
+  /// No description provided for @deliveryCityRequired.
+  ///
+  /// In bs, this message translates to:
+  /// **'Unesite grad za dostavu.'**
+  String get deliveryCityRequired;
+
+  /// No description provided for @deliveryPhoneRequired.
+  ///
+  /// In bs, this message translates to:
+  /// **'Unesite broj telefona za dostavu.'**
+  String get deliveryPhoneRequired;
+
+  /// No description provided for @payOnDelivery.
+  ///
+  /// In bs, this message translates to:
+  /// **'Pri dostavi (pouzećem)'**
+  String get payOnDelivery;
 }
 
 class _AppLocalizationsDelegate

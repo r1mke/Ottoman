@@ -119,6 +119,7 @@ class _OrdersPageState extends State<OrdersPage> {
                         DataColumn(label: Text(t.client)),
                         DataColumn(label: Text(t.products)),
                         DataColumn(label: Text(t.total), numeric: true),
+                        DataColumn(label: Text(t.fulfilmentChoice)),
                         DataColumn(label: Text(t.payment)),
                         DataColumn(label: Text(t.status)),
                         const DataColumn(label: SizedBox.shrink()),
@@ -145,11 +146,49 @@ class _OrdersPageState extends State<OrdersPage> {
                               DataCell(Text(money(t, o.totalPrice))),
                               DataCell(
                                 Column(
+                                  key: Key('fulfilment_${o.id}'),
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(fulfilmentLabel(t, o.fulfilment)),
+                                    if (o.deliveryLine != null)
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 220,
+                                        ),
+                                        child: Tooltip(
+                                          message: [
+                                            o.deliveryLine!,
+                                            ?o.deliveryPhone,
+                                          ].join(' · '),
+                                          child: Text(
+                                            [
+                                              o.deliveryLine!,
+                                              ?o.deliveryPhone,
+                                            ].join(' · '),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: scheme.outline,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              DataCell(
+                                Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      paymentMethodLabel(t, o.paymentMethod),
+                                      paymentMethodLabel(
+                                        t,
+                                        o.paymentMethod,
+                                        fulfilment: o.fulfilment,
+                                      ),
                                     ),
                                     if (paymentStatusLabel(
                                       t,

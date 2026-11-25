@@ -32,12 +32,16 @@ Map<String, dynamic> _order(
   String status, {
   String method = 'Card',
   String? paymentStatus = 'Succeeded',
+  bool delivery = false,
 }) => {
   'id': id,
   'clientId': 'c1',
   'clientName': 'Elmir Mujkić',
   'status': status,
-  'fulfilment': 'Pickup',
+  'fulfilment': delivery ? 'Delivery' : 'Pickup',
+  if (delivery) 'deliveryAddress': 'Ferhadija 12',
+  if (delivery) 'deliveryCity': 'Sarajevo',
+  if (delivery) 'deliveryPhone': '061 123 456',
   'paymentMethod': method,
   'paymentStatus': paymentStatus,
   'note': null,
@@ -66,7 +70,7 @@ class _Api implements HttpClientAdapter {
   List<Map<String, dynamic>> orders = [
     _order(11, 'Placed'),
     _order(12, 'PendingPayment', paymentStatus: 'Pending'),
-    _order(13, 'Fulfilled'),
+    _order(13, 'Fulfilled', delivery: true),
   ];
 
   Iterable<RequestOptions> where(String method, String part) =>
@@ -289,6 +293,31 @@ void main() {
         find.byKey(const Key('stock_apply')),
         findsOneWidget,
       ); // stays open
+    },
+  );
+
+  testWidgets(
+    'orders: the handover method is shown, with the address of a delivery',
+    (tester) async {
+      await _open(tester, 'Narudžbe');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('fulfilment_11')),
+          matching: find.text('Preuzimanje u salonu'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('fulfilment_13')),
+          matching: find.text('Dostava na adresu'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Ferhadija 12, Sarajevo · 061 123 456'),
+        findsOneWidget,
+      );
     },
   );
 

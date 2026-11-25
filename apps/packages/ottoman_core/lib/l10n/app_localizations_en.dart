@@ -1605,8 +1605,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmOrderTitle => 'Confirm the order';
 
   @override
-  String confirmOrderBody(String total, String payment) {
-    return 'An order of $total. $payment. Pick-up at the salon.';
+  String confirmOrderBody(String total, String payment, String fulfilment) {
+    return 'Order total $total. $payment. $fulfilment.';
   }
 
   @override
@@ -1898,4 +1898,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expiredShort => 'Expired';
+
+  @override
+  String get delivery => 'Delivery to an address';
+
+  @override
+  String deliveryTo(String address) {
+    return 'Delivery to: $address';
+  }
+
+  @override
+  String get fulfilmentChoice => 'How you get it';
+
+  @override
+  String get deliveryAddress => 'Address (street and number)';
+
+  @override
+  String get deliveryCity => 'City';
+
+  @override
+  String get deliveryPhone => 'Phone for the courier';
+
+  @override
+  String get deliveryAddressRequired =>
+      'Enter the delivery address (street and number).';
+
+  @override
+  String get deliveryCityRequired => 'Enter the delivery city.';
+
+  @override
+  String get deliveryPhoneRequired => 'Enter a phone number for the delivery.';
+
+  @override
+  String get payOnDelivery => 'On delivery (cash on delivery)';
 }

@@ -9,7 +9,8 @@ public record Party(string UserId, string Name, string? Email);
 public record ReservationFacts(int Id, Party Client, Party Employee, string LocalStart, string Services, decimal TotalPrice);
 
 /// <param name="Date">The day the order was made, in salon time ("08.11.2026."): how people name an order.</param>
-public record OrderFacts(int Id, Party Client, decimal Total, string Items, string Date);
+/// <param name="DeliverTo">"Street 1, City" for a delivery; null when the client collects it in the salon.</param>
+public record OrderFacts(int Id, Party Client, decimal Total, string Items, string Date, string? DeliverTo = null);
 
 /// <summary>
 /// One message for one recipient. Exactly one of <see cref="UserId"/>, <see cref="Email"/> or <see cref="ToAdmins"/>
@@ -173,17 +174,21 @@ public static class MessageComposer
         new("Narudžba zaprimljena",
             method == "Card"
                 ? $"Narudžba od {f.Date} ({f.Items}) čeka plaćanje. Ukupno {Money(f.Total)}."
-                : $"Narudžba od {f.Date} ({f.Items}) je zaprimljena. Plaćate pri preuzimanju u salonu: {Money(f.Total)}.",
+                : f.DeliverTo is null
+                    ? $"Narudžba od {f.Date} ({f.Items}) je zaprimljena. Plaćate pri preuzimanju u salonu: {Money(f.Total)}."
+                    : $"Narudžba od {f.Date} ({f.Items}) je zaprimljena i biće dostavljena na adresu {f.DeliverTo}. Plaćate pri dostavi: {Money(f.Total)}.",
             "OrderPlaced", UserId: f.Client.UserId, SendEmail: method != "Card"),
         new("Nova narudžba",
-            $"Narudžba klijenta {f.Client.Name} ({f.Date}): {f.Items}. {Money(f.Total)}.",
+            $"Narudžba klijenta {f.Client.Name} ({f.Date}): {f.Items}. {Money(f.Total)}." +
+            (f.DeliverTo is null ? "" : $" Dostava: {f.DeliverTo}."),
             "OrderPlaced", ToAdmins: true, SendEmail: false),
     ];
 
     public static IReadOnlyList<Message> OrderPaid(OrderFacts f) =>
     [
         new("Plaćanje primljeno",
-            $"Plaćanje za narudžbu od {f.Date} ({f.Items}) je primljeno ({Money(f.Total)}). Proizvode preuzimate u salonu.",
+            $"Plaćanje za narudžbu od {f.Date} ({f.Items}) je primljeno ({Money(f.Total)}). " +
+            (f.DeliverTo is null ? "Proizvode preuzimate u salonu." : $"Proizvode šaljemo na adresu {f.DeliverTo}."),
             "OrderPaid", UserId: f.Client.UserId),
         new("Narudžba plaćena",
             $"Narudžba klijenta {f.Client.Name} ({f.Date}) je plaćena karticom: {f.Items}.",

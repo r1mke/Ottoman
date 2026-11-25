@@ -22,11 +22,20 @@ String paymentStatusLabel(AppLocalizations t, String? status) =>
       _ => '',
     };
 
-String paymentMethodLabel(AppLocalizations t, String method) =>
-    method == PaymentMethod.card ? t.payByCard : t.payOnReceipt;
+/// Paying on receipt means at the salon counter for pickup, and to the courier for a delivery.
+String paymentMethodLabel(
+  AppLocalizations t,
+  String method, {
+  String fulfilment = FulfilmentType.pickup,
+}) => method == PaymentMethod.card
+    ? t.payByCard
+    : fulfilment == FulfilmentType.delivery
+    ? t.payOnDelivery
+    : t.payOnReceipt;
 
-/// Always "Preuzimanje u salonu": pickup is the only way an order is handed over.
-String fulfilmentLabel(AppLocalizations t, String f) => t.pickup;
+/// "Preuzimanje u salonu" or "Dostava na adresu".
+String fulfilmentLabel(AppLocalizations t, String f) =>
+    f == FulfilmentType.delivery ? t.delivery : t.pickup;
 
 Color orderStatusColor(ColorScheme scheme, String status) => switch (status) {
   OrderStatus.placed => scheme.primary,

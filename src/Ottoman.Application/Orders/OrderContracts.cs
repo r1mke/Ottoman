@@ -1,5 +1,6 @@
 using FluentValidation;
 using Ottoman.Application.Common;
+using Ottoman.Application.Auth;
 using Ottoman.Domain;
 
 namespace Ottoman.Application.Orders;
@@ -7,11 +8,15 @@ namespace Ottoman.Application.Orders;
 /// <summary>The client says which products and how many; prices and totals are always computed on the server.</summary>
 public record OrderLineRequest(int ProductId, int Quantity);
 
+/// <summary>Where a delivery goes; required for <see cref="FulfilmentType.Delivery"/>, ignored for pickup.</summary>
+public record DeliveryDetails(string? Address, string? City, string? Phone);
+
 public record CreateOrderRequest(
     IReadOnlyList<OrderLineRequest> Items,
     FulfilmentType Fulfilment,
     PaymentMethod PaymentMethod,
-    string? Note = null);
+    string? Note = null,
+    DeliveryDetails? Delivery = null);
 
 public class CreateOrderRequestValidator : AbstractValidator<CreateOrderRequest>
 {
@@ -24,8 +29,22 @@ public class CreateOrderRequestValidator : AbstractValidator<CreateOrderRequest>
             i.RuleFor(l => l.Quantity).InclusiveBetween(1, Ottoman.Domain.Orders.OrderPricing.MaxQuantityPerLine)
                 .WithName("Količina");
         });
-        // Goods are collected at the salon: Pickup is the only fulfilment there is.
-        RuleFor(x => x.Fulfilment).IsInEnum().WithMessage("Proizvodi se preuzimaju u salonu.");
+        RuleFor(x => x.Fulfilment).IsInEnum().WithMessage("Odaberite preuzimanje u salonu ili dostavu.");
+        // The delivery address is checked by the pure rule (also used by the service), field by field for the app.
+        When(x => x.Fulfilment == FulfilmentType.Delivery, () =>
+        {
+            RuleFor(x => x.Delivery).NotNull().WithMessage("Unesite podatke za dostavu.").WithName("Dostava");
+            RuleFor(x => x.Delivery!.Address).Must(a => Ottoman.Domain.Orders.DeliveryRules.AddressProblem(a) is null)
+                .WithMessage(x => Ottoman.Domain.Orders.DeliveryRules.AddressProblem(x.Delivery!.Address)!)
+                .When(x => x.Delivery is not null).WithName("Adresa");
+            RuleFor(x => x.Delivery!.City).Must(c => Ottoman.Domain.Orders.DeliveryRules.CityProblem(c) is null)
+                .WithMessage(x => Ottoman.Domain.Orders.DeliveryRules.CityProblem(x.Delivery!.City)!)
+                .When(x => x.Delivery is not null).WithName("Grad");
+            RuleFor(x => x.Delivery!.Phone).NotEmpty().WithMessage("Unesite broj telefona za dostavu.")
+                .When(x => x.Delivery is not null).WithName("Telefon");
+            RuleFor(x => x.Delivery!.Phone).BosnianPhone()
+                .When(x => x.Delivery is not null).WithName("Telefon");
+        });
         RuleFor(x => x.PaymentMethod).IsInEnum();
         RuleFor(x => x.Note).MaximumLength(500).WithName("Napomena");
     }
@@ -33,6 +52,7 @@ public class CreateOrderRequestValidator : AbstractValidator<CreateOrderRequest>
 
 public record OrderItemDto(int ProductId, string ProductName, decimal UnitPrice, int Quantity, decimal LineTotal);
 
+/// <param name="DeliveryAddress">Street and number, for a delivery; null for pickup.</param>
 public record OrderDto(
     int Id,
     string ClientId,
@@ -55,7 +75,10 @@ public record OrderDto(
     /// <summary>The money is in (decided by the server: card payment succeeded, or paid at pickup).</summary>
     bool IsPaid = false,
     /// <summary>Why the salon cancelled the order; shown to the client.</summary>
-    string? CancelReason = null);
+    string? CancelReason = null,
+    string? DeliveryAddress = null,
+    string? DeliveryCity = null,
+    string? DeliveryPhone = null);
 
 /// <summary>The salon must say why it cancels an order (the client gets it); a client may cancel without a reason.</summary>
 public record CancelOrderRequest(string? Reason);

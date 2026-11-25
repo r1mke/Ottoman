@@ -187,9 +187,15 @@ class OrderCard extends StatelessWidget {
               ),
             const SizedBox(height: 4),
             Text(
-              '${paymentMethodLabel(t, o.paymentMethod)} · ${fulfilmentLabel(t, o.fulfilment)}',
+              '${paymentMethodLabel(t, o.paymentMethod, fulfilment: o.fulfilment)} · ${fulfilmentLabel(t, o.fulfilment)}',
               style: TextStyle(color: scheme.outline, fontSize: 12),
             ),
+            if (o.deliveryLine != null)
+              Text(
+                o.deliveryLine!,
+                key: Key('delivery_${o.id}'),
+                style: TextStyle(color: scheme.outline, fontSize: 12),
+              ),
             Text(
               '${local.day}.${local.month}.${local.year}.',
               style: TextStyle(color: scheme.outline, fontSize: 12),

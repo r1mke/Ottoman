@@ -602,8 +602,8 @@
   "previewSeeAll": "See all",
   "@sectionShows": {"placeholders": {"count": {"type": "int"}}},
   "confirmOrderTitle": "Confirm the order",
-  "confirmOrderBody": "An order of {total}. {payment}. Pick-up at the salon.",
-  "@confirmOrderBody": {"placeholders": {"total": {"type": "String"}, "payment": {"type": "String"}}},
+  "confirmOrderBody": "Order total {total}. {payment}. {fulfilment}.",
+  "@confirmOrderBody": {"placeholders": {"total": {"type": "String"}, "payment": {"type": "String"}, "fulfilment": {"type": "String"}}},
   "confirmBookingTitle": "Confirm the booking",
   "confirmBookingBody": "Book an appointment with {barber}, {when}, total {total}?",
   "@confirmBookingBody": {"placeholders": {"barber": {"type": "String"}, "when": {"type": "String"}, "total": {"type": "String"}}},
@@ -711,5 +711,16 @@
   "@markExpiredQuestion": {"placeholders": {"booking": {"type": "String"}}},
   "expiredRequestReason": "The request was not confirmed before the appointment time.",
   "requestMarkedExpired": "The request was closed as expired.",
-  "expiredShort": "Expired"
+  "expiredShort": "Expired",
+  "delivery": "Delivery to an address",
+  "deliveryTo": "Delivery to: {address}",
+  "@deliveryTo": {"placeholders": {"address": {"type": "String"}}},
+  "fulfilmentChoice": "How you get it",
+  "deliveryAddress": "Address (street and number)",
+  "deliveryCity": "City",
+  "deliveryPhone": "Phone for the courier",
+  "deliveryAddressRequired": "Enter the delivery address (street and number).",
+  "deliveryCityRequired": "Enter the delivery city.",
+  "deliveryPhoneRequired": "Enter a phone number for the delivery.",
+  "payOnDelivery": "On delivery (cash on delivery)"
 }

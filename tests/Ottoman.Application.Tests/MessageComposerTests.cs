@@ -120,6 +120,16 @@ public class MessageComposerTests
     }
 
     [Fact]
+    public void A_delivered_order_names_the_address_to_the_client_and_the_salon()
+    {
+        var delivery = Order with { DeliverTo = "Ferhadija 12, Sarajevo" };
+        var placed = MessageComposer.OrderPlaced(delivery, "OnReceipt");
+        placed.First().Body.Should().Contain("Ferhadija 12, Sarajevo").And.Contain("pri dostavi");
+        placed.Single(m => m.ToAdmins).Body.Should().Contain("Dostava: Ferhadija 12, Sarajevo");
+        MessageComposer.OrderPaid(delivery).First().Body.Should().Contain("šaljemo na adresu");
+    }
+
+    [Fact]
     public void A_cancelled_order_gives_the_reason_when_the_salon_cancels()
     {
         MessageComposer.OrderCancelled(Order, "Admin", " Proizvod je oštećen. ").Single().Body

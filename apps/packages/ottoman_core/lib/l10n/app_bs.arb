@@ -609,8 +609,8 @@
   "previewSeeAll": "Vidi sve",
   "@sectionShows": {"placeholders": {"count": {"type": "int"}}},
   "confirmOrderTitle": "Potvrda narudžbe",
-  "confirmOrderBody": "Narudžba na iznos {total}. {payment}. Preuzimanje u salonu.",
-  "@confirmOrderBody": {"placeholders": {"total": {"type": "String"}, "payment": {"type": "String"}}},
+  "confirmOrderBody": "Narudžba na iznos {total}. {payment}. {fulfilment}.",
+  "@confirmOrderBody": {"placeholders": {"total": {"type": "String"}, "payment": {"type": "String"}, "fulfilment": {"type": "String"}}},
   "confirmBookingTitle": "Potvrda rezervacije",
   "confirmBookingBody": "Rezervisati termin kod {barber}, {when}, ukupno {total}?",
   "@confirmBookingBody": {"placeholders": {"barber": {"type": "String"}, "when": {"type": "String"}, "total": {"type": "String"}}},
@@ -722,5 +722,16 @@
   "@markExpiredQuestion": {"placeholders": {"booking": {"type": "String"}}},
   "expiredRequestReason": "Zahtjev nije potvrđen do početka termina.",
   "requestMarkedExpired": "Zahtjev je zatvoren kao istekao.",
-  "expiredShort": "Istekao"
+  "expiredShort": "Istekao",
+  "delivery": "Dostava na adresu",
+  "deliveryTo": "Dostava na adresu: {address}",
+  "@deliveryTo": {"placeholders": {"address": {"type": "String"}}},
+  "fulfilmentChoice": "Način preuzimanja",
+  "deliveryAddress": "Adresa (ulica i broj)",
+  "deliveryCity": "Grad",
+  "deliveryPhone": "Telefon za dostavu",
+  "deliveryAddressRequired": "Unesite adresu za dostavu (ulica i broj).",
+  "deliveryCityRequired": "Unesite grad za dostavu.",
+  "deliveryPhoneRequired": "Unesite broj telefona za dostavu.",
+  "payOnDelivery": "Pri dostavi (pouzećem)"
 }

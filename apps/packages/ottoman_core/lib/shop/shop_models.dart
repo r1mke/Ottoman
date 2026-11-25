@@ -105,9 +105,10 @@ abstract final class OrderStatus {
   static const expired = 'Expired';
 }
 
-/// Orders are collected in the salon; there is no delivery, by design.
+/// How an order reaches the client: collected in the salon, or delivered to an address.
 abstract final class FulfilmentType {
   static const pickup = 'Pickup';
+  static const delivery = 'Delivery';
 }
 
 abstract final class PaymentMethod {
@@ -156,6 +157,9 @@ class ShopOrder {
     this.paymentClientSecret,
     this.isPaid = false,
     this.cancelReason,
+    this.deliveryAddress,
+    this.deliveryCity,
+    this.deliveryPhone,
   });
 
   final int id;
@@ -179,6 +183,18 @@ class ShopOrder {
 
   /// Why the salon cancelled the order; the client sees it.
   final String? cancelReason;
+
+  /// Where a delivery goes (null for pickup in the salon).
+  final String? deliveryAddress;
+  final String? deliveryCity;
+  final String? deliveryPhone;
+
+  bool get isDelivery => fulfilment == FulfilmentType.delivery;
+
+  /// "Ferhadija 12, Sarajevo" for a delivery, otherwise null.
+  String? get deliveryLine => isDelivery
+      ? [deliveryAddress, deliveryCity].whereType<String>().join(', ')
+      : null;
 
   bool get awaitsPayment => status == OrderStatus.pendingPayment && !isPaid;
 
@@ -211,6 +227,9 @@ class ShopOrder {
     paymentClientSecret: j['paymentClientSecret'] as String?,
     isPaid: (j['isPaid'] as bool?) ?? false,
     cancelReason: j['cancelReason'] as String?,
+    deliveryAddress: j['deliveryAddress'] as String?,
+    deliveryCity: j['deliveryCity'] as String?,
+    deliveryPhone: j['deliveryPhone'] as String?,
   );
 }
 
@@ -603,4 +622,23 @@ class ShopOverview {
         .map((e) => ShopBlock.fromJson(e as Map<String, dynamic>))
         .toList(),
   );
+}
+
+/// Where a delivery goes; the server checks it again and keeps it only for a delivery.
+class DeliveryDetails {
+  const DeliveryDetails({
+    required this.address,
+    required this.city,
+    required this.phone,
+  });
+
+  final String address;
+  final String city;
+  final String phone;
+
+  Map<String, dynamic> toJson() => {
+    'address': address.trim(),
+    'city': city.trim(),
+    'phone': phone.trim(),
+  };
 }

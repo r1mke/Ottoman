@@ -1603,8 +1603,8 @@ class AppLocalizationsBs extends AppLocalizations {
   String get confirmOrderTitle => 'Potvrda narudžbe';
 
   @override
-  String confirmOrderBody(String total, String payment) {
-    return 'Narudžba na iznos $total. $payment. Preuzimanje u salonu.';
+  String confirmOrderBody(String total, String payment, String fulfilment) {
+    return 'Narudžba na iznos $total. $payment. $fulfilment.';
   }
 
   @override
@@ -1895,4 +1895,37 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get expiredShort => 'Istekao';
+
+  @override
+  String get delivery => 'Dostava na adresu';
+
+  @override
+  String deliveryTo(String address) {
+    return 'Dostava na adresu: $address';
+  }
+
+  @override
+  String get fulfilmentChoice => 'Način preuzimanja';
+
+  @override
+  String get deliveryAddress => 'Adresa (ulica i broj)';
+
+  @override
+  String get deliveryCity => 'Grad';
+
+  @override
+  String get deliveryPhone => 'Telefon za dostavu';
+
+  @override
+  String get deliveryAddressRequired =>
+      'Unesite adresu za dostavu (ulica i broj).';
+
+  @override
+  String get deliveryCityRequired => 'Unesite grad za dostavu.';
+
+  @override
+  String get deliveryPhoneRequired => 'Unesite broj telefona za dostavu.';
+
+  @override
+  String get payOnDelivery => 'Pri dostavi (pouzećem)';
 }

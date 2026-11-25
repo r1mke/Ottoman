@@ -33,6 +33,10 @@ public class OrderService(
     {
         if (!actor.IsClient) return Result<OrderDto>.Invalid("Narudžbu može kreirati samo klijent.");
 
+        // Only what the chosen method needs is kept: an address on a pickup order is dropped.
+        var (deliverTo, deliveryError) = DeliveryRules.Resolve(r.Fulfilment, r.Delivery?.Address, r.Delivery?.City, r.Delivery?.Phone);
+        if (deliveryError is not null) return Result<OrderDto>.Invalid(deliveryError);
+
         var requested = r.Items.Select(i => (i.ProductId, i.Quantity)).ToList();
         var error = OrderPricing.Validate(requested);
         if (error is not null) return Result<OrderDto>.Invalid(error);
@@ -60,6 +64,9 @@ public class OrderService(
             Fulfilment = r.Fulfilment,
             PaymentMethod = r.PaymentMethod,
             Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(),
+            DeliveryAddress = deliverTo?.Address,
+            DeliveryCity = deliverTo?.City,
+            DeliveryPhone = deliverTo?.Phone,
             CreatedAtUtc = now,
             ExpiresUtc = r.PaymentMethod == PaymentMethod.Card ? now.AddMinutes(Pay.PendingOrderMinutes) : null,
         };
@@ -258,7 +265,11 @@ public class OrderService(
                 o.Items.OrderBy(i => i.Id).Select(i => new OrderItemDto(i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.UnitPrice * i.Quantity)).ToList(),
                 secret,
                 IsPaid: OrderStateMachine.IsPaid(o.Status, o.PaymentMethod, pay?.Status),
-                CancelReason: o.CancelReason);
+                CancelReason: o.CancelReason,
+                DeliveryAddress: o.DeliveryAddress,
+                DeliveryCity: o.DeliveryCity,
+                // The courier's phone number is shown to the salon and the owner only (the list is already scoped).
+                DeliveryPhone: o.DeliveryPhone);
         }).ToList();
     }
 
