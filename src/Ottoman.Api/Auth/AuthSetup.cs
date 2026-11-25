@@ -107,13 +107,17 @@ public static class AuthSetup
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.OnRejected = async (ctx, ct) =>
             {
-                ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                await ctx.HttpContext.Response.WriteAsJsonAsync(new
+                var response = ctx.HttpContext.Response;
+                response.StatusCode = StatusCodes.Status429TooManyRequests;
+                // Tell the caller when to come back: the limiter knows for fixed windows, otherwise a minute is the longest window.
+                var wait = ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry) ? Math.Max(1, (int)Math.Ceiling(retry.TotalSeconds)) : 60;
+                response.Headers.RetryAfter = wait.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                await response.WriteAsJsonAsync(new
                 {
                     title = "Previše pokušaja.",
                     detail = "Previše pokušaja. Pokušajte ponovo za nekoliko minuta.",
                     status = 429,
-                }, ct);
+                }, (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json", ct);
             };
 
             // A general ceiling on anything that changes data, on top of the stricter per-endpoint limits below.

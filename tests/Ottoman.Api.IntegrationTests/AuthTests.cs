@@ -312,11 +312,14 @@ public class AuthTests(ApiFixture api)
         });
         var c = limited.CreateClient();
 
-        var codes = new List<HttpStatusCode>();
+        var replies = new List<HttpResponseMessage>();
         for (var i = 0; i < 4; i++)
-            codes.Add((await c.Login(TestClient.UniqueEmail("rl"), "Wrong_Pass1!")).StatusCode);
+            replies.Add(await c.Login(TestClient.UniqueEmail("rl"), "Wrong_Pass1!"));
 
-        codes.Take(3).Should().OnlyContain(s => s == HttpStatusCode.Unauthorized);
-        codes[3].Should().Be(HttpStatusCode.TooManyRequests);
+        replies.Take(3).Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Unauthorized);
+        var refused = replies[3];
+        refused.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        refused.Headers.RetryAfter!.Delta.Should().BeGreaterThan(TimeSpan.Zero, "the caller is told when to try again");
+        refused.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
     }
 }
