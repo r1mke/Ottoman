@@ -735,5 +735,7 @@
   "payOnDelivery": "Pri dostavi (pouzećem)",
   "paymentAwaitingConfirmation": "Uplata čeka potvrdu. Narudžba je u „Moje narudžbe“; status se osvježava čim stigne potvrda plaćanja.",
   "paymentConfirmedOrderPlaced": "Plaćanje je potvrđeno. Narudžba je zaprimljena.",
-  "paymentAwaitingShort": "Uplata čeka potvrdu"
+  "paymentAwaitingShort": "Uplata čeka potvrdu",
+  "fulfilAndPaymentQuestion": "Narudžba od {date} ({client}) se plaća pri preuzimanju. Evidentirati predaju proizvoda i primljenu uplatu od {total}? Ovo se ne može poništiti.",
+  "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}}
 }

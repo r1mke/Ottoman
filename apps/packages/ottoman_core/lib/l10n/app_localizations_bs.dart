@@ -1935,4 +1935,9 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get paymentAwaitingShort => 'Uplata čeka potvrdu';
+
+  @override
+  String fulfilAndPaymentQuestion(String date, String client, String total) {
+    return 'Narudžba od $date ($client) se plaća pri preuzimanju. Evidentirati predaju proizvoda i primljenu uplatu od $total? Ovo se ne može poništiti.';
+  }
 }

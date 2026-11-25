@@ -740,8 +740,13 @@ public class ShopTests(ApiFixture api)
         var (_, stranger) = await NewClient();
         (await stranger.PostAsync($"/api/v1/orders/{o.Id}/confirm-payment", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
+        o.PaidAtUtc.Should().BeNull();
         (await (await Admin()).PostAsync($"/api/v1/orders/{o.Id}/fulfil", null)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetFromJsonAsync<OrderDto>($"/api/v1/orders/{o.Id}"))!.IsPaid.Should().BeTrue();
+        var handed = (await client.GetFromJsonAsync<OrderDto>($"/api/v1/orders/{o.Id}"))!;
+        handed.IsPaid.Should().BeTrue();
+        // The handover records both: the goods given and the money received, at the same moment.
+        handed.FulfilledAtUtc.Should().NotBeNull();
+        handed.PaidAtUtc.Should().Be(handed.FulfilledAtUtc);
     }
 
     // ------------------------------------------------------------------ expiry

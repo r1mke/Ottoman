@@ -1938,4 +1938,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentAwaitingShort => 'Payment pending';
+
+  @override
+  String fulfilAndPaymentQuestion(String date, String client, String total) {
+    return 'The order of $date ($client) is paid on receipt. Record the handover and the payment of $total received? This cannot be undone.';
+  }
 }

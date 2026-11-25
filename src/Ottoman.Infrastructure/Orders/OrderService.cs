@@ -342,11 +342,16 @@ public class OrderService(
         if (!verdict.Allowed) return Result<OrderDto>.Invalid(verdict.Reason!);
 
         var now = Now;
+        // An order paid on receipt is paid at handover: the same update records the handover and the money received.
+        // A card order keeps the payment time it got when the processor confirmed it.
+        var paidNow = OrderStateMachine.RecordsPaymentOnHandover(order.PaymentMethod);
         var rows = await db.Orders.Where(o => o.Id == id && o.Status == OrderStatus.Placed)
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Fulfilled).SetProperty(o => o.FulfilledAtUtc, now), ct);
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.Status, OrderStatus.Fulfilled)
+                .SetProperty(o => o.FulfilledAtUtc, now)
+                .SetProperty(o => o.PaidAtUtc, o => paidNow ? now : o.PaidAtUtc), ct);
         if (rows == 0) return Result<OrderDto>.Conflict("Narudžba je u međuvremenu promijenjena. Osvježite prikaz.");
 
-        // Cash/at-pickup orders are settled at handover; nothing to record for card orders (already paid).
         return Result<OrderDto>.Ok((await LoadDtoAsync(actor, id, ct))!);
     }
 

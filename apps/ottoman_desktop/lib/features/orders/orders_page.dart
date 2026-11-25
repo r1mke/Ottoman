@@ -26,10 +26,17 @@ class _OrdersPageState extends State<OrdersPage> {
     final ok = await confirmAction(
       context,
       title: t.markFulfilled,
-      message: t.fulfilOrderQuestion(
-        formatDay(o.createdAtUtc),
-        o.clientName ?? '-',
-      ),
+      // Paid on receipt: the same step records the goods handed over and the money received.
+      message: o.paymentMethod == PaymentMethod.onReceipt
+          ? t.fulfilAndPaymentQuestion(
+              formatDay(o.createdAtUtc),
+              o.clientName ?? '-',
+              money(t, o.totalPrice),
+            )
+          : t.fulfilOrderQuestion(
+              formatDay(o.createdAtUtc),
+              o.clientName ?? '-',
+            ),
       confirmLabel: t.markFulfilled,
     );
     if (!ok || !mounted) return;

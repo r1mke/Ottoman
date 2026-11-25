@@ -38,6 +38,12 @@ public static class OrderStateMachine
     public static bool IsPaid(OrderStatus status, PaymentMethod method, PaymentStatus? payment) =>
         method == PaymentMethod.Card ? payment == PaymentStatus.Succeeded : status == OrderStatus.Fulfilled;
 
+    /// <summary>
+    /// Whether handing the goods over also records the money: an order paid on receipt is paid at that moment (at the
+    /// salon counter, or to the courier), so its payment time is the handover time. A card order was paid before.
+    /// </summary>
+    public static bool RecordsPaymentOnHandover(PaymentMethod method) => method == PaymentMethod.OnReceipt;
+
     /// <summary>Whether a successful card payment should move the order forward.</summary>
     public static bool AcceptsPayment(OrderStatus status) => status == OrderStatus.PendingPayment;
 

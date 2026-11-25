@@ -724,5 +724,7 @@
   "payOnDelivery": "On delivery (cash on delivery)",
   "paymentAwaitingConfirmation": "The payment is awaiting confirmation. The order is in My orders; its status updates as soon as the payment is confirmed.",
   "paymentConfirmedOrderPlaced": "Payment confirmed. The order has been placed.",
-  "paymentAwaitingShort": "Payment pending"
+  "paymentAwaitingShort": "Payment pending",
+  "fulfilAndPaymentQuestion": "The order of {date} ({client}) is paid on receipt. Record the handover and the payment of {total} received? This cannot be undone.",
+  "@fulfilAndPaymentQuestion": {"placeholders": {"date": {"type": "String"}, "client": {"type": "String"}, "total": {"type": "String"}}}
 }

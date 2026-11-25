@@ -71,6 +71,7 @@ class _Api implements HttpClientAdapter {
     _order(11, 'Placed'),
     _order(12, 'PendingPayment', paymentStatus: 'Pending'),
     _order(13, 'Fulfilled', delivery: true),
+    _order(14, 'Placed', method: 'OnReceipt', paymentStatus: null),
   ];
 
   Iterable<RequestOptions> where(String method, String part) =>
@@ -318,6 +319,25 @@ void main() {
         find.textContaining('Ferhadija 12, Sarajevo · 061 123 456'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'handing over an order paid on receipt says the payment is recorded too',
+    (tester) async {
+      await _open(tester, 'Narudžbe');
+      await tester.tap(find.byKey(const Key('fulfil_14')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('primljenu uplatu od 20.00 KM'),
+        findsOneWidget,
+      );
+      // A card order was paid before: its handover only records the goods.
+      await tester.tap(find.byKey(const Key('confirm_action_cancel')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fulfil_11')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('primljenu uplatu'), findsNothing);
     },
   );
 

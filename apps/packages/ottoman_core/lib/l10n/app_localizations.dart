@@ -3709,6 +3709,12 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Uplata čeka potvrdu'**
   String get paymentAwaitingShort;
+
+  /// No description provided for @fulfilAndPaymentQuestion.
+  ///
+  /// In bs, this message translates to:
+  /// **'Narudžba od {date} ({client}) se plaća pri preuzimanju. Evidentirati predaju proizvoda i primljenu uplatu od {total}? Ovo se ne može poništiti.'**
+  String fulfilAndPaymentQuestion(String date, String client, String total);
 }
 
 class _AppLocalizationsDelegate
