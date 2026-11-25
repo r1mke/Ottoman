@@ -97,6 +97,19 @@ public class MessageComposerTests
         var m = MessageComposer.Reminder(Res, kind).Single();
         m.UserId.Should().Be("c1");
         m.Title.Should().Contain(word);
+        m.Body.Should().Contain("potvrđen termin");
+    }
+
+    [Theory]
+    [InlineData(ReminderKind.Day)]
+    [InlineData(ReminderKind.Hours)]
+    public void A_reminder_for_a_booking_that_still_waits_says_it_is_not_confirmed_yet(ReminderKind kind)
+    {
+        var m = MessageComposer.Reminder(Res, kind, pending: true).Single();
+        m.UserId.Should().Be("c1");
+        m.Title.Should().Contain("čeka potvrdu");
+        m.Body.Should().Contain("još nije potvrđen").And.Contain("07.01.2030. u 10:00").And.Contain("Kerim Begić");
+        m.Body.Should().NotContain("Podsjećamo vas na potvrđen");
     }
 
     [Fact]

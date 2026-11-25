@@ -50,6 +50,7 @@ public record OrderCancelled(int OrderId, string ClientId, string CancelledBy, s
 public record ProductLowStock(int ProductId, string Name, int Stock, int Threshold);
 
 /// <param name="Kind">"Day" or "Hours".</param>
-public record ReservationReminderDue(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc, string Kind);
+/// <param name="Pending">The booking still waits for the salon to confirm it (the reminder must say so).</param>
+public record ReservationReminderDue(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc, string Kind, bool Pending = false);
 
 public record AnnouncementPublished(int AnnouncementId);

@@ -147,12 +147,24 @@ public static class MessageComposer
             "ReservationAffected", UserId: f.Client.UserId),
     ];
 
-    public static IReadOnlyList<Message> Reminder(ReservationFacts f, ReminderKind kind) =>
-    [
-        new(kind == ReminderKind.Day ? "Podsjetnik: termin sutra" : "Podsjetnik: termin uskoro",
-            $"Podsjećamo vas na termin: {f.LocalStart}, {f.Employee.Name} ({f.Services}).",
-            "Reminder", UserId: f.Client.UserId),
-    ];
+    /// <param name="pending">
+    /// The booking still waits for the salon: the client must not read it as a confirmed appointment, so the message
+    /// says it is a request on hold. A confirmed booking gets the usual reminder.
+    /// </param>
+    public static IReadOnlyList<Message> Reminder(ReservationFacts f, ReminderKind kind, bool pending = false) => pending
+        ?
+        [
+            new(kind == ReminderKind.Day ? "Zahtjev za sutrašnji termin još čeka potvrdu" : "Zahtjev za termin još čeka potvrdu",
+                $"Vaš zahtjev za termin {f.LocalStart}, {f.Employee.Name} ({f.Services}) još nije potvrđen. " +
+                "Vrijeme je rezervisano za vas; javićemo vam čim ga salon potvrdi ili odbije.",
+                "Reminder", UserId: f.Client.UserId),
+        ]
+        :
+        [
+            new(kind == ReminderKind.Day ? "Podsjetnik: termin sutra" : "Podsjetnik: termin uskoro",
+                $"Podsjećamo vas na potvrđen termin: {f.LocalStart}, {f.Employee.Name} ({f.Services}).",
+                "Reminder", UserId: f.Client.UserId),
+        ];
 
     // ---------------------------------------------------------------- shop
 

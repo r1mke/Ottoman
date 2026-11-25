@@ -117,7 +117,10 @@ public class EventProcessor(
                 {
                     var e = Read<ReservationReminderDue>(json);
                     var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.StartUtc, null, ct);
-                    return MessageComposer.Reminder(f, Enum.Parse<ReminderKind>(e.Kind));
+                    // The status may have changed since the reminder was queued; the message tells the current one.
+                    var pending = await db.Reservations.AsNoTracking().Where(r => r.Id == e.ReservationId)
+                        .Select(r => (bool?)(r.Status == ReservationStatus.Pending)).FirstOrDefaultAsync(ct) ?? e.Pending;
+                    return MessageComposer.Reminder(f, Enum.Parse<ReminderKind>(e.Kind), pending);
                 }
 
             case nameof(OrderPlaced):

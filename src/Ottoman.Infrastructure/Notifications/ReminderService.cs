@@ -23,7 +23,7 @@ public class ReminderService(OttomanDbContext db, IOutbox outbox, TimeProvider c
         var upcoming = await db.Reservations.AsNoTracking()
             .Where(r => (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Pending)
                         && r.StartUtc > now && r.StartUtc <= horizon)
-            .Select(r => new { r.Id, r.ClientId, r.EmployeeId, r.StartUtc, r.CreatedAtUtc })
+            .Select(r => new { r.Id, r.ClientId, r.EmployeeId, r.StartUtc, r.CreatedAtUtc, Pending = r.Status == ReservationStatus.Pending })
             .ToListAsync(ct);
         if (upcoming.Count == 0) return 0;
 
@@ -34,7 +34,7 @@ public class ReminderService(OttomanDbContext db, IOutbox outbox, TimeProvider c
 
         var due = upcoming
             .SelectMany(r => ReminderPolicy.Due(now, r.StartUtc, r.CreatedAtUtc, sent.GetValueOrDefault(r.Id) ?? [])
-                .Select(kind => new ReservationReminderDue(r.Id, r.ClientId, r.EmployeeId, r.StartUtc, kind.ToString())))
+                .Select(kind => new ReservationReminderDue(r.Id, r.ClientId, r.EmployeeId, r.StartUtc, kind.ToString(), r.Pending)))
             .ToList();
         if (due.Count == 0) return 0;
 

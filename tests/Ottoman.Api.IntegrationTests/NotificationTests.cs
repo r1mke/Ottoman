@@ -461,6 +461,7 @@ public class NotificationTests(ApiFixture api)
         var cancelled = await Insert(now.AddHours(20), now.AddDays(-5), ReservationStatus.Cancelled);
         var bookedToday = await Insert(now.AddHours(20), now.AddHours(-1));
         var farAway = await Insert(now.AddDays(3), now.AddDays(-5));
+        var waiting = await Insert(now.AddHours(20), now.AddDays(-5), ReservationStatus.Pending);
 
         async Task<int> Run()
         {
@@ -480,6 +481,11 @@ public class NotificationTests(ApiFixture api)
         reminded.Should().NotContain(x => x.ReservationId == farAway);
         (await db2.OutboxMessages.CountAsync(m => m.Type == "ReservationReminderDue" && m.PayloadJson.Contains($"\"ReservationId\":{tomorrow},")))
             .Should().Be(1);
+        // A booking that waits for the salon is reminded too, but the event says it is still pending.
+        (await db2.OutboxMessages.AnyAsync(m => m.Type == "ReservationReminderDue"
+            && m.PayloadJson.Contains($"\"ReservationId\":{waiting},") && m.PayloadJson.Contains("\"Pending\":true"))).Should().BeTrue();
+        (await db2.OutboxMessages.AnyAsync(m => m.Type == "ReservationReminderDue"
+            && m.PayloadJson.Contains($"\"ReservationId\":{tomorrow},") && m.PayloadJson.Contains("\"Pending\":false"))).Should().BeTrue();
 
         // an hour before the visit the second reminder becomes due
         await db2.Reservations.Where(r => r.Id == tomorrow)
