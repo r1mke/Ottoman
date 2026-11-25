@@ -18,6 +18,17 @@ class MyOrdersPage extends StatefulWidget {
 class _MyOrdersPageState extends State<MyOrdersPage> {
   int _version = 0;
 
+  /// The status to show (null = all). Sent to the server, so every page of the list matches it.
+  String? _status;
+
+  static const _statuses = [
+    OrderStatus.pendingPayment,
+    OrderStatus.placed,
+    OrderStatus.fulfilled,
+    OrderStatus.cancelled,
+    OrderStatus.expired,
+  ];
+
   Future<void> _cancel(ShopOrder o) async {
     final t = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -100,28 +111,58 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     final t = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.myOrders)),
-      // All orders, a page at a time ("Load more").
-      body: LoadMoreList<ShopOrder>(
-        key: ValueKey(_version),
-        load: (page, size) => widget.shop.orders(page: page, pageSize: size),
-        skeleton: const ListSkeleton(rowHeight: 110),
-        emptyMessage: t.noOrders,
-        itemBuilder: (context, o, _) {
-          // The server's word wins: once it reports the order paid or closed, the hint is dropped.
-          if (!o.awaitsPayment) AwaitingPayments.ids.remove(o.id);
-          final awaiting = AwaitingPayments.ids.contains(o.id);
-          return OrderCard(
-            order: o,
-            awaitingConfirmation: awaiting,
-            onCancel: o.clientCanCancel ? () => _cancel(o) : null,
-            onPay: o.awaitsPayment && !awaiting && _paying == null
-                ? () => _pay(o)
-                : null,
-          );
-        },
+      body: Column(
+        children: [
+          // The status filter: choosing one loads its first page from the server.
+          SizedBox(
+            height: 56,
+            child: ListView(
+              key: const Key('order_status_chips'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              children: [
+                for (final s in <String?>[null, ..._statuses])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: Key('order_status_${s ?? 'all'}'),
+                      label: Text(
+                        s == null ? t.allStatuses : orderStatusLabel(t, s),
+                      ),
+                      selected: _status == s,
+                      onSelected: (_) => setState(() => _status = s),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(child: _list(t)),
+        ],
       ),
     );
   }
+
+  /// All matching orders, a page at a time ("Load more").
+  Widget _list(AppLocalizations t) => LoadMoreList<ShopOrder>(
+    key: ValueKey('$_version-$_status'),
+    load: (page, size) =>
+        widget.shop.orders(status: _status, page: page, pageSize: size),
+    skeleton: const ListSkeleton(rowHeight: 110),
+    emptyMessage: t.noOrders,
+    itemBuilder: (context, o, _) {
+      // The server's word wins: once it reports the order paid or closed, the hint is dropped.
+      if (!o.awaitsPayment) AwaitingPayments.ids.remove(o.id);
+      final awaiting = AwaitingPayments.ids.contains(o.id);
+      return OrderCard(
+        order: o,
+        awaitingConfirmation: awaiting,
+        onCancel: o.clientCanCancel ? () => _cancel(o) : null,
+        onPay: o.awaitsPayment && !awaiting && _paying == null
+            ? () => _pay(o)
+            : null,
+      );
+    },
+  );
 }
 
 class OrderCard extends StatelessWidget {

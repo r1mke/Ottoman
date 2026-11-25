@@ -226,7 +226,12 @@ class _Api implements HttpClientAdapter {
       status = createStatus;
       body = createError ?? _order();
     } else if (path.endsWith('/orders')) {
-      body = {'items': orders, 'totalCount': orders.length};
+      // Like the server: only the asked status.
+      final f = o.queryParameters['status'];
+      final found = f == null
+          ? orders
+          : orders.where((x) => x['status'] == f).toList();
+      body = {'items': found, 'totalCount': found.length};
     } else if (path.endsWith('/cancel')) {
       orders = [_order(status: 'Cancelled')];
       body = orders.first;
@@ -1532,4 +1537,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.last('POST', '/orders'), isNotNull);
   });
+
+  testWidgets(
+    'my orders can be filtered by status; the server gets it and the list starts again',
+    (tester) async {
+      final api = await _openShop(tester);
+      api.orders = [
+        {..._order(), 'id': 7, 'status': 'Placed'},
+        {..._order(), 'id': 8, 'status': 'Fulfilled'},
+      ];
+      await tester.tap(find.byKey(const Key('open_orders')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('order_7')), findsOneWidget);
+      expect(find.byKey(const Key('order_8')), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('order_status_Fulfilled')),
+        100,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('order_status_chips')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('order_status_Fulfilled')));
+      await tester.pumpAndSettle();
+      final q = api.last('GET', '/orders')!.queryParameters;
+      expect(q['status'], 'Fulfilled');
+      expect(q['page'], 1);
+      expect(find.byKey(const Key('order_7')), findsNothing);
+      expect(find.byKey(const Key('order_8')), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('order_status_all')),
+        -100,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('order_status_chips')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('order_status_all')));
+      await tester.pumpAndSettle();
+      expect(api.last('GET', '/orders')!.queryParameters['status'], isNull);
+      expect(find.byKey(const Key('order_7')), findsOneWidget);
+    },
+  );
 }
