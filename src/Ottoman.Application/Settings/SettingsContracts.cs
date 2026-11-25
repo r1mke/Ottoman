@@ -1,4 +1,5 @@
 using FluentValidation;
+using Ottoman.Application.Auth;
 using Ottoman.Application.Common;
 
 namespace Ottoman.Application.Settings;
@@ -33,7 +34,7 @@ public class UpdateSalonSettingsRequestValidator : AbstractValidator<UpdateSalon
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.SalonName);
         RuleFor(x => x.Address).MaximumLength(Ottoman.Domain.FieldLimits.SalonAddress);
-        RuleFor(x => x.Phone).MaximumLength(30);
+        RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x.TimeZoneId).NotEmpty().Must(IsKnownZone).WithMessage("Nepoznata vremenska zona.");
         RuleFor(x => x.Currency).Length(Ottoman.Domain.FieldLimits.Currency).Matches("^[A-Z]{3}$");
         RuleFor(x => x.OfferGridMinutes).InclusiveBetween(5, 60).Must(g => g % 5 == 0)
