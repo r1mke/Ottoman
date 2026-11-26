@@ -1,3 +1,4 @@
+using Ottoman.Domain.Reservations;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -92,6 +93,19 @@ public class SeedTests(ApiFixture api)
         var farthest = await Query(db => db.Reservations.Where(r => r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed).MaxAsync(r => r.StartUtc));
 
         farthest.Should().BeBefore(DateTime.UtcNow.AddDays(9), "seeded future bookings stay inside the next week");
+    }
+
+    [Fact]
+    public async Task No_demo_client_starts_at_the_booking_limit_so_whoever_tries_the_app_can_still_book()
+    {
+        var now = DateTime.UtcNow;
+        var busiest = await Query(db => db.Reservations
+            .Where(r => r.EndUtc > now && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed)
+                        && r.StartUtc < now.AddDays(9)) // what the seeder wrote (inside the next week), not what other tests book from day 10 on
+            .GroupBy(r => r.ClientId).Select(g => g.Count()).MaxAsync());
+
+        busiest.Should().BeLessThan(BookingPolicy.MaxActiveReservationsPerClient,
+            "a demo account at the limit is refused every new booking");
     }
 
     [Fact]

@@ -17,6 +17,12 @@ public partial class DatabaseSeeder
 {
     private const int HistoryDays = 90;
 
+    /// <summary>
+    /// A client may hold five active bookings; a demo account that starts at the limit cannot book anything. Seeded
+    /// upcoming bookings stay well below it so whoever tries the app can still make (and change, and cancel) their own.
+    /// </summary>
+    private const int MaxSeededUpcomingPerClient = 2;
+
     private static readonly (string First, string Last, string Email)[] DemoClients =
     [
         ("Elmir", "Mujkić", "elmir@ottoman.local"),
@@ -77,6 +83,7 @@ public partial class DatabaseSeeder
             e => services.Where(s => offered.Any(o => o.EmployeeId == e.Id && o.ServiceId == s.Id)).ToList());
 
         var reservations = new List<Reservation>();
+        var upcomingOf = clients.ToDictionary(c => c.Id, _ => 0);
         for (var offset = -HistoryDays; offset <= 7; offset++)
         {
             var date = today.AddDays(offset);
@@ -113,9 +120,14 @@ public partial class DatabaseSeeder
                     var start = LocalTime.ToUtc(date, TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(cursor)), zone);
                     cursor += duration + rnd.Next(0, 3) * 15;
 
-                    var client = clients[rnd.Next(clients.Count)];
+                    var upcoming = start >= now;
+                    var candidates = upcoming ? clients.Where(c => upcomingOf[c.Id] < MaxSeededUpcomingPerClient).ToList() : clients;
+                    if (candidates.Count == 0) continue; // everyone has their share: the slot stays free to book
+                    var client = candidates[rnd.Next(candidates.Count)];
                     var reservation = BuildReservation(rnd, client.Id, employee.Id, chosen, start, duration, settings.SlotMinutes, now);
-                    if (reservation is not null) reservations.Add(reservation);
+                    if (reservation is null) continue;
+                    if (upcoming) upcomingOf[client.Id]++;
+                    reservations.Add(reservation);
                 }
             }
         }
