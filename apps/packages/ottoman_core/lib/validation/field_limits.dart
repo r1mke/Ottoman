@@ -27,6 +27,9 @@ abstract final class FieldLimits {
   static const shortName = 100;
   static const galleryCaption = 200;
 
+  /// The reason of a barber's time off.
+  static const timeOffReason = 200;
+
   // Messages and free text
   static const announcementTitle = 120;
   static const announcementBody = 2000;

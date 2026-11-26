@@ -1977,4 +1977,59 @@ class AppLocalizationsBs extends AppLocalizations {
   @override
   String get kpiOrdersHint =>
       'Sve nastale u periodu, bez obzira na kasniji status';
+
+  @override
+  String get timeOff => 'Odsustva';
+
+  @override
+  String timeOffTitle(String name) {
+    return 'Odsustva — $name';
+  }
+
+  @override
+  String get timeOffNone => 'Nema planiranih odsustava.';
+
+  @override
+  String get timeOffAdd => 'Dodaj odsustvo';
+
+  @override
+  String get timeOffFromDate => 'Od (datum)';
+
+  @override
+  String get timeOffFromTime => 'Od (vrijeme)';
+
+  @override
+  String get timeOffToDate => 'Do (datum)';
+
+  @override
+  String get timeOffToTime => 'Do (vrijeme)';
+
+  @override
+  String get timeOffInvalid =>
+      'Unesite datum u obliku dd.MM.gggg. i vrijeme u obliku HH:mm.';
+
+  @override
+  String get timeOffEndBeforeStart =>
+      'Kraj odsustva mora biti poslije početka.';
+
+  @override
+  String get timeOffAdded => 'Odsustvo je dodato.';
+
+  @override
+  String get timeOffRemoved => 'Odsustvo je uklonjeno.';
+
+  @override
+  String get timeOffForceTitle => 'Dodati odsustvo ipak?';
+
+  @override
+  String get timeOffForceQuestion =>
+      'Odsustvo se preklapa s rezervacijama. One ostaju, a klijenti dobijaju obavijest. Dodati odsustvo ipak?';
+
+  @override
+  String get timeOffForceConfirm => 'Dodaj ipak';
+
+  @override
+  String timeOffRemoveQuestion(String range) {
+    return 'Ukloniti odsustvo $range?';
+  }
 }

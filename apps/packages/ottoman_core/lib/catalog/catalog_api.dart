@@ -225,6 +225,37 @@ class CatalogApi {
         .toList();
   }
 
+  // ---- time off
+
+  /// The barber's time off (admin, or the barber for themselves), nearest first as the server returns it.
+  Future<List<TimeOff>> timeOff(String employeeId) async {
+    final data = await _api.get<List<dynamic>>('/api/v1/employees/$employeeId/time-off');
+    return data.map((e) => TimeOff.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Adds time off. Over bookings the server answers 409 with the list ([BookingClash.fromError]); with [force] it
+  /// adds the time off anyway, the bookings stay and each client is notified.
+  Future<TimeOff> addTimeOff(
+    String employeeId, {
+    required DateTime startUtc,
+    required DateTime endUtc,
+    String? reason,
+    bool force = false,
+  }) async => TimeOff.fromJson(
+    await _api.post<Map<String, dynamic>>(
+      '/api/v1/employees/$employeeId/time-off',
+      body: {
+        'startUtc': startUtc.toUtc().toIso8601String(),
+        'endUtc': endUtc.toUtc().toIso8601String(),
+        'reason': reason,
+        'force': force,
+      },
+    ),
+  );
+
+  Future<void> removeTimeOff(String employeeId, int timeOffId) =>
+      _api.delete<dynamic>('/api/v1/employees/$employeeId/time-off/$timeOffId');
+
   // ---- availability
 
   /// [date] is the salon-local calendar date. [allTimes] lists every 5-minute start.

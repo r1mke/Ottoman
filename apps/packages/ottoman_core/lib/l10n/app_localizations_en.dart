@@ -1980,4 +1980,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get kpiOrdersHint =>
       'All made in the period, whatever their later status';
+
+  @override
+  String get timeOff => 'Time off';
+
+  @override
+  String timeOffTitle(String name) {
+    return 'Time off — $name';
+  }
+
+  @override
+  String get timeOffNone => 'No planned time off.';
+
+  @override
+  String get timeOffAdd => 'Add time off';
+
+  @override
+  String get timeOffFromDate => 'From (date)';
+
+  @override
+  String get timeOffFromTime => 'From (time)';
+
+  @override
+  String get timeOffToDate => 'To (date)';
+
+  @override
+  String get timeOffToTime => 'To (time)';
+
+  @override
+  String get timeOffInvalid =>
+      'Enter the date as dd.MM.yyyy. and the time as HH:mm.';
+
+  @override
+  String get timeOffEndBeforeStart =>
+      'The end of the time off must be after its start.';
+
+  @override
+  String get timeOffAdded => 'Time off added.';
+
+  @override
+  String get timeOffRemoved => 'Time off removed.';
+
+  @override
+  String get timeOffForceTitle => 'Add the time off anyway?';
+
+  @override
+  String get timeOffForceQuestion =>
+      'The time off overlaps bookings. They stay, and the clients are notified. Add the time off anyway?';
+
+  @override
+  String get timeOffForceConfirm => 'Add anyway';
+
+  @override
+  String timeOffRemoveQuestion(String range) {
+    return 'Remove the time off $range?';
+  }
 }

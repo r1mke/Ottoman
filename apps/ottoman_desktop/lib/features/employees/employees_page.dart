@@ -4,6 +4,7 @@ import 'package:ottoman_core/ottoman_core.dart';
 import '../../widgets/account_lock.dart';
 import '../../widgets/list_search_field.dart';
 import 'employee_dialogs.dart';
+import 'time_off_dialog.dart';
 
 /// Admin: staff list with edit, service assignment and working-hours actions.
 class EmployeesPage extends StatefulWidget {
@@ -127,6 +128,18 @@ class _EmployeesPageState extends State<EmployeesPage> {
                               AssignServicesDialog(
                                 catalog: widget.catalog,
                                 employee: e,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            key: Key('timeoff_btn_${e.id}'),
+                            tooltip: t.timeOff,
+                            icon: const Icon(Icons.event_busy_outlined),
+                            onPressed: () => _open(
+                              TimeOffDialog(
+                                catalog: widget.catalog,
+                                employee: e,
+                                reservations: widget.reservations,
                               ),
                             ),
                           ),

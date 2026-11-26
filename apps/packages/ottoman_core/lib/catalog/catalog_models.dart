@@ -148,6 +148,23 @@ class WorkingHours {
   };
 }
 
+/// A period in which a barber does not work (holiday, illness, seminar). Instants are UTC, as the server stores them.
+class TimeOff {
+  const TimeOff({required this.id, required this.startUtc, required this.endUtc, this.reason});
+
+  final int id;
+  final DateTime startUtc;
+  final DateTime endUtc;
+  final String? reason;
+
+  factory TimeOff.fromJson(Map<String, dynamic> j) => TimeOff(
+    id: j['id'] as int,
+    startUtc: DateTime.parse(j['startUtc'] as String),
+    endUtc: DateTime.parse(j['endUtc'] as String),
+    reason: j['reason'] as String?,
+  );
+}
+
 class Availability {
   const Availability({
     required this.date,

@@ -3775,6 +3775,102 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Sve nastale u periodu, bez obzira na kasniji status'**
   String get kpiOrdersHint;
+
+  /// No description provided for @timeOff.
+  ///
+  /// In bs, this message translates to:
+  /// **'Odsustva'**
+  String get timeOff;
+
+  /// No description provided for @timeOffTitle.
+  ///
+  /// In bs, this message translates to:
+  /// **'Odsustva — {name}'**
+  String timeOffTitle(String name);
+
+  /// No description provided for @timeOffNone.
+  ///
+  /// In bs, this message translates to:
+  /// **'Nema planiranih odsustava.'**
+  String get timeOffNone;
+
+  /// No description provided for @timeOffAdd.
+  ///
+  /// In bs, this message translates to:
+  /// **'Dodaj odsustvo'**
+  String get timeOffAdd;
+
+  /// No description provided for @timeOffFromDate.
+  ///
+  /// In bs, this message translates to:
+  /// **'Od (datum)'**
+  String get timeOffFromDate;
+
+  /// No description provided for @timeOffFromTime.
+  ///
+  /// In bs, this message translates to:
+  /// **'Od (vrijeme)'**
+  String get timeOffFromTime;
+
+  /// No description provided for @timeOffToDate.
+  ///
+  /// In bs, this message translates to:
+  /// **'Do (datum)'**
+  String get timeOffToDate;
+
+  /// No description provided for @timeOffToTime.
+  ///
+  /// In bs, this message translates to:
+  /// **'Do (vrijeme)'**
+  String get timeOffToTime;
+
+  /// No description provided for @timeOffInvalid.
+  ///
+  /// In bs, this message translates to:
+  /// **'Unesite datum u obliku dd.MM.gggg. i vrijeme u obliku HH:mm.'**
+  String get timeOffInvalid;
+
+  /// No description provided for @timeOffEndBeforeStart.
+  ///
+  /// In bs, this message translates to:
+  /// **'Kraj odsustva mora biti poslije početka.'**
+  String get timeOffEndBeforeStart;
+
+  /// No description provided for @timeOffAdded.
+  ///
+  /// In bs, this message translates to:
+  /// **'Odsustvo je dodato.'**
+  String get timeOffAdded;
+
+  /// No description provided for @timeOffRemoved.
+  ///
+  /// In bs, this message translates to:
+  /// **'Odsustvo je uklonjeno.'**
+  String get timeOffRemoved;
+
+  /// No description provided for @timeOffForceTitle.
+  ///
+  /// In bs, this message translates to:
+  /// **'Dodati odsustvo ipak?'**
+  String get timeOffForceTitle;
+
+  /// No description provided for @timeOffForceQuestion.
+  ///
+  /// In bs, this message translates to:
+  /// **'Odsustvo se preklapa s rezervacijama. One ostaju, a klijenti dobijaju obavijest. Dodati odsustvo ipak?'**
+  String get timeOffForceQuestion;
+
+  /// No description provided for @timeOffForceConfirm.
+  ///
+  /// In bs, this message translates to:
+  /// **'Dodaj ipak'**
+  String get timeOffForceConfirm;
+
+  /// No description provided for @timeOffRemoveQuestion.
+  ///
+  /// In bs, this message translates to:
+  /// **'Ukloniti odsustvo {range}?'**
+  String timeOffRemoveQuestion(String range);
 }
 
 class _AppLocalizationsDelegate
