@@ -54,7 +54,8 @@ abstract final class Validators {
 
   /// A first or last name: required, at most [FieldLimits.personName] characters (the server's rule).
   static String? personName(AppLocalizations t, String? v) =>
-      text(t, v, max: FieldLimits.personName, required: true);
+      text(t, v, max: FieldLimits.personName, required: true) ??
+      (RegExp(r'[\n\r\t]').hasMatch(v ?? '') ? t.nameOneLine : null);
 
   /// A service duration in minutes: from 5 to 480, in steps of 5 (the server's rule and the database check).
   static String? duration(AppLocalizations t, String? v) =>

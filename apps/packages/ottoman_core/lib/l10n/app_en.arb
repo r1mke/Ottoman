@@ -455,6 +455,7 @@
   "openTo": "To",
   "openDay": "Open",
   "invalidUrl": "Enter a valid web address (https://...).",
+  "nameOneLine": "A name cannot contain a line break or a tab.",
   "invalidTimeOfDay": "Enter the time as HH:mm (e.g. 09:00).",
   "workDayEndBeforeStart": "The end of the working day must be after its start.",
   "breakIncomplete": "A break needs both a start and an end.",

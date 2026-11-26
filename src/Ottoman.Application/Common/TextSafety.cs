@@ -1,3 +1,5 @@
+using FluentValidation;
+
 namespace Ottoman.Application.Common;
 
 /// <summary>
@@ -27,4 +29,16 @@ public static class TextSafety
             if (IsForbidden(c)) return false;
         return true;
     }
+}
+
+/// <summary>
+/// A first or last name is one line of visible text: required, at most <see cref="Ottoman.Domain.FieldLimits.PersonName"/>
+/// characters, and no line break or tab (free text may have them, a name in a list or in a greeting must not).
+/// </summary>
+public static class PersonNameRules
+{
+    public static FluentValidation.IRuleBuilderOptions<T, string> PersonName<T>(this FluentValidation.IRuleBuilder<T, string> rule) => rule
+        .NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName)
+        .Must(TextSafety.HasVisibleText).WithMessage("{PropertyName} mora imati vidljive znakove.")
+        .Must(n => n is null || n.All(c => c is not ('\n' or '\r' or '\t'))).WithMessage("{PropertyName} ne smije sadržavati novi red ni tabulator.");
 }

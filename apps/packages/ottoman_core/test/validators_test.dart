@@ -239,6 +239,16 @@ void main() {
     });
   });
 
+  group('personName', () {
+    test('a name is one line: line breaks and tabs are refused like the server does', () {
+      expect(Validators.personName(t, 'Amar'), isNull);
+      for (final bad in ['Am\nar', 'Am\rar', 'Am\tar']) {
+        expect(Validators.personName(t, bad), t.nameOneLine, reason: bad);
+      }
+      expect(Validators.personName(t, '   '), isNotNull);
+    });
+  });
+
   group('workingDay', () {
     String? check(String s, String e, [String bs = '', String be = '']) =>
         Validators.workingDay(

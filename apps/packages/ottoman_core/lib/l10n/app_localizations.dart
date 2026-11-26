@@ -2306,6 +2306,12 @@ abstract class AppLocalizations {
   /// **'Unesite ispravnu web adresu (https://...).'**
   String get invalidUrl;
 
+  /// No description provided for @nameOneLine.
+  ///
+  /// In bs, this message translates to:
+  /// **'Ime ne smije sadržavati novi red ni tabulator.'**
+  String get nameOneLine;
+
   /// No description provided for @invalidTimeOfDay.
   ///
   /// In bs, this message translates to:

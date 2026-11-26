@@ -469,6 +469,7 @@
   "openTo": "Do",
   "openDay": "Radi",
   "invalidUrl": "Unesite ispravnu web adresu (https://...).",
+  "nameOneLine": "Ime ne smije sadržavati novi red ni tabulator.",
   "invalidTimeOfDay": "Vrijeme unesite kao HH:mm (npr. 09:00).",
   "workDayEndBeforeStart": "Kraj radnog vremena mora biti poslije početka.",
   "breakIncomplete": "Pauza mora imati i početak i kraj.",

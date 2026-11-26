@@ -1164,6 +1164,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidUrl => 'Enter a valid web address (https://...).';
 
   @override
+  String get nameOneLine => 'A name cannot contain a line break or a tab.';
+
+  @override
   String get invalidTimeOfDay => 'Enter the time as HH:mm (e.g. 09:00).';
 
   @override

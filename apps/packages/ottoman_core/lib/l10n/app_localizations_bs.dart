@@ -1164,6 +1164,9 @@ class AppLocalizationsBs extends AppLocalizations {
   String get invalidUrl => 'Unesite ispravnu web adresu (https://...).';
 
   @override
+  String get nameOneLine => 'Ime ne smije sadržavati novi red ni tabulator.';
+
+  @override
   String get invalidTimeOfDay => 'Vrijeme unesite kao HH:mm (npr. 09:00).';
 
   @override

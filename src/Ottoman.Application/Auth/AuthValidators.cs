@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using FluentValidation;
 
+using Ottoman.Application.Common;
+
 namespace Ottoman.Application.Auth;
 
 public static partial class PhoneRules
@@ -56,8 +58,8 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
     public RegisterRequestValidator()
     {
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Ime");
-        RuleFor(x => x.LastName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Prezime");
+        RuleFor(x => x.FirstName).PersonName().WithName("Ime");
+        RuleFor(x => x.LastName).PersonName().WithName("Prezime");
         RuleFor(x => x.Email).ValidEmail().WithName("Email");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x.Password).Strong();
@@ -111,8 +113,8 @@ public class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequ
 {
     public UpdateProfileRequestValidator()
     {
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Ime");
-        RuleFor(x => x.LastName).NotEmpty().MaximumLength(Ottoman.Domain.FieldLimits.PersonName).WithName("Prezime");
+        RuleFor(x => x.FirstName).PersonName().WithName("Ime");
+        RuleFor(x => x.LastName).PersonName().WithName("Prezime");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
     }
 }
