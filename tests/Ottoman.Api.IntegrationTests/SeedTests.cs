@@ -225,7 +225,7 @@ public class SeedTests(ApiFixture api)
         seen.Sections.Should().Contain([ShopSectionKind.OnSale, ShopSectionKind.BrandTiles, ShopSectionKind.CategoryTiles, ShopSectionKind.Recommended]);
         seen.Entries.Should().BeGreaterThan(0);
         seen.SalonDescription.Should().NotBeNullOrWhiteSpace();
-        seen.StaffPhotos.Should().BeGreaterThanOrEqualTo(2);
+        seen.StaffPhotos.Should().Be(c.DemoStaffPhotos.Count, "every demo barber with a photo in the catalog gets it");
     }
 
     [Fact]
