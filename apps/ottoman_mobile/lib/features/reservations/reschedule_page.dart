@@ -127,15 +127,6 @@ class _ReschedulePageState extends State<ReschedulePage> {
                       _error = null;
                     }),
                   ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        _error!,
-                        key: const Key('reschedule_error'),
-                        style: TextStyle(color: scheme.error),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -146,6 +137,17 @@ class _ReschedulePageState extends State<ReschedulePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Fixed bottom area: see the booking page, the message must not end up below the visible part of the list.
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          _error!,
+                          key: const Key('reschedule_error'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ),
                     if (_chosenLabel != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),

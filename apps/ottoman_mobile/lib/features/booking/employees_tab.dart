@@ -214,11 +214,13 @@ class _EmployeesTabState extends State<EmployeesTab> {
             SliverPadding(
               padding: const EdgeInsets.all(16),
               sliver: SliverGrid.builder(
+                // A fixed height, not an aspect ratio: with a ratio the cell gets shorter on a narrow phone (360 dp) while its
+                // content (photo, name, title, rating, two lines of text) stays the same size, and the card overflowed.
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 0.85,
+                  mainAxisExtent: 244,
                 ),
                 itemCount: employees.length,
                 itemBuilder: (context, i) =>
@@ -322,7 +324,7 @@ class _EmployeeGridSkeleton extends StatelessWidget {
     crossAxisCount: 2,
     mainAxisSpacing: 12,
     crossAxisSpacing: 12,
-    childAspectRatio: 0.85,
+    childAspectRatio: 0.85, // placeholders only: no content to overflow
     children: List.generate(4, (_) => const SkeletonBox(radius: 12)),
   );
 }

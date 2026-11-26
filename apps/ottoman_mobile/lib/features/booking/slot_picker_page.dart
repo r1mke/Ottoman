@@ -165,15 +165,6 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
                     alignLabelWithHint: true,
                   ),
                 ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _error!,
-                      key: const Key('booking_error'),
-                      style: TextStyle(color: scheme.error),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -184,6 +175,18 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // In the fixed bottom area, not at the end of the scrolling list: there it was off the screen and the
+                  // person saw the time vanish and the button go grey without being told why.
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        _error!,
+                        key: const Key('booking_error'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    ),
                   if (_availability != null && _start != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
