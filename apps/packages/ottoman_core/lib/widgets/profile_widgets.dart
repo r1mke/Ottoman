@@ -225,13 +225,16 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     final t = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       await widget.auth.changePassword(_current.text, _next.text);
-      navigator.pop();
+      // Changing the password signs the person out, and the sign-out already closed this dialog (AuthGate pops every
+      // page above the first). Popping again would remove the sign-in screen itself and leave an empty, white app.
+      if (route?.isActive ?? true) navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(t.passwordChanged)));
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.detail);

@@ -285,4 +285,71 @@ void main() {
       expect(api.to('POST', '/change-password'), isEmpty);
     },
   );
+
+  testWidgets(
+    'changing the password signs out and leaves the sign-in screen behind, not an empty white app',
+    (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(900, 1200);
+      addTearDown(tester.view.reset);
+      final api = _Api();
+      late final AuthController auth;
+      auth = AuthController(
+        baseUrl: 'http://test',
+        storage: MemoryTokenStorage(),
+        api: ApiClient(
+          baseUrl: 'http://test',
+          dio: Dio()..httpClientAdapter = api,
+          readToken: () async => auth.accessToken,
+        ),
+      );
+      await tester.runAsync(() => auth.login('ana@x.ba', 'pw'));
+      // The real gate: it pops every page above the first when the session ends, which also closes the dialog.
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('bs'),
+          home: AuthGate(
+            auth: auth,
+            signedIn: (_) => Scaffold(
+              body: SingleChildScrollView(child: ProfileForm(auth: auth)),
+            ),
+            signedOut: (_) => const Scaffold(body: Text('PRIJAVA')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openDialog(tester);
+
+      await tester.enterText(
+        find.byKey(const Key('pw_current')),
+        'Stara_Lozinka1!',
+      );
+      await tester.enterText(find.byKey(const Key('pw_new')), 'Nova_Lozinka1!');
+      await tester.enterText(
+        find.byKey(const Key('pw_repeat')),
+        'Nova_Lozinka1!',
+      );
+      await tester.tap(find.byKey(const Key('pw_submit')));
+      await tester.pumpAndSettle();
+
+      expect(auth.status, AuthStatus.unauthenticated);
+      expect(
+        find.text('PRIJAVA'),
+        findsOneWidget,
+        reason: 'the sign-in screen must be what is left',
+      );
+      expect(find.byKey(const Key('pw_submit')), findsNothing);
+      expect(
+        find.text('Lozinka je promijenjena. Prijavite se.'),
+        findsOneWidget,
+      );
+    },
+  );
 }

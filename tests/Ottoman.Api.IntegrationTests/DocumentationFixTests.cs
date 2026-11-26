@@ -52,4 +52,30 @@ public class DocumentationFixTests(ApiFixture api)
 
         JsonDocument.Parse(payload).RootElement.GetProperty("FullName").GetString().Should().Be("Amar Hodžić");
     }
+
+    // C2-BUG-01: a reset lifts the lock-out that wrong guesses caused
+    [Fact]
+    public async Task A_password_reset_lifts_the_lockout_so_the_new_password_works_at_once()
+    {
+        var c = api.CreateClient();
+        var (email, _) = await c.NewClient();
+        for (var i = 0; i < 5; i++) await c.Login(email, "Wrong_Pass9!");
+        (await c.Login(email, TestClient.StrongPassword)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "the account is locked");
+
+        await c.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email });
+        string token;
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
+            var msg = await db.OutboxMessages.Where(m => m.Type == "PasswordResetRequested" && m.PayloadJson.Contains(email))
+                .OrderByDescending(m => m.Id).FirstAsync();
+            var sealedToken = JsonDocument.Parse(msg.PayloadJson).RootElement.GetProperty("SealedToken").GetString()!;
+            token = scope.ServiceProvider.GetRequiredService<Ottoman.Application.Notifications.IResetTokenVault>().Open(sealedToken)!;
+        }
+
+        const string fresh = "Brand_New_Pass1!";
+        (await c.PostAsJsonAsync("/api/v1/auth/reset-password", new { email, token, newPassword = fresh })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await c.Login(email, fresh)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 }

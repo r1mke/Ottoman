@@ -242,6 +242,9 @@ public class AuthService(
             return AuthResult<bool>.Fail(AuthFailure.ResetFailed, PasswordResetTexts.InvalidCode);
 
         await users.ResetAccessFailedCountAsync(user);
+        // The code came to the owner's mailbox: that is proof enough to lift a lock-out that wrong guesses caused, otherwise
+        // the new password would be refused (as "wrong password") until the 15 minutes pass.
+        await users.SetLockoutEndDateAsync(user, null);
         await RevokeAllAsync(user.Id, ct);
         await ForgetDevicesAsync(user.Id, ct);
         return AuthResult<bool>.Ok(true);
