@@ -23,7 +23,7 @@ public static class OrderPricing
     public const decimal MinCardTotal = 1.00m;
 
     public static string? CardTotalProblem(decimal total) =>
-        total < MinCardTotal ? $"Plaćanje karticom je moguće za iznose od {MinCardTotal:0.00} KM. Odaberite plaćanje pri preuzimanju ili dodajte proizvod." : null;
+        total < MinCardTotal ? $"Plaćanje karticom je moguće za iznose od {MinCardTotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} KM. Odaberite plaćanje pri preuzimanju ili dodajte proizvod." : null;
 
     /// <summary>
     /// Smallest currency unit (cents) the card processor charges. Rounds half away from zero so the

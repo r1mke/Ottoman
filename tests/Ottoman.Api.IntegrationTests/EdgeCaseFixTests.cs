@@ -217,7 +217,7 @@ public class EdgeCaseFixTests(ApiFixture api)
         });
 
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await res.Content.ReadAsStringAsync()).Should().Contain("1,00 KM").And.NotContain("nije dostupno");
+        (await res.Content.ReadAsStringAsync()).Should().Contain("1.00 KM").And.NotContain("nije dostupno");
         (await admin.GetFromJsonAsync<ProductDto>($"/api/v1/products/{cheap.Id}"))!.Stock.Should().Be(10, "nothing was reserved");
         var mine = await client.GetFromJsonAsync<Ottoman.Application.Common.PagedResult<Ottoman.Application.Orders.OrderDto>>("/api/v1/orders");
         mine!.Items.Should().BeEmpty("no closed order was written either");
