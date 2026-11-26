@@ -475,7 +475,7 @@ public class ShopTests(ApiFixture api)
         (await Dto(cancelled)).Status.Should().Be(OrderStatus.Cancelled);
         (await StockOf(p)).Should().Be(5);
 
-        (await client.PostAsync($"/api/v1/orders/{o.Id}/cancel", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PostAsync($"/api/v1/orders/{o.Id}/cancel", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await StockOf(p)).Should().Be(5, "a second cancel must not return the stock again");
     }
 
@@ -504,14 +504,14 @@ public class ShopTests(ApiFixture api)
         var placed = await Dto(await Order(client, p, 1, PaymentMethod.OnReceipt));
 
         (await client.PostAsync($"/api/v1/orders/{placed.Id}/fulfil", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await admin.PostAsync($"/api/v1/orders/{pending.Id}/fulfil", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PostAsync($"/api/v1/orders/{pending.Id}/fulfil", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
         var done = await admin.PostAsync($"/api/v1/orders/{placed.Id}/fulfil", null);
         done.StatusCode.Should().Be(HttpStatusCode.OK);
         (await Dto(done)).Status.Should().Be(OrderStatus.Fulfilled);
 
-        (await client.PostAsync($"/api/v1/orders/{placed.Id}/cancel", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await admin.PostAsync($"/api/v1/orders/{placed.Id}/fulfil", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PostAsync($"/api/v1/orders/{placed.Id}/cancel", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await admin.PostAsync($"/api/v1/orders/{placed.Id}/fulfil", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -523,7 +523,7 @@ public class ShopTests(ApiFixture api)
         var intent = await RefOf(o.Id);
         (await Webhook(Event("payment_intent.succeeded", intent, 511))).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        (await client.PostAsync($"/api/v1/orders/{o.Id}/cancel", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PostAsync($"/api/v1/orders/{o.Id}/cancel", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
         var admin = await Admin();
         var res = await admin.PostAsJsonAsync($"/api/v1/orders/{o.Id}/cancel", new CancelOrderRequest("Proizvod je oštećen."));

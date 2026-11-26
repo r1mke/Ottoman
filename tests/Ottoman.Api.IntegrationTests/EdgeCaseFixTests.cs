@@ -337,4 +337,44 @@ public class EdgeCaseFixTests(ApiFixture api)
             new { name = Unique("Broj"), price = 25, durationMinutes = 30 });
         asNumber.StatusCode.Should().Be(HttpStatusCode.Created);
     }
+
+    // ---- B15: an order that is already closed is a state clash
+
+    [Fact]
+    public async Task Changing_an_order_that_is_already_closed_is_a_409_like_a_reservation()
+    {
+        var admin = await Admin();
+        var (_, client, _) = await NewClient();
+        var product = (await (await admin.PostAsJsonAsync("/api/v1/products",
+            new ProductUpsertRequest(Unique("Zatvorena"), "opis", null, null, 10m, 5, null, true))).Content.ReadFromJsonAsync<ProductDto>())!;
+        var order = (await (await client.PostAsJsonAsync("/api/v1/orders", new
+        {
+            items = new[] { new { productId = product.Id, quantity = 1 } },
+            fulfilment = 0,
+            paymentMethod = 1,
+        })).Content.ReadFromJsonAsync<Ottoman.Application.Orders.OrderDto>())!;
+
+        (await client.PostAsJsonAsync($"/api/v1/orders/{order.Id}/cancel", new { reason = (string?)null })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await client.PostAsJsonAsync($"/api/v1/orders/{order.Id}/cancel", new { reason = (string?)null })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await admin.PostAsync($"/api/v1/orders/{order.Id}/fulfil", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    // ---- B16: a deactivated service is gone for clients
+
+    [Fact]
+    public async Task A_deactivated_service_can_no_longer_be_read_by_a_client_but_the_admin_still_sees_it()
+    {
+        var admin = await Admin();
+        var (_, client, _) = await NewClient();
+        var service = (await (await admin.PostAsJsonAsync("/api/v1/services",
+            new ServiceUpsertRequest(Unique("Ugasena"), null, 15m, 30))).Content.ReadFromJsonAsync<ServiceDto>())!;
+        (await client.GetAsync($"/api/v1/services/{service.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await admin.DeleteAsync($"/api/v1/services/{service.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await client.GetAsync($"/api/v1/services/{service.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var seen = await admin.GetFromJsonAsync<ServiceDto>($"/api/v1/services/{service.Id}");
+        seen!.IsActive.Should().BeFalse();
+    }
 }

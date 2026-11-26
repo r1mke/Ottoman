@@ -285,7 +285,7 @@ public class OrderService(
             return Result<OrderDto>.NotFound("Narudžba nije pronađena.");
 
         var verdict = OrderStateMachine.CanCancel(order.Status, actor.Kind, order.PaymentMethod);
-        if (!verdict.Allowed) return Result<OrderDto>.Invalid(verdict.Reason!);
+        if (!verdict.Allowed) return Result<OrderDto>.Conflict(verdict.Reason!); // a state clash, like a reservation's
 
         // The salon owes the client an explanation; a client may cancel without one.
         if (CancellationRules.ReasonProblem(actor.Kind, reason) is { } problem) return Result<OrderDto>.Invalid(problem);
@@ -341,7 +341,7 @@ public class OrderService(
         if (order is null || !actor.IsAdmin) return Result<OrderDto>.NotFound("Narudžba nije pronađena.");
 
         var verdict = OrderStateMachine.CanFulfil(order.Status, actor.Kind);
-        if (!verdict.Allowed) return Result<OrderDto>.Invalid(verdict.Reason!);
+        if (!verdict.Allowed) return Result<OrderDto>.Conflict(verdict.Reason!); // a state clash, like a reservation's
 
         var now = Now;
         // An order paid on receipt is paid at handover: the same update records the handover and the money received.

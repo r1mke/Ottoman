@@ -27,8 +27,14 @@ public class ServicesController(IServiceCatalog catalog, IImageAttachments image
             employeeId, includeInactive && User.IsInRole(Roles.Admin), search, new PageQuery(page, pageSize), ct));
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<ServiceDto>> Get(int id, CancellationToken ct) =>
-        this.ToActionResult(await catalog.GetAsync(id, ct));
+    public async Task<ActionResult<ServiceDto>> Get(int id, CancellationToken ct)
+    {
+        var result = await catalog.GetAsync(id, ct);
+        // A deactivated service is gone for everyone but the admin (the list already hides it the same way).
+        if (result.Succeeded && !result.Value!.IsActive && !User.IsInRole(Roles.Admin))
+            return NotFound();
+        return this.ToActionResult(result);
+    }
 
     [HttpPost]
     [Authorize(Policy = Policies.AdminOnly)]
