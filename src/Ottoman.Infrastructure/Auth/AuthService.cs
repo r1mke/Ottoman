@@ -34,7 +34,7 @@ public class AuthService(
     public async Task<AuthResult<bool>> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
         var email = EmailAddresses.Normalize(request.Email);
-        var fullName = $"{request.FirstName} {request.LastName}".Trim();
+        var fullName = $"{request.FirstName.Trim()} {request.LastName.Trim()}"; // trimmed parts: the greeting must not get a double space
 
         var existing = await users.FindByEmailAsync(email);
         if (existing is not null)
