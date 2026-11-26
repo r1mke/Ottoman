@@ -594,23 +594,28 @@ class _HomeSkeleton extends StatelessWidget {
   const _HomeSkeleton();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(20),
-    child: Column(
-      children: [
-        SizedBox(height: 12),
-        SkeletonBox(width: 112, height: 112, radius: 56),
-        SizedBox(height: 16),
-        SkeletonBox(width: 180, height: 22),
-        SizedBox(height: 10),
-        SkeletonBox(height: 14),
-        SizedBox(height: 6),
-        SkeletonBox(height: 14),
-        SizedBox(height: 28),
-        SkeletonBox(height: 200, radius: 16),
-        SizedBox(height: 20),
-        SkeletonBox(height: 150, radius: 16),
-      ],
+  // The placeholders add up to about 650 px, taller than a small phone shows: a scroll view that the finger cannot move
+  // lets them be cut off at the bottom instead of overflowing.
+  Widget build(BuildContext context) => const SingleChildScrollView(
+    physics: NeverScrollableScrollPhysics(),
+    child: Padding(
+      padding: EdgeInsets.all(20),
+      child: Column(
+        children: [
+          SizedBox(height: 12),
+          SkeletonBox(width: 112, height: 112, radius: 56),
+          SizedBox(height: 16),
+          SkeletonBox(width: 180, height: 22),
+          SizedBox(height: 10),
+          SkeletonBox(height: 14),
+          SizedBox(height: 6),
+          SkeletonBox(height: 14),
+          SizedBox(height: 28),
+          SkeletonBox(height: 200, radius: 16),
+          SizedBox(height: 20),
+          SkeletonBox(height: 150, radius: 16),
+        ],
+      ),
     ),
   );
 }

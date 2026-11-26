@@ -100,6 +100,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
+                  key: const Key('reg_phone'),
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   maxLength: FieldLimits.phone,
