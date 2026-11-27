@@ -191,7 +191,7 @@ public class ProductCatalog(
         // Never above the maximum either: a product with more could no longer be edited (the form checks the same limit).
         return await db.Products.AnyAsync(p => p.Id == id, ct)
             ? Result<ProductDto>.Conflict(delta > 0
-                ? $"Zaliha ne može biti veća od {Ottoman.Domain.FieldLimits.StockMax:N0}."
+                ? $"Zaliha ne može biti veća od {Ottoman.Domain.FieldLimits.StockMax}."
                 : "Zaliha ne može biti negativna.")
             : Result<ProductDto>.NotFound();
     }

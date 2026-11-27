@@ -283,41 +283,51 @@ class _Table extends StatelessWidget {
                         key: ValueKey('product_row_${p.id}'),
                         cells: [
                           DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: NetworkPicture(
-                                    key: Key('product_picture_${p.id}'),
-                                    url: p.imageUrl,
-                                    width: 44,
-                                    height: 44,
-                                    fallbackIcon: Icons.inventory_2_outlined,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      p.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                            // A long name wraps (two lines at most) inside this width instead of running into the next column.
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 360),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: NetworkPicture(
+                                      key: Key('product_picture_${p.id}'),
+                                      url: p.imageUrl,
+                                      width: 44,
+                                      height: 44,
+                                      fallbackIcon: Icons.inventory_2_outlined,
                                     ),
-                                    if (p.brandName != null)
-                                      Text(
-                                        p.brandName!,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: scheme.outline,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Flexible(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          p.name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                         ),
-                                      ),
-                                  ],
-                                ),
-                              ],
+                                        if (p.brandName != null)
+                                          Text(
+                                            p.brandName!,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: scheme.outline,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           DataCell(Text(p.categoryName ?? '-')),
@@ -329,6 +339,7 @@ class _Table extends StatelessWidget {
                                     children: [
                                       Text(
                                         money(t, p.payPrice),
+                                        softWrap: false,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           color: scheme.error,
@@ -336,6 +347,7 @@ class _Table extends StatelessWidget {
                                       ),
                                       Text(
                                         money(t, p.price),
+                                        softWrap: false,
                                         style: TextStyle(
                                           decoration:
                                               TextDecoration.lineThrough,
@@ -345,7 +357,7 @@ class _Table extends StatelessWidget {
                                       ),
                                     ],
                                   )
-                                : Text(money(t, p.price)),
+                                : Text(money(t, p.price), softWrap: false),
                           ),
                           DataCell(
                             Row(
