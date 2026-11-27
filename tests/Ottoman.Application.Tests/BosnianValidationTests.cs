@@ -46,6 +46,9 @@ public class BosnianValidationTests
     public void An_unknown_property_keeps_the_default_name_and_explicit_names_win()
     {
         BosnianValidation.NameOf("Reason").Should().Be("Razlog");
+        // every request property a validator can name has a Bosnian name: "'Target Key' ne smije biti prazan" is not a Bosnian message
+        foreach (var name in new[] { "ProductId", "PaymentMethod", "Fulfilment", "TargetType", "TargetKey", "MinLeadMinutes", "CancelWindowMinutes", "LowStockDefault", "OfferGridMinutes" })
+            BosnianValidation.NameOf(name).Should().NotBeNullOrWhiteSpace(name);
         BosnianValidation.NameOf("SomethingElse").Should().BeNull();
         BosnianValidation.NameOf(null).Should().BeNull();
     }
