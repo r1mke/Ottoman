@@ -22,46 +22,54 @@ class ReportTableView extends StatelessWidget {
     }
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: MediaQuery.sizeOf(context).width - 160,
-            ),
-            child: DataTable(
-              key: const Key('report_table'),
-              headingRowColor: WidgetStatePropertyAll(
-                scheme.surfaceContainerHighest,
-              ),
-              columnSpacing: 28,
-              columns: [
-                for (final c in table.columns)
-                  DataColumn(label: Text(c.title), numeric: c.isNumeric),
-              ],
-              rows: [
-                for (final row in table.rows)
-                  DataRow(
-                    cells: [
-                      for (var i = 0; i < table.columns.length; i++)
-                        DataCell(Text(table.format(row[i], table.columns[i]))),
-                    ],
-                  ),
-                if (table.totals != null)
-                  DataRow(
-                    key: const ValueKey('report_totals'),
-                    color: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
-                    cells: [
-                      for (var i = 0; i < table.columns.length; i++)
-                        DataCell(
-                          Text(
-                            table.format(table.totals![i], table.columns[i]),
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+      // The table is at least as wide as the card it is in (not "the window minus a guess": the side bar and the page
+      // margins made that wider than the card, and the right-hand columns - the numbers - sat outside the view).
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: box.maxWidth),
+              child: DataTable(
+                key: const Key('report_table'),
+                headingRowColor: WidgetStatePropertyAll(
+                  scheme.surfaceContainerHighest,
+                ),
+                columnSpacing: 28,
+                columns: [
+                  for (final c in table.columns)
+                    DataColumn(label: Text(c.title), numeric: c.isNumeric),
+                ],
+                rows: [
+                  for (final row in table.rows)
+                    DataRow(
+                      cells: [
+                        for (var i = 0; i < table.columns.length; i++)
+                          DataCell(
+                            Text(table.format(row[i], table.columns[i])),
                           ),
-                        ),
-                    ],
-                  ),
-              ],
+                      ],
+                    ),
+                  if (table.totals != null)
+                    DataRow(
+                      key: const ValueKey('report_totals'),
+                      color: WidgetStatePropertyAll(
+                        scheme.surfaceContainerHigh,
+                      ),
+                      cells: [
+                        for (var i = 0; i < table.columns.length; i++)
+                          DataCell(
+                            Text(
+                              table.format(table.totals![i], table.columns[i]),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ),
