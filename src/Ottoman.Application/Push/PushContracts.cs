@@ -47,7 +47,7 @@ public class RegisterDeviceRequestValidator : AbstractValidator<RegisterDeviceRe
 {
     public RegisterDeviceRequestValidator()
     {
-        RuleFor(x => x.Token).NotEmpty().MaximumLength(512).Matches(@"^[A-Za-z0-9_\-:.]+$").WithMessage("Token nije ispravan.");
+        RuleFor(x => x.Token).NotEmpty().MaximumLength(512).Matches(@"^[A-Za-z0-9_\-:.]+$").WithMessage("Token nije ispravan.").WithName("Token uređaja");
         RuleFor(x => x.Platform).Must(p => p is "android" or "ios").WithMessage("Platforma mora biti android ili ios.");
     }
 }

@@ -23,6 +23,7 @@ public static class BosnianValidation
         ["Comment"] = "Komentar",
         ["CurrentPassword"] = "Trenutna lozinka",
         ["CancelWindowMinutes"] = "Rok za promjenu (min)",
+        ["Audience"] = "Publika",
         ["Currency"] = "Valuta",
         ["Days"] = "Dani",
         ["Delta"] = "Promjena",
