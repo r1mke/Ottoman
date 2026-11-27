@@ -3871,6 +3871,12 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Ukloniti odsustvo {range}?'**
   String timeOffRemoveQuestion(String range);
+
+  /// No description provided for @orderFulfilmentColumn.
+  ///
+  /// In bs, this message translates to:
+  /// **'Preuzimanje'**
+  String get orderFulfilmentColumn;
 }
 
 class _AppLocalizationsDelegate

@@ -186,6 +186,18 @@ public class MessageComposerTests
         m.Body.Should().Contain("TOKEN-123");
         m.InApp.Should().BeFalse("a password token must never sit in an inbox");
     }
+
+    [Theory]
+    [InlineData("Frizer je bolestan", "Frizer je bolestan.")]
+    [InlineData("Frizer je bolestan.", "Frizer je bolestan.")]
+    [InlineData("  Hvala!  ", "Hvala!")]
+    [InlineData("Zašto?", "Zašto?")]
+    public void A_typed_reason_ends_with_one_full_stop_never_two(string reason, string expected)
+    {
+        MessageComposer.EndSentence(reason).Should().Be(expected);
+        MessageComposer.OrderCancelled(Order, "Admin", reason).Single().Body.Should().Contain($"Razlog: {expected} ").And.NotContain("..");
+        MessageComposer.ReservationDeclined(Res, reason).Single().Body.Should().Contain($"Razlog: {expected} ").And.NotContain("..");
+    }
 }
 
 public class EmailTemplateTests

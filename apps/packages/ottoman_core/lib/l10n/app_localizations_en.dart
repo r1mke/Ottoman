@@ -2035,4 +2035,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String timeOffRemoveQuestion(String range) {
     return 'Remove the time off $range?';
   }
+
+  @override
+  String get orderFulfilmentColumn => 'Fulfilment';
 }

@@ -151,7 +151,8 @@ class _OrdersPageState extends State<OrdersPage> {
                         DataColumn(label: Text(t.client)),
                         DataColumn(label: Text(t.products)),
                         DataColumn(label: Text(t.total), numeric: true),
-                        DataColumn(label: Text(t.fulfilmentChoice)),
+                        // Short on purpose: "Način preuzimanja" did not fit its column on the default 1280 px window and overflowed by 29 px.
+                        DataColumn(label: Text(t.orderFulfilmentColumn)),
                         DataColumn(label: Text(t.payment)),
                         DataColumn(label: Text(t.status)),
                         const DataColumn(label: SizedBox.shrink()),

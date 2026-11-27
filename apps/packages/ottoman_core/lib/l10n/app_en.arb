@@ -756,5 +756,6 @@
   "timeOffForceQuestion": "The time off overlaps bookings. They stay, and the clients are notified. Add the time off anyway?",
   "timeOffForceConfirm": "Add anyway",
   "timeOffRemoveQuestion": "Remove the time off {range}?",
-  "@timeOffRemoveQuestion": {"placeholders": {"range": {"type": "String"}}}
+  "@timeOffRemoveQuestion": {"placeholders": {"range": {"type": "String"}}},
+  "orderFulfilmentColumn": "Fulfilment"
 }

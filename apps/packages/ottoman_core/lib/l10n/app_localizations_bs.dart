@@ -2032,4 +2032,7 @@ class AppLocalizationsBs extends AppLocalizations {
   String timeOffRemoveQuestion(String range) {
     return 'Ukloniti odsustvo $range?';
   }
+
+  @override
+  String get orderFulfilmentColumn => 'Preuzimanje';
 }

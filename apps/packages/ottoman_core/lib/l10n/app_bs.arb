@@ -774,5 +774,6 @@
   "timeOffForceQuestion": "Odsustvo se preklapa s rezervacijama. One ostaju, a klijenti dobijaju obavijest. Dodati odsustvo ipak?",
   "timeOffForceConfirm": "Dodaj ipak",
   "timeOffRemoveQuestion": "Ukloniti odsustvo {range}?",
-  "@timeOffRemoveQuestion": {"placeholders": {"range": {"type": "String"}}}
+  "@timeOffRemoveQuestion": {"placeholders": {"range": {"type": "String"}}},
+  "orderFulfilmentColumn": "Preuzimanje"
 }

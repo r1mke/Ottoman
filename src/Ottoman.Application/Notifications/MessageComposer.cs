@@ -88,13 +88,13 @@ public static class MessageComposer
     public static IReadOnlyList<Message> ReservationDeclined(ReservationFacts f, string? reason) =>
     [
         new("Termin nije prihvaćen",
-            $"Salon nije mogao prihvatiti vaš termin ({f.LocalStart}, {f.Employee.Name}). Razlog: {reason}. Odaberite drugi termin u aplikaciji.",
+            $"Salon nije mogao prihvatiti vaš termin ({f.LocalStart}, {f.Employee.Name}). Razlog: {EndSentence(reason)} Odaberite drugi termin u aplikaciji.",
             "ReservationCancelled", UserId: f.Client.UserId),
     ];
 
     public static IReadOnlyList<Message> ReservationCancelled(ReservationFacts f, string cancelledBy, string? reason)
     {
-        var why = string.IsNullOrWhiteSpace(reason) ? "" : $" Razlog: {reason}.";
+        var why = string.IsNullOrWhiteSpace(reason) ? "" : $" Razlog: {EndSentence(reason)}";
         var list = new List<Message>();
         if (cancelledBy != "Client")
             list.Add(new("Termin otkazan",
@@ -195,9 +195,19 @@ public static class MessageComposer
             "OrderPaid", ToAdmins: true, SendEmail: false),
     ];
 
+    /// <summary>
+    /// A reason typed by a person goes in the middle of a sentence. It gets its full stop only when it has no ending
+    /// of its own, so "Frizer je bolestan." does not become "Frizer je bolestan..".
+    /// </summary>
+    public static string EndSentence(string? text)
+    {
+        var t = (text ?? "").Trim();
+        return t.Length == 0 || t[^1] is '.' or '!' or '?' ? t : t + ".";
+    }
+
     public static IReadOnlyList<Message> OrderCancelled(OrderFacts f, string cancelledBy, string? reason = null)
     {
-        var why = string.IsNullOrWhiteSpace(reason) ? "" : $" Razlog: {reason.Trim()}.";
+        var why = string.IsNullOrWhiteSpace(reason) ? "" : $" Razlog: {EndSentence(reason)}";
         return
         [
             new(cancelledBy == "System" ? "Narudžba istekla" : "Narudžba otkazana",
