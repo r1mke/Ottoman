@@ -16,7 +16,8 @@ public class DeviceRegistry(OttomanDbContext db, TimeProvider clock, IOptions<Pu
 
         // A phone moves to whoever signed in last: one atomic statement, no read-then-write.
         var rows = await db.DeviceTokens.Where(d => d.Token == token)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.UserId, userId).SetProperty(d => d.LastSeenUtc, now), ct);
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.UserId, userId).SetProperty(d => d.Platform, request.Platform)
+                .SetProperty(d => d.LastSeenUtc, now), ct);
 
         if (rows == 0)
         {
@@ -37,7 +38,8 @@ public class DeviceRegistry(OttomanDbContext db, TimeProvider clock, IOptions<Pu
                 // The same token was registered concurrently; the winner's row is as good as ours.
                 db.ChangeTracker.Clear();
                 await db.DeviceTokens.Where(d => d.Token == token)
-                    .ExecuteUpdateAsync(s => s.SetProperty(d => d.UserId, userId).SetProperty(d => d.LastSeenUtc, now), ct);
+                    .ExecuteUpdateAsync(s => s.SetProperty(d => d.UserId, userId).SetProperty(d => d.Platform, request.Platform)
+                        .SetProperty(d => d.LastSeenUtc, now), ct);
             }
         }
 

@@ -165,6 +165,17 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_trail_can_be_searched_by_the_performers_email()
+    {
+        var (admin, adminId) = await Admin();
+        await admin.PostAsJsonAsync("/api/v1/products", Product($"Audit email {Guid.NewGuid():N}"));
+
+        var byEmail = await Entries(admin, ApiFixture.AdminEmail);
+        byEmail.Should().NotBeEmpty().And.OnlyContain(e => e.UserId == adminId || e.UserName.Contains(ApiFixture.AdminEmail));
+        (await Entries(admin, $"nepostoji-{Guid.NewGuid():N}@primjer.ba")).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Old_entries_are_purged_and_recent_ones_stay()
     {
         await using var scope = api.Services.CreateAsyncScope();

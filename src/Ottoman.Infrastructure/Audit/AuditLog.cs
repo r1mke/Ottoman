@@ -59,7 +59,10 @@ public class AuditQueries(OttomanDbContext db) : IAuditQueries
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
             var s = q.Search.Trim();
-            query = query.Where(e => e.Action.Contains(s) || e.UserName.Contains(s) || e.Target.Contains(s));
+            // The entry keeps only the performer's id and name, so an e-mail is matched through the account it belongs to.
+            var byEmail = db.Users.Where(u => u.Email != null && u.Email.Contains(s)).Select(u => u.Id);
+            query = query.Where(e => e.Action.Contains(s) || e.UserName.Contains(s) || e.Target.Contains(s)
+                                     || (e.UserId != null && byEmail.Contains(e.UserId)));
         }
 
         var total = await query.CountAsync(ct);

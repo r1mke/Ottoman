@@ -102,6 +102,21 @@ public class PushTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_token_that_moves_to_another_account_takes_the_platform_it_was_registered_with()
+    {
+        var (_, _, a) = await NewClient();
+        var (bId, _, b) = await NewClient();
+        var token = NewToken();
+
+        (await Register(a, token, "android")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Register(b, token, "ios")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var row = (await Rows(d => d.Token == token)).Should().ContainSingle().Subject;
+        row.UserId.Should().Be(bId);
+        row.Platform.Should().Be("ios");
+    }
+
+    [Fact]
     public async Task Only_the_owner_can_forget_a_phone()
     {
         var (_, _, a) = await NewClient();
