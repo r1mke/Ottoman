@@ -28,6 +28,7 @@ public sealed class UserAccessGate(IMemoryCache cache, IServiceScopeFactory scop
         var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
         var now = clock.GetUtcNow().UtcDateTime;
         var allowed = await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && !u.IsBlocked, ct)
+                      && !await db.EmployeeProfiles.AsNoTracking().AnyAsync(p => p.UserId == userId && !p.IsActive, ct)
                       && await db.RefreshTokens.AsNoTracking().AnyAsync(
                           t => t.UserId == userId && t.SessionId == sessionId && t.RevokedUtc == null && t.ExpiresUtc > now, ct);
 

@@ -133,7 +133,7 @@ public class AuthService(
             return AuthResult<AuthResponse>.Fail(AuthFailure.InvalidCredentials, GenericLoginError);
         }
 
-        if (user.IsBlocked || await users.IsLockedOutAsync(user))
+        if (user.IsBlocked || await IsDeactivatedBarberAsync(user.Id, ct) || await users.IsLockedOutAsync(user))
         {
             // Same work as a password check, so a blocked or locked account answers in the same time as any other.
             users.PasswordHasher.HashPassword(user, request.Password);
@@ -170,7 +170,7 @@ public class AuthService(
             return AuthResult<AuthResponse>.Fail(AuthFailure.InvalidToken, GenericTokenError);
 
         var user = await users.FindByIdAsync(stored.UserId);
-        if (user is null || user.IsBlocked)
+        if (user is null || user.IsBlocked || await IsDeactivatedBarberAsync(user.Id, ct))
             return AuthResult<AuthResponse>.Fail(AuthFailure.InvalidToken, GenericTokenError);
 
         var (response, newHash) = await IssueAsync(user, stored.SessionId, ct);
@@ -316,6 +316,10 @@ public class AuthService(
 
         return (new AuthResponse(access, raw, expires, dto), refreshHash);
     }
+
+    /// <summary>A barber the admin deactivated may no longer sign in (their profile row says so); other accounts have no such row.</summary>
+    private Task<bool> IsDeactivatedBarberAsync(string userId, CancellationToken ct) =>
+        db.EmployeeProfiles.AsNoTracking().AnyAsync(p => p.UserId == userId && !p.IsActive, ct);
 
     private async Task RevokeAllAsync(string userId, CancellationToken ct)
     {

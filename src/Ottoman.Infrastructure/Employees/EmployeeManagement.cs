@@ -16,7 +16,7 @@ namespace Ottoman.Infrastructure.Employees;
 
 public class EmployeeManagement(
     OttomanDbContext db, UserManager<AppUser> users, TimeProvider clock, ImageUrlBuilder images, IEmployeeTitles titles,
-    IOutbox outbox) : IEmployeeService
+    IOutbox outbox, Ottoman.Application.Auth.IAccessGate gate) : IEmployeeService
 {
     // ------------------------------------------------------------------ read
 
@@ -177,6 +177,14 @@ public class EmployeeManagement(
 
         await users.UpdateAsync(user);
         await db.SaveChangesAsync(ct);
+        if (!r.IsActive)
+        {
+            // A deactivated barber may not sign in: end the sessions that are open now.
+            var now = clock.GetUtcNow().UtcDateTime;
+            await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedUtc == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedUtc, now), ct);
+        }
+        gate.Invalidate(id);
         return ScheduleChangeOutcome<EmployeeDto>.Of(await GetAsync(id, true, ct));
     }
 
