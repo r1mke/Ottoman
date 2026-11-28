@@ -15,6 +15,8 @@ public class ReportExporter : IReportExporter
     {
         // QuestPDF is free for organisations under the revenue limit of its community licence.
         QuestPDF.Settings.License = LicenseType.Community;
+        // A name in a script the bundled font lacks must not fail the whole export; the sign is left blank instead.
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
     }
 
     public ExportedFile Export(TableDto table, ExportFormat format) => format switch
@@ -135,6 +137,24 @@ public class ReportExporter : IReportExporter
         return ms.ToArray();
     }
 
+    /// <summary>
+    /// The PDF font has no emoji or pictograph, and a client can type one into their name. Those become "?" in the PDF
+    /// (CSV and Excel keep the original text); everything the font does have is untouched.
+    /// </summary>
+    public static string PdfSafe(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        var sb = new StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (char.IsHighSurrogate(ch) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) { sb.Append('?'); i++; }
+            else if (char.IsSurrogate(ch) || ch is >= '←' and <= '⯿' || ch is '️' or '‍') { if (ch is not ('️' or '‍')) sb.Append('?'); }
+            else sb.Append(ch);
+        }
+        return sb.ToString();
+    }
+
     private static byte[] Pdf(TableDto table)
     {
         var landscape = table.Columns.Count > 5;
@@ -148,7 +168,7 @@ public class ReportExporter : IReportExporter
             {
                 if (Logo is { } logo) col.Item().Height(30).AlignLeft().Image(logo).FitHeight();
                 else col.Item().Text("OTTOMAN").Bold().FontSize(11).LetterSpacing(0.2f);
-                col.Item().PaddingTop(2).Text(table.Title).Bold().FontSize(15);
+                col.Item().PaddingTop(2).Text(PdfSafe(table.Title)).Bold().FontSize(15);
                 col.Item().PaddingBottom(8).Text($"Izrađeno {DateTime.UtcNow:dd.MM.yyyy. HH:mm} UTC").FontSize(8).FontColor(Colors.Grey.Darken1);
             });
 
@@ -166,8 +186,11 @@ public class ReportExporter : IReportExporter
                 t.Header(h =>
                 {
                     foreach (var c in table.Columns)
-                        h.Cell().Background(Colors.Grey.Darken4).Padding(5)
-                            .Text(c.Title).Bold().FontColor(Colors.White);
+                    {
+                        // The heading sits on the same side as the values under it.
+                        var head = h.Cell().Background(Colors.Grey.Darken4).Padding(5);
+                        (IsNumeric(c) ? head.AlignRight() : head).Text(PdfSafe(c.Title)).Bold().FontColor(Colors.White);
+                    }
                 });
 
                 var shade = false;
@@ -192,12 +215,14 @@ public class ReportExporter : IReportExporter
         })).GeneratePdf();
     }
 
+    private static bool IsNumeric(TableColumn c) => c.Type is ColumnType.Money or ColumnType.Number or ColumnType.Percent;
+
     private static void Body(TableDescriptor t, object? value, TableColumn column, bool shaded, bool bold)
     {
         var cell = t.Cell().Background(shaded ? Colors.Grey.Lighten4 : Colors.White)
             .BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(4);
-        var aligned = column.Type is ColumnType.Money or ColumnType.Number or ColumnType.Percent ? cell.AlignRight() : cell;
-        var text = aligned.Text(Cell(value, column));
+        var aligned = IsNumeric(column) ? cell.AlignRight() : cell;
+        var text = aligned.Text(PdfSafe(Cell(value, column)));
         if (bold) text.Bold();
     }
 
