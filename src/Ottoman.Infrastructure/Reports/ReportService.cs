@@ -233,10 +233,10 @@ public class ReportService(OttomanDbContext db, TimeProvider clock) : IReportSer
                 }
             case "reservations":
                 return await CustomAsync(new CustomReportRequest(CustomReportSources.Reservations,
-                    CustomReportCatalog.Find(CustomReportSources.Reservations)!.Columns.Select(c => c.Key).ToList(), from, to), ct);
+                    CustomReportCatalog.Find(CustomReportSources.Reservations)!.Columns.Select(c => c.Key).ToList(), from, to), ct, splitCancelled: true);
             case "orders":
                 return await CustomAsync(new CustomReportRequest(CustomReportSources.Orders,
-                    CustomReportCatalog.Find(CustomReportSources.Orders)!.Columns.Select(c => c.Key).ToList(), from, to), ct);
+                    CustomReportCatalog.Find(CustomReportSources.Orders)!.Columns.Select(c => c.Key).ToList(), from, to), ct, splitCancelled: true);
             default:
                 return Result<TableDto>.NotFound("Nepoznat izvještaj.");
         }
@@ -250,7 +250,10 @@ public class ReportService(OttomanDbContext db, TimeProvider clock) : IReportSer
 
     // ---------------------------------------------------------------- custom
 
-    public async Task<Result<TableDto>> CustomAsync(CustomReportRequest r, CancellationToken ct)
+    public async Task<Result<TableDto>> CustomAsync(CustomReportRequest r, CancellationToken ct) => await CustomAsync(r, ct, splitCancelled: false);
+
+    /// <param name="splitCancelled">The ready-made "Termini" and "Narudžbe" reports: cancelled (and expired) rows go to their own table, not into the main rows and totals.</param>
+    private async Task<Result<TableDto>> CustomAsync(CustomReportRequest r, CancellationToken ct, bool splitCancelled)
     {
         var problem = CustomReportCatalog.Validate(r, Today);
         if (problem is not null) return Result<TableDto>.Invalid(problem);
@@ -266,18 +269,33 @@ public class ReportService(OttomanDbContext db, TimeProvider clock) : IReportSer
 
         var table = rows.Select(row => (IReadOnlyList<object?>)columns.Select(c => row.GetValueOrDefault(c.Key)).ToList()).ToList();
 
-        // A total only where it makes sense: the money column, when one was chosen.
-        var money = columns.FindIndex(c => c.Type == ColumnType.Money);
-        IReadOnlyList<object?>? totals = null;
-        if (money >= 0)
+        var tableColumns = columns.Select(c => new TableColumn(c.Key, c.Title, c.Type)).ToList();
+        var range = $"{r.From:dd.MM.yyyy.} – {r.To:dd.MM.yyyy.}";
+
+        TableDto? cancelled = null;
+        var statusAt = columns.FindIndex(c => c.Key == "status");
+        if (splitCancelled && statusAt >= 0)
         {
-            var t = new object?[columns.Count];
-            t[0] = money == 0 ? null : "Ukupno";
-            t[money] = table.Sum(row => row[money] as decimal? ?? 0m);
-            totals = t;
+            bool Dropped(IReadOnlyList<object?> row) => row[statusAt] as string is nameof(ReservationStatus.Cancelled) or nameof(OrderStatus.Expired);
+            var dropped = table.Where(Dropped).ToList();
+            table = table.Where(row => !Dropped(row)).ToList();
+            cancelled = new TableDto(
+                r.Source == CustomReportSources.Reservations ? $"Otkazani termini {range}" : $"Otkazane i istekle narudžbe {range}",
+                tableColumns, dropped, TotalsOf(columns, dropped));
         }
 
-        return Result<TableDto>.Ok(new TableDto($"{source.Title} {r.From:dd.MM.yyyy.} – {r.To:dd.MM.yyyy.}", columns.Select(c => new TableColumn(c.Key, c.Title, c.Type)).ToList(), table, totals));
+        return Result<TableDto>.Ok(new TableDto($"{source.Title} {range}", tableColumns, table, TotalsOf(columns, table), cancelled));
+    }
+
+    /// <summary>A total only where it makes sense: the money column, when one was chosen.</summary>
+    private static IReadOnlyList<object?>? TotalsOf(List<CustomColumn> columns, List<IReadOnlyList<object?>> rows)
+    {
+        var money = columns.FindIndex(c => c.Type == ColumnType.Money);
+        if (money < 0) return null;
+        var t = new object?[columns.Count];
+        t[0] = money == 0 ? null : "Ukupno";
+        t[money] = rows.Sum(row => row[money] as decimal? ?? 0m);
+        return t;
     }
 
     private async Task<List<Dictionary<string, object?>>?> ReservationRowsAsync(CustomReportRequest r, TimeZoneInfo zone, CancellationToken ct)

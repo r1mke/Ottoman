@@ -54,12 +54,17 @@ public enum ColumnType
 
 public record TableColumn(string Key, string Title, ColumnType Type);
 
-/// <summary>A report as plain rows and columns: the one shape the screens, CSV, Excel and PDF all consume.</summary>
+/// <summary>
+/// A report as plain rows and columns: the one shape the screens, CSV, Excel and PDF all consume.
+/// <see cref="Cancelled"/> is a second table of the same shape for rows that did not happen (cancelled, expired): the
+/// screens show it apart, and the totals of the main table do not include it.
+/// </summary>
 public record TableDto(
     string Title,
     IReadOnlyList<TableColumn> Columns,
     IReadOnlyList<IReadOnlyList<object?>> Rows,
-    IReadOnlyList<object?>? Totals = null);
+    IReadOnlyList<object?>? Totals = null,
+    TableDto? Cancelled = null);
 
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
 public enum ExportFormat

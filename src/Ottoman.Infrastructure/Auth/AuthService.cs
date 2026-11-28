@@ -25,6 +25,8 @@ public class AuthService(
     TimeProvider clock) : IAuthService
 {
     private const string GenericLoginError = "Neispravan email ili lozinka.";
+    private const string BlockedLoginError = "Vaš nalog je blokiran. Obratite se salonu.";
+    private const string DeactivatedLoginError = "Vaš nalog je deaktiviran. Obratite se administratoru.";
     private const string GenericTokenError = "Sesija je istekla. Prijavite se ponovo.";
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -133,11 +135,21 @@ public class AuthService(
             return AuthResult<AuthResponse>.Fail(AuthFailure.InvalidCredentials, GenericLoginError);
         }
 
-        if (user.IsBlocked || await IsDeactivatedBarberAsync(user.Id, ct) || await users.IsLockedOutAsync(user))
+        if (await users.IsLockedOutAsync(user))
         {
-            // Same work as a password check, so a blocked or locked account answers in the same time as any other.
+            // Same work as a password check, so a locked account answers in the same time as any other.
             users.PasswordHasher.HashPassword(user, request.Password);
             return AuthResult<AuthResponse>.Fail(AuthFailure.InvalidCredentials, GenericLoginError);
+        }
+
+        var refusal = user.IsBlocked ? BlockedLoginError
+            : await IsDeactivatedBarberAsync(user.Id, ct) ? DeactivatedLoginError : null;
+        if (refusal is not null)
+        {
+            // The reason is told only to someone who proves they own the account (the right password): a stranger
+            // guessing e-mail addresses learns nothing, and wrong guesses here do not count towards the lock-out.
+            return AuthResult<AuthResponse>.Fail(AuthFailure.InvalidCredentials,
+                await users.CheckPasswordAsync(user, request.Password) ? refusal : GenericLoginError);
         }
 
         if (!await users.CheckPasswordAsync(user, request.Password))

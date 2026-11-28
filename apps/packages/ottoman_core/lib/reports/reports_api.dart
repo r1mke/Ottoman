@@ -177,11 +177,20 @@ class ReportColumn {
 
 /// A report as rows and columns - what the screens show and what the exports are made of.
 class ReportTable {
-  const ReportTable(this.title, this.columns, this.rows, this.totals);
+  const ReportTable(
+    this.title,
+    this.columns,
+    this.rows,
+    this.totals, [
+    this.cancelled,
+  ]);
   final String title;
   final List<ReportColumn> columns;
   final List<List<Object?>> rows;
   final List<Object?>? totals;
+
+  /// Rows that did not happen (cancelled, expired), kept out of the main rows and totals; shown as a separate table.
+  final ReportTable? cancelled;
 
   /// "12.50" for money, whole numbers as is, text unchanged.
   String format(Object? value, ReportColumn column) {
@@ -201,6 +210,9 @@ class ReportTable {
         .toList(),
     (j['rows'] as List).map((r) => List<Object?>.from(r as List)).toList(),
     j['totals'] == null ? null : List<Object?>.from(j['totals'] as List),
+    j['cancelled'] == null
+        ? null
+        : ReportTable.fromJson(j['cancelled'] as Map<String, dynamic>),
   );
 }
 

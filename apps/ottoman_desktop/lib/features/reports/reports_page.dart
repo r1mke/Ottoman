@@ -4,7 +4,8 @@ import 'package:ottoman_core/ottoman_core.dart';
 import 'file_saver.dart';
 import 'period_picker.dart';
 
-/// A report as a table, with totals, and the three export formats.
+/// A report as a table, with totals, and the three export formats. Cancelled rows (when the server sends them) are a
+/// second table under the main one, with their own heading, so they are shown but never mixed into the main figures.
 class ReportTableView extends StatelessWidget {
   const ReportTableView({super.key, required this.table});
 
@@ -13,63 +14,93 @@ class ReportTableView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    if (table.rows.isEmpty) {
+    final cancelled = table.cancelled;
+    final hasCancelled = cancelled != null && cancelled.rows.isNotEmpty;
+    if (table.rows.isEmpty && !hasCancelled) {
       return Center(
         key: const Key('report_empty'),
         child: Text(t.noDataForPeriod),
       );
     }
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (table.rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(t.noDataForPeriod, key: const Key('report_empty')),
+            )
+          else
+            _TableCard(key: const Key('report_table'), table: table),
+          if (hasCancelled) ...[
+            const SizedBox(height: 24),
+            Text(
+              cancelled.title,
+              key: const Key('report_cancelled_title'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            _TableCard(
+              key: const Key('report_cancelled_table'),
+              table: cancelled,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TableCard extends StatelessWidget {
+  const _TableCard({super.key, required this.table});
+
+  final ReportTable table;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       clipBehavior: Clip.antiAlias,
       // The table is at least as wide as the card it is in (not "the window minus a guess": the side bar and the page
       // margins made that wider than the card, and the right-hand columns - the numbers - sat outside the view).
       child: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: box.maxWidth),
-              child: DataTable(
-                key: const Key('report_table'),
-                headingRowColor: WidgetStatePropertyAll(
-                  scheme.surfaceContainerHighest,
-                ),
-                columnSpacing: 28,
-                columns: [
-                  for (final c in table.columns)
-                    DataColumn(label: Text(c.title), numeric: c.isNumeric),
-                ],
-                rows: [
-                  for (final row in table.rows)
-                    DataRow(
-                      cells: [
-                        for (var i = 0; i < table.columns.length; i++)
-                          DataCell(
-                            Text(table.format(row[i], table.columns[i])),
-                          ),
-                      ],
-                    ),
-                  if (table.totals != null)
-                    DataRow(
-                      key: const ValueKey('report_totals'),
-                      color: WidgetStatePropertyAll(
-                        scheme.surfaceContainerHigh,
-                      ),
-                      cells: [
-                        for (var i = 0; i < table.columns.length; i++)
-                          DataCell(
-                            Text(
-                              table.format(table.totals![i], table.columns[i]),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                ],
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: box.maxWidth),
+            child: DataTable(
+              headingRowColor: WidgetStatePropertyAll(
+                scheme.surfaceContainerHighest,
               ),
+              columnSpacing: 28,
+              columns: [
+                for (final c in table.columns)
+                  DataColumn(label: Text(c.title), numeric: c.isNumeric),
+              ],
+              rows: [
+                for (final row in table.rows)
+                  DataRow(
+                    cells: [
+                      for (var i = 0; i < table.columns.length; i++)
+                        DataCell(Text(table.format(row[i], table.columns[i]))),
+                    ],
+                  ),
+                if (table.totals != null)
+                  DataRow(
+                    key: const ValueKey('report_totals'),
+                    color: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+                    cells: [
+                      for (var i = 0; i < table.columns.length; i++)
+                        DataCell(
+                          Text(
+                            table.format(table.totals![i], table.columns[i]),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
             ),
           ),
         ),
