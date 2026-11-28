@@ -11,6 +11,18 @@ public class Service
     public bool IsActive { get; set; } = true;
 
     public List<EmployeeService> Employees { get; set; } = [];
+
+    /// <summary>The simpler services this one already contains (a combination like "Šišanje &amp; brada").</summary>
+    public List<ServiceInclude> Includes { get; set; } = [];
+}
+
+/// <summary>"Service <see cref="ServiceId"/> already contains service <see cref="IncludedServiceId"/>".</summary>
+public class ServiceInclude
+{
+    public int ServiceId { get; set; }
+    public Service Service { get; set; } = null!;
+    public int IncludedServiceId { get; set; }
+    public Service Included { get; set; } = null!;
 }
 
 public class Brand

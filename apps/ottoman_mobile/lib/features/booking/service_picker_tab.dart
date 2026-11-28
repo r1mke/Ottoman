@@ -69,6 +69,7 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
       isEmpty: (s) => s.isEmpty,
       emptyMessage: t.barberHasNoServices,
       builder: (context, services, reload) {
+        final picking = ServicePicking(services);
         final chosen = services.where((s) => _selected.contains(s.id)).toList();
         final total = chosen.fold<double>(0, (a, s) => a + s.price);
         final minutes = chosen.fold<int>(0, (a, s) => a + s.durationMinutes);
@@ -100,7 +101,7 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                 return _RecommendedServices(
                   picks: picks,
                   selected: _selected,
-                  onPick: (s) => setState(() => _selected.add(s.id)),
+                  onPick: (s) => setState(() => picking.add(_selected, s.id)),
                 );
               },
             ),
@@ -113,6 +114,7 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, i) {
                     final s = services[i];
+                    final inside = picking.containedIn(s.id, _selected);
                     return Card(
                       child: CheckboxListTile(
                         key: Key('service_${s.id}'),
@@ -125,11 +127,15 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                             fallbackIcon: Icons.content_cut,
                           ),
                         ),
-                        value: _selected.contains(s.id),
-                        onChanged: (v) => setState(
-                          () =>
-                              v! ? _selected.add(s.id) : _selected.remove(s.id),
-                        ),
+                        value: _selected.contains(s.id) || inside != null,
+                        // Already part of a chosen combination: shown ticked and locked, with the reason below.
+                        onChanged: inside != null
+                            ? null
+                            : (v) => setState(
+                                () => v!
+                                    ? picking.add(_selected, s.id)
+                                    : _selected.remove(s.id),
+                              ),
                         title: Text(
                           s.name,
                           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -141,6 +147,7 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                               [
                                 if (s.description != null) s.description!,
                                 '${t.minutesShort(s.durationMinutes)} · ${s.price.toStringAsFixed(2)} ${t.currencyShort}',
+                                if (inside != null) t.includedInService(inside.name),
                               ].join('\n'),
                             ),
                             FutureBuilder<Map<String, ReviewSummary>>(

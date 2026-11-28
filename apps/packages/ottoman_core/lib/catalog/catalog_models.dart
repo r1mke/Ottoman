@@ -7,6 +7,7 @@ class Service {
     required this.isActive,
     this.description,
     this.imageUrl,
+    this.includedServiceIds = const [],
   });
 
   final int id;
@@ -17,6 +18,9 @@ class Service {
   final String? imageUrl;
   final bool isActive;
 
+  /// The simpler services this one already contains (a combination such as "Šišanje & brada").
+  final List<int> includedServiceIds;
+
   factory Service.fromJson(Map<String, dynamic> j) => Service(
     id: j['id'] as int,
     name: j['name'] as String,
@@ -25,7 +29,34 @@ class Service {
     durationMinutes: j['durationMinutes'] as int,
     imageUrl: j['imageUrl'] as String?,
     isActive: j['isActive'] as bool,
+    includedServiceIds: [
+      for (final i in (j['includedServiceIds'] as List<dynamic>? ?? const []))
+        i as int,
+    ],
   );
+}
+
+/// Picking services for one booking: a combination and what it contains are never both chosen.
+class ServicePicking {
+  const ServicePicking(this.services);
+
+  final List<Service> services;
+
+  /// The chosen combination that already contains [id], if there is one.
+  Service? containedIn(int id, Set<int> chosen) {
+    for (final s in services) {
+      if (chosen.contains(s.id) && s.includedServiceIds.contains(id)) return s;
+    }
+    return null;
+  }
+
+  /// Adds [id] to [chosen]: a combination replaces the services it contains; something a chosen combination contains is not added.
+  void add(Set<int> chosen, int id) {
+    if (containedIn(id, chosen) != null) return;
+    final s = services.where((x) => x.id == id).firstOrNull;
+    if (s != null) chosen.removeAll(s.includedServiceIds);
+    chosen.add(id);
+  }
 }
 
 /// One entry of the pick list of barber titles. [inUse] is how many barbers have it.

@@ -289,7 +289,10 @@ class _NewAppointmentDialogState extends State<NewAppointmentDialog> {
                         .toList(),
                     selected: _serviceIds,
                     onToggle: (id, on) => setState(() {
-                      on ? _serviceIds.add(id) : _serviceIds.remove(id);
+                      // A combination replaces what it contains (never both on one booking).
+                      on
+                          ? ServicePicking(snap.data ?? const []).add(_serviceIds, id)
+                          : _serviceIds.remove(id);
                       _start = null;
                     }),
                   ),
@@ -359,6 +362,7 @@ class _ServicesField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final picking = ServicePicking(services);
     final chosen = services.where((s) => selected.contains(s.id)).toList();
     final total = chosen.fold<double>(0, (sum, s) => sum + s.price);
     final summary = chosen.isEmpty
@@ -376,14 +380,23 @@ class _ServicesField extends StatelessWidget {
         ),
         menuChildren: [
           for (final s in services)
-            CheckboxMenuButton(
-              key: Key('new_service_${s.id}'),
-              closeOnActivate: false,
-              value: selected.contains(s.id),
-              onChanged: (on) => onToggle(s.id, on ?? false),
-              child: Text(
-                '${s.name} \u00b7 ${s.price.toStringAsFixed(0)} ${t.currencyShort}',
-              ),
+            Builder(
+              builder: (_) {
+                final inside = picking.containedIn(s.id, selected);
+                return CheckboxMenuButton(
+                  key: Key('new_service_${s.id}'),
+                  closeOnActivate: false,
+                  value: selected.contains(s.id) || inside != null,
+                  // Part of a chosen combination: ticked and locked, with the reason.
+                  onChanged: inside != null
+                      ? null
+                      : (on) => onToggle(s.id, on ?? false),
+                  child: Text(
+                    '${s.name} · ${s.price.toStringAsFixed(0)} ${t.currencyShort}'
+                    '${inside == null ? '' : ' · ${t.includedInService(inside.name)}'}',
+                  ),
+                );
+              },
             ),
         ],
         builder: (context, controller, _) => InkWell(

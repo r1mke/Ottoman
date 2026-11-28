@@ -517,6 +517,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restock => 'Adjust stock';
 
   @override
+  String get serviceContains => 'Contains (already part of this service)';
+
+  @override
+  String includedInService(String name) {
+    return 'Included in \"$name\"';
+  }
+
+  @override
   String get stockEditHint =>
       'Change stock with the \"Adjust stock\" button in the product list.';
 

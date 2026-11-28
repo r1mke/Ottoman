@@ -10,14 +10,16 @@ public record ServiceDto(
     decimal Price,
     int DurationMinutes,
     string? ImageUrl,
-    bool IsActive);
+    bool IsActive,
+    IReadOnlyList<int>? IncludedServiceIds = null);
 
 public record ServiceUpsertRequest(
     string Name,
     string? Description,
     decimal Price,
     int DurationMinutes,
-    bool IsActive = true);
+    bool IsActive = true,
+    IReadOnlyList<int>? IncludedServiceIds = null);
 
 public class ServiceUpsertRequestValidator : AbstractValidator<ServiceUpsertRequest>
 {

@@ -177,8 +177,23 @@ class _ServiceDialogState extends State<ServiceDialog> {
     text: widget.service?.durationMinutes.toString(),
   );
   late bool _active = widget.service?.isActive ?? true;
+  late final Set<int> _contains = {...?widget.service?.includedServiceIds};
+  List<Service> _others = const [];
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // The pick list of what this service can contain: every other service, active or not.
+    widget.catalog.services(includeInactive: true).then((all) {
+      if (mounted) {
+        setState(
+          () => _others = all.where((s) => s.id != widget.service?.id).toList(),
+        );
+      }
+    }).catchError((_) {});
+  }
 
   @override
   void dispose() {
@@ -204,6 +219,7 @@ class _ServiceDialogState extends State<ServiceDialog> {
         price: double.parse(_price.text.replaceAll(',', '.')),
         durationMinutes: int.parse(_duration.text),
         isActive: _active,
+        includedServiceIds: _contains.toList(),
       );
       if (mounted) Navigator.pop(context, true);
     } on AppException catch (e) {
@@ -283,6 +299,37 @@ class _ServiceDialogState extends State<ServiceDialog> {
                     ),
                   ],
                 ),
+                if (_others.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      t.serviceContains,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final o in _others)
+                          FilterChip(
+                            key: Key('svc_contains_${o.id}'),
+                            label: Text(o.name),
+                            selected: _contains.contains(o.id),
+                            onSelected: (v) => setState(
+                              () => v
+                                  ? _contains.add(o.id)
+                                  : _contains.remove(o.id),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(t.active),

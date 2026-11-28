@@ -141,10 +141,20 @@ class _Adapter implements HttpClientAdapter {
           'imageUrl': null,
           'isActive': true,
         },
+        {
+          'id': 4,
+          'name': 'Šišanje & brada',
+          'description': null,
+          'price': 35,
+          'durationMinutes': 60,
+          'imageUrl': null,
+          'isActive': true,
+          'includedServiceIds': [1, 2],
+        },
       ];
       // The server lists only the services of the barber named in the query.
       final byBarber = {
-        'e1': [1, 2],
+        'e1': [1, 2, 4],
         'e2': [1],
       };
       final only = byBarber[o.queryParameters['employeeId']];
@@ -248,9 +258,41 @@ void main() {
     await tester.pump();
 
     expect(find.text('40.00 KM'), findsOneWidget); // 25 + 15
-    expect(find.textContaining('60 min'), findsOneWidget); // 30 + 30
+    expect(find.text('Ukupno: 60 min'), findsOneWidget); // 30 + 30
     expect(find.byKey(const Key('service_3')), findsNothing);
   });
+
+  testWidgets(
+    'a combination replaces what it contains, and those stay locked while it is chosen',
+    (tester) async {
+      await _signedIn(tester);
+      await _startBooking(tester);
+      await _chooseBarber(tester, 'e1');
+
+      await tester.tap(find.byKey(const Key('service_1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('service_4')));
+      await tester.pump();
+
+      // Šišanje is now part of the combination: ticked, locked, with the reason, and not paid twice.
+      final haircut = tester.widget<CheckboxListTile>(
+        find.byKey(const Key('service_1')),
+      );
+      expect(haircut.value, isTrue);
+      expect(haircut.onChanged, isNull);
+      expect(find.textContaining('Uključeno u „Šišanje & brada”'), findsWidgets);
+      expect(find.text('35.00 KM'), findsOneWidget);
+      expect(find.text('Ukupno: 60 min'), findsOneWidget);
+
+      // Taking the combination away frees them again.
+      await tester.tap(find.byKey(const Key('service_4')));
+      await tester.pump();
+      expect(
+        tester.widget<CheckboxListTile>(find.byKey(const Key('service_1'))).onChanged,
+        isNotNull,
+      );
+    },
+  );
 
   testWidgets('"Continue" waits for at least one service', (tester) async {
     await _signedIn(tester);

@@ -63,6 +63,7 @@ class CatalogApi {
     required double price,
     required int durationMinutes,
     bool isActive = true,
+    List<int>? includedServiceIds,
   }) async {
     final body = {
       'name': name,
@@ -70,6 +71,8 @@ class CatalogApi {
       'price': price,
       'durationMinutes': durationMinutes,
       'isActive': isActive,
+      // Left out when null, so the server keeps what the service contains.
+      'includedServiceIds': ?includedServiceIds,
     };
     final data = id == null
         ? await _api.post<Map<String, dynamic>>('/api/v1/services', body: body)

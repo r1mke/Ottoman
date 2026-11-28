@@ -206,6 +206,15 @@
   "cancelOrderQuestion": "Do you really want to cancel this order?",
   "markFulfilled": "Picked up / delivered",
   "restock": "Adjust stock",
+  "serviceContains": "Contains (already part of this service)",
+  "includedInService": "Included in \"{name}\"",
+  "@includedInService": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "stockEditHint": "Change stock with the \"Adjust stock\" button in the product list.",
   "stockChange": "Stock change (e.g. 5 or -2)",
   "brand": "Brand",

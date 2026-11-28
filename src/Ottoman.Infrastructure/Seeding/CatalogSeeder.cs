@@ -39,7 +39,7 @@ public sealed class SeedCatalog
         int Id, string Name, string? Description, int? BrandId, int? CategoryId, decimal Price, decimal? SalePrice,
         int Stock, int? LowStockThreshold, bool IsActive);
     public sealed record ProductImageRow(int ProductId, string FileKey, int SortOrder, string? ContentHash);
-    public sealed record ServiceRow(int Id, string Name, string? Description, decimal Price, int DurationMinutes, string? ImageKey, bool IsActive);
+    public sealed record ServiceRow(int Id, string Name, string? Description, decimal Price, int DurationMinutes, string? ImageKey, bool IsActive, int[]? IncludedIds = null);
     public sealed record HaircutRow(int Id, string Name, int SortOrder);
     public sealed record GalleryRow(int Id, string ImageKey, string? ContentHash, int CategoryId, string? Caption, bool IsFeatured);
     public sealed record AnnouncementRow(string Title, string Body, string Audience, string? ImageKey);
@@ -180,6 +180,17 @@ public sealed class CatalogSeeder(OttomanDbContext db, ILogger<CatalogSeeder> lo
             else if (service.ImageKey is null && row.ImageKey is not null)
                 service.ImageKey = row.ImageKey;
         }
+        await db.SaveChangesAsync(ct);
+
+        // Combinations list what they contain; rows that exist already (the migration adds them) are left alone.
+        var have = (await db.ServiceIncludes.Select(i => new { i.ServiceId, i.IncludedServiceId }).ToListAsync(ct)).Select(i => (i.ServiceId, i.IncludedServiceId)).ToHashSet();
+        var nameOf = c.Services.ToDictionary(s => s.Id, s => s.Name);
+        foreach (var row in c.Services.Where(r => r.IncludedIds is { Length: > 0 }))
+            foreach (var inner in row.IncludedIds!)
+            {
+                var pair = (existing[row.Name].Id, existing[nameOf[inner]].Id);
+                if (have.Add(pair)) db.ServiceIncludes.Add(new ServiceInclude { ServiceId = pair.Item1, IncludedServiceId = pair.Item2 });
+            }
         await db.SaveChangesAsync(ct);
     }
 

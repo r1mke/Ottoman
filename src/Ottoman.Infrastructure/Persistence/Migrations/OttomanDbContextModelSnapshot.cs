@@ -1344,6 +1344,24 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ottoman.Domain.Entities.ServiceInclude", b =>
+                {
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IncludedServiceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ServiceId", "IncludedServiceId");
+
+                    b.HasIndex("IncludedServiceId");
+
+                    b.ToTable("ServiceIncludes", t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceInclude_NotSelf", "[ServiceId] <> [IncludedServiceId]");
+                        });
+                });
+
             modelBuilder.Entity("Ottoman.Domain.Entities.ShopSection", b =>
                 {
                     b.Property<int>("Id")
@@ -1940,6 +1958,25 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Ottoman.Domain.Entities.ServiceInclude", b =>
+                {
+                    b.HasOne("Ottoman.Domain.Entities.Service", "Included")
+                        .WithMany()
+                        .HasForeignKey("IncludedServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Ottoman.Domain.Entities.Service", "Service")
+                        .WithMany("Includes")
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Included");
+
+                    b.Navigation("Service");
+                });
+
             modelBuilder.Entity("Ottoman.Domain.Entities.ShopSection", b =>
                 {
                     b.HasOne("Ottoman.Domain.Entities.Brand", "Brand")
@@ -2042,6 +2079,8 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Ottoman.Domain.Entities.Service", b =>
                 {
                     b.Navigation("Employees");
+
+                    b.Navigation("Includes");
                 });
 
             modelBuilder.Entity("Ottoman.Domain.Entities.ShopSection", b =>

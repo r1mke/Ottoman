@@ -1064,6 +1064,18 @@ abstract class AppLocalizations {
   /// **'Dopuni zalihu'**
   String get restock;
 
+  /// No description provided for @serviceContains.
+  ///
+  /// In bs, this message translates to:
+  /// **'Sadrži (već uključeno u ovu uslugu)'**
+  String get serviceContains;
+
+  /// No description provided for @includedInService.
+  ///
+  /// In bs, this message translates to:
+  /// **'Uključeno u „{name}”'**
+  String includedInService(String name);
+
   /// No description provided for @stockEditHint.
   ///
   /// In bs, this message translates to:

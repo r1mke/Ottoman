@@ -220,6 +220,15 @@
   "cancelOrderQuestion": "Da li sigurno želite otkazati narudžbu?",
   "markFulfilled": "Preuzeta / isporučena",
   "restock": "Dopuni zalihu",
+  "serviceContains": "Sadrži (već uključeno u ovu uslugu)",
+  "includedInService": "Uključeno u „{name}”",
+  "@includedInService": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "stockEditHint": "Zalihu mijenjate dugmetom „Dopuni zalihu” u listi proizvoda.",
   "stockChange": "Promjena zalihe (npr. 5 ili -2)",
   "brand": "Brend",

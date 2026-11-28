@@ -516,6 +516,14 @@ class AppLocalizationsBs extends AppLocalizations {
   String get restock => 'Dopuni zalihu';
 
   @override
+  String get serviceContains => 'Sadrži (već uključeno u ovu uslugu)';
+
+  @override
+  String includedInService(String name) {
+    return 'Uključeno u „$name”';
+  }
+
+  @override
   String get stockEditHint =>
       'Zalihu mijenjate dugmetom „Dopuni zalihu” u listi proizvoda.';
 

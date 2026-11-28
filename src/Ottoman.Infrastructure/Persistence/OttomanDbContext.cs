@@ -12,6 +12,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 {
     public DbSet<EmployeeProfile> EmployeeProfiles => Set<EmployeeProfile>();
     public DbSet<EmployeeService> EmployeeServices => Set<EmployeeService>();
+    public DbSet<ServiceInclude> ServiceIncludes => Set<ServiceInclude>();
     public DbSet<WorkingHours> WorkingHours => Set<WorkingHours>();
     public DbSet<TimeOff> TimeOff => Set<TimeOff>();
     public DbSet<SalonSettings> SalonSettings => Set<SalonSettings>();
@@ -84,6 +85,14 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
             e.HasKey(x => new { x.EmployeeId, x.ServiceId });
             e.HasOne(x => x.Employee).WithMany(x => x.Services).HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Service).WithMany(x => x.Employees).HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<ServiceInclude>(e =>
+        {
+            e.HasKey(x => new { x.ServiceId, x.IncludedServiceId });
+            e.HasOne(x => x.Service).WithMany(x => x.Includes).HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Included).WithMany().HasForeignKey(x => x.IncludedServiceId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_ServiceInclude_NotSelf", "[ServiceId] <> [IncludedServiceId]"));
         });
 
         b.Entity<WorkingHours>().HasIndex(x => new { x.EmployeeId, x.DayOfWeek });

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Ottoman.Application.Common;
 using Ottoman.Domain;
+using Ottoman.Domain.Catalog;
 using Ottoman.Domain.Entities;
 using Ottoman.Domain.Scheduling;
 using Ottoman.Infrastructure.Persistence;
@@ -42,6 +43,16 @@ public class AvailabilityLoader(OttomanDbContext db, TimeProvider clock)
         var chosen = offered.Where(s => ids.Contains(s.Id)).ToList();
         if (chosen.Count != ids.Count)
             return Result<LoadedAvailability>.Invalid("Zaposlenik ne radi jednu ili više odabranih usluga.");
+
+        // A combination and something it already contains are never booked together. A booking being moved keeps what it had.
+        if (excludeReservationId is null && chosen.Count > 1)
+        {
+            var rows = await db.ServiceIncludes.AsNoTracking().ToListAsync(ct);
+            var map = rows.GroupBy(i => i.ServiceId).ToDictionary(g => g.Key, g => (IReadOnlyList<int>)g.Select(i => i.IncludedServiceId).ToList());
+            if (ServiceOverlap.Find(ids, map) is var (combo, inside))
+                return Result<LoadedAvailability>.Invalid(
+                    $"„{chosen.First(c => c.Id == combo).Name}” već uključuje „{chosen.First(c => c.Id == inside).Name}”. Odaberite samo jednu od te dvije usluge.");
+        }
 
         var settings = await db.SalonSettings.AsNoTracking().SingleAsync(ct);
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZoneId);

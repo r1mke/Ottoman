@@ -235,8 +235,27 @@ void main() {
       'price': 12.5,
       'durationMinutes': 45,
       'isActive': true,
+      'includedServiceIds': <int>[],
     });
     expect(find.byKey(const Key('svc_save')), findsNothing); // dialog closed
+  });
+
+  testWidgets('a combination is saved with the services it contains', (tester) async {
+    final rec = await _adminShell(tester);
+    await tester.tap(find.text('Usluge').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('add_service')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('svc_name')), 'Paket');
+    await tester.enterText(find.byKey(const Key('svc_price')), '40');
+    await tester.enterText(find.byKey(const Key('svc_duration')), '60');
+    await tester.tap(find.byKey(const Key('svc_contains_1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('svc_save')));
+    await tester.pumpAndSettle();
+
+    expect(rec.lastWhere('POST', '/services')!.data['includedServiceIds'], [1]);
   });
 
   testWidgets('the services and employees lists search on the server', (
