@@ -516,6 +516,10 @@ class AppLocalizationsBs extends AppLocalizations {
   String get restock => 'Dopuni zalihu';
 
   @override
+  String get stockEditHint =>
+      'Zalihu mijenjate dugmetom „Dopuni zalihu” u listi proizvoda.';
+
+  @override
   String get stockChange => 'Promjena zalihe (npr. 5 ili -2)';
 
   @override

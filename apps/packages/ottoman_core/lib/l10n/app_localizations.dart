@@ -1064,6 +1064,12 @@ abstract class AppLocalizations {
   /// **'Dopuni zalihu'**
   String get restock;
 
+  /// No description provided for @stockEditHint.
+  ///
+  /// In bs, this message translates to:
+  /// **'Zalihu mijenjate dugmetom „Dopuni zalihu” u listi proizvoda.'**
+  String get stockEditHint;
+
   /// No description provided for @stockChange.
   ///
   /// In bs, this message translates to:

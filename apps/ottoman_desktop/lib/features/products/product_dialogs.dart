@@ -199,6 +199,10 @@ class _ProductDialogState extends State<ProductDialog> {
                           labelText: widget.product == null
                               ? t.initialStock
                               : t.stock,
+                          helperText: widget.product == null
+                              ? null
+                              : t.stockEditHint,
+                          helperMaxLines: 2,
                         ),
                         validator: widget.product == null ? wholeNumber : null,
                       ),

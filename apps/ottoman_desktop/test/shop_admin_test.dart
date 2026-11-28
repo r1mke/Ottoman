@@ -257,6 +257,19 @@ void main() {
     expect(find.byKey(const Key('prod_save')), findsNothing); // dialog closed
   });
 
+  testWidgets('products: editing one shows the stock locked with a note', (
+    tester,
+  ) async {
+    await _open(tester, 'Proizvodi');
+
+    await tester.tap(find.byKey(const Key('edit_2')));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextFormField>(find.byKey(const Key('prod_stock')));
+    expect(field.enabled, isFalse);
+    expect(find.textContaining('Zalihu mijenjate'), findsOneWidget);
+  });
+
   testWidgets('products: an invalid price is caught before any request', (
     tester,
   ) async {

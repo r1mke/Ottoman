@@ -517,6 +517,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restock => 'Adjust stock';
 
   @override
+  String get stockEditHint =>
+      'Change stock with the \"Adjust stock\" button in the product list.';
+
+  @override
   String get stockChange => 'Stock change (e.g. 5 or -2)';
 
   @override
