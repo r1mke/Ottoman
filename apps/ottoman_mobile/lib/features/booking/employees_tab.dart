@@ -12,14 +12,12 @@ class EmployeesTab extends StatefulWidget {
     required this.catalog,
     required this.reservations,
     required this.reviews,
-    required this.recommendations,
     required this.onBooked,
   });
 
   final CatalogApi catalog;
   final ReservationsApi reservations;
   final ReviewsApi reviews;
-  final RecommendationsApi recommendations;
 
   /// Called after a successful booking so other tabs can refresh.
   final VoidCallback onBooked;
@@ -33,14 +31,11 @@ class _EmployeesTabState extends State<EmployeesTab> {
   ReservationsApi get reservations => widget.reservations;
   VoidCallback get onBooked => widget.onBooked;
 
-  // Ratings and suggestions are decoration: a failure must not break the list, so errors become "nothing to show".
+  // Ratings are decoration: a failure must not break the list, so errors become "nothing to show".
   late final Future<Map<String, ReviewSummary>> _ratings = widget.reviews
       .summary(ReviewTarget.employee)
       .catchError((_) => <String, ReviewSummary>{});
-  late final Future<List<Recommended<Employee>>> _recommended = widget
-      .recommendations
-      .employees()
-      .catchError((_) => <Recommended<Employee>>[]);
+
 
   /// Step 2: the services of this barber.
   void _open(BuildContext context, Employee employee) =>
@@ -52,7 +47,6 @@ class _EmployeesTabState extends State<EmployeesTab> {
               catalog: catalog,
               reservations: reservations,
               reviews: widget.reviews,
-              recommendations: widget.recommendations,
               employee: employee,
               onBooked: onBooked,
             ),
@@ -112,103 +106,6 @@ class _EmployeesTabState extends State<EmployeesTab> {
                     ),
                   ],
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: FutureBuilder<List<Recommended<Employee>>>(
-                future: _recommended,
-                builder: (context, snap) {
-                  // Only suggestions among the barbers listed here (active ones).
-                  final offered = employees.map((e) => e.id).toSet();
-                  final picks = snap.data
-                      ?.where((p) => offered.contains(p.item.id))
-                      .toList();
-                  if (picks == null || picks.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                        child: Text(
-                          t.recommendedForYou,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      SizedBox(
-                        height: 104,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          children: [
-                            for (final pick in picks)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 10),
-                                child: SizedBox(
-                                  width: 240,
-                                  child: Card(
-                                    key: Key('reco_employee_${pick.item.id}'),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: InkWell(
-                                      onTap: () => _open(context, pick.item),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(12),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.content_cut,
-                                                  size: 16,
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Expanded(
-                                                  child: Text(
-                                                    pick.item.fullName,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 6),
-                                            Text(
-                                              pick.reason,
-                                              key: Key(
-                                                'reco_reason_${pick.item.id}',
-                                              ),
-                                              maxLines: 3,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .primary,
-                                                fontSize: 12,
-                                                fontStyle: FontStyle.italic,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                },
               ),
             ),
             SliverPadding(

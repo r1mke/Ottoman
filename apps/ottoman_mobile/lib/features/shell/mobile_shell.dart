@@ -188,7 +188,6 @@ class _MobileShellState extends State<MobileShell> {
           catalog: _catalog,
           reservations: _reservations,
           reviews: _reviews,
-          recommendations: _recommendations,
           onBooked: () => setState(() {
             _bookingsVersion++;
             _index = 2; // the appointments tab of a client

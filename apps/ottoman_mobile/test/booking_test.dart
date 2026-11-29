@@ -339,30 +339,18 @@ void main() {
   });
 
   testWidgets(
-    'step 2 suggests some of the barber services with the reason, and a tap selects one',
+    'booking steps 1 and 2 show no "you might like" suggestions and do not ask for them',
     (tester) async {
       final adapter = await _signedIn(tester);
       await _startBooking(tester);
+      expect(find.text('Možda vam se sviđa'), findsNothing);
       await _chooseBarber(tester, 'e1');
 
-      expect(
-        adapter.calls.any(
-          (c) =>
-              c.contains('/recommendations/services') &&
-              c.contains('employeeId=e1'),
-        ),
-        isTrue,
-      );
-      expect(find.byKey(const Key('recommended_services')), findsOneWidget);
-      expect(find.byKey(const Key('reco_service_2')), findsOneWidget);
-      expect(
-        find.text('Slično usluzi Šišanje koju ste već koristili.'),
-        findsOneWidget,
-      );
-      // Not one of Kerim's services: not offered even if the server suggested it.
-      expect(find.byKey(const Key('reco_service_3')), findsNothing);
+      expect(find.text('Možda vam se sviđa'), findsNothing);
+      expect(find.byKey(const Key('recommended_services')), findsNothing);
+      expect(adapter.calls.any((c) => c.contains('/recommendations')), isFalse);
 
-      await tester.tap(find.byKey(const Key('reco_service_2')));
+      await tester.tap(find.byKey(const Key('service_2')));
       await tester.pump();
       expect(find.byKey(const Key('selection_total')), findsOneWidget);
       expect(find.text('15.00 KM'), findsOneWidget);
