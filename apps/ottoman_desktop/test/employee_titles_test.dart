@@ -100,6 +100,7 @@ Future<_Server> _open(
     'id': 'e1',
     'firstName': 'Kerim',
     'lastName': 'Begić',
+    'email': 'kerim@ottoman.local',
     'title': title,
     'titleId': titleId,
     'isActive': true,
@@ -332,6 +333,22 @@ void genderTests() {
 
     final saved = server.sent('PUT', '/employees/e1').single;
     expect((saved.data as Map)['gender'], 'Female');
+  });
+
+  testWidgets('the admin sees the e-mail and a changed one is sent', (
+    tester,
+  ) async {
+    final server = await _open(tester);
+
+    final field = find.byKey(const Key('emp_email'));
+    expect(field, findsOneWidget);
+    await tester.enterText(field, 'novi@ottoman.local');
+    await tester.ensureVisible(find.text('Spremi'));
+    await tester.tap(find.text('Spremi'));
+    await tester.pumpAndSettle();
+
+    final saved = server.sent('PUT', '/employees/e1').single;
+    expect((saved.data as Map)['email'], 'novi@ottoman.local');
   });
 
   testWidgets(

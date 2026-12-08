@@ -38,6 +38,14 @@ class _Recorder implements HttpClientAdapter {
           'roles': ['Admin'],
         },
       };
+    } else if (p.endsWith('/service-categories')) {
+      status = o.method == 'POST' ? 201 : 200;
+      body = o.method == 'POST'
+          ? {'id': 30, 'name': 'Masaža', 'inUse': 0}
+          : [
+              {'id': 10, 'name': 'Šišanje', 'inUse': 1},
+              {'id': 20, 'name': 'Brada', 'inUse': 0},
+            ];
     } else if (p.endsWith('/services') && o.method == 'GET') {
       body = [
         {
@@ -235,12 +243,12 @@ void main() {
       'price': 12.5,
       'durationMinutes': 45,
       'isActive': true,
-      'includedServiceIds': <int>[],
+      'categoryIds': <int>[],
     });
     expect(find.byKey(const Key('svc_save')), findsNothing); // dialog closed
   });
 
-  testWidgets('a combination is saved with the services it contains', (tester) async {
+  testWidgets('a combination is saved with all of its categories', (tester) async {
     final rec = await _adminShell(tester);
     await tester.tap(find.text('Usluge').first);
     await tester.pumpAndSettle();
@@ -250,12 +258,42 @@ void main() {
     await tester.enterText(find.byKey(const Key('svc_name')), 'Paket');
     await tester.enterText(find.byKey(const Key('svc_price')), '40');
     await tester.enterText(find.byKey(const Key('svc_duration')), '60');
-    await tester.tap(find.byKey(const Key('svc_contains_1')));
-    await tester.pump();
+    for (final id in [10, 20]) {
+      await tester.ensureVisible(find.byKey(Key('svc_category_$id')));
+      await tester.tap(find.byKey(Key('svc_category_$id')));
+      await tester.pump();
+    }
     await tester.tap(find.byKey(const Key('svc_save')));
     await tester.pumpAndSettle();
 
-    expect(rec.lastWhere('POST', '/services')!.data['includedServiceIds'], [1]);
+    expect(rec.lastWhere('POST', '/services')!.data['categoryIds'], [10, 20]);
+  });
+
+  testWidgets('categories are added from the service form and picked at once', (
+    tester,
+  ) async {
+    final rec = await _adminShell(tester);
+    await tester.tap(find.text('Usluge').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add_service')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('svc_manage_categories')));
+    await tester.tap(find.byKey(const Key('svc_manage_categories')));
+    await tester.pumpAndSettle();
+    // A category in use cannot be deleted.
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const Key('title_delete_10')))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.byKey(const Key('title_new')), 'Masaža');
+    await tester.tap(find.byKey(const Key('title_add')));
+    await tester.pumpAndSettle();
+    expect(rec.lastWhere('POST', '/service-categories')!.data, {
+      'name': 'Masaža',
+    });
   });
 
   testWidgets('the services and employees lists search on the server', (

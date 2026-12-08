@@ -50,6 +50,7 @@ class _ProductDialogState extends State<ProductDialog> {
   late int? _brandId = widget.product?.brandId;
   late int? _categoryId = widget.product?.categoryId;
   late bool _active = widget.product?.isActive ?? true;
+  late int _onStock = widget.product?.stock ?? 0;
   bool _busy = false;
   String? _error;
 
@@ -59,6 +60,18 @@ class _ProductDialogState extends State<ProductDialog> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _adjustStock() async {
+    final updated = await showDialog<Product>(
+      context: context,
+      builder: (_) => StockDialog(
+        shop: widget.shop,
+        product: widget.product!,
+        current: _onStock,
+      ),
+    );
+    if (updated != null && mounted) setState(() => _onStock = updated.stock);
   }
 
   Future<void> _save() async {
@@ -80,7 +93,8 @@ class _ProductDialogState extends State<ProductDialog> {
         salePrice: _sale.text.trim().isEmpty
             ? null
             : double.parse(_sale.text.replaceAll(',', '.')),
-        stock: int.parse(_stock.text),
+        // The server ignores it for an existing product: stock changes only through the stock dialog.
+        stock: widget.product == null ? int.parse(_stock.text) : _onStock,
         lowStockThreshold: _threshold.text.trim().isEmpty
             ? null
             : int.parse(_threshold.text),
@@ -124,6 +138,38 @@ class _ProductDialogState extends State<ProductDialog> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<int?>(
+                        isExpanded: true,
+                        initialValue: _categoryId,
+                        decoration: InputDecoration(labelText: t.category),
+                        items: [
+                          DropdownMenuItem(value: null, child: Text(t.none)),
+                          for (final c in widget.categories)
+                            DropdownMenuItem(value: c.id, child: Text(c.name)),
+                        ],
+                        onChanged: (v) => _categoryId = v,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<int?>(
+                        isExpanded: true,
+                        initialValue: _brandId,
+                        decoration: InputDecoration(labelText: t.brand),
+                        items: [
+                          DropdownMenuItem(value: null, child: Text(t.none)),
+                          for (final b in widget.brands)
+                            DropdownMenuItem(value: b.id, child: Text(b.name)),
+                        ],
+                        onChanged: (v) => _brandId = v,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('prod_description'),
                   controller: _description,
@@ -138,38 +184,7 @@ class _ProductDialogState extends State<ProductDialog> {
                 ),
                 const SizedBox(height: 12),
                 Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int?>(
-                        isExpanded: true,
-                        initialValue: _brandId,
-                        decoration: InputDecoration(labelText: t.brand),
-                        items: [
-                          DropdownMenuItem(value: null, child: Text(t.none)),
-                          for (final b in widget.brands)
-                            DropdownMenuItem(value: b.id, child: Text(b.name)),
-                        ],
-                        onChanged: (v) => _brandId = v,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<int?>(
-                        isExpanded: true,
-                        initialValue: _categoryId,
-                        decoration: InputDecoration(labelText: t.category),
-                        items: [
-                          DropdownMenuItem(value: null, child: Text(t.none)),
-                          for (final c in widget.categories)
-                            DropdownMenuItem(value: c.id, child: Text(c.name)),
-                        ],
-                        onChanged: (v) => _categoryId = v,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: TextFormField(
@@ -191,68 +206,107 @@ class _ProductDialogState extends State<ProductDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: TextFormField(
-                        key: const Key('prod_stock'),
-                        controller: _stock,
-                        enabled: widget.product == null,
-                        keyboardType: TextInputType.number,
+                        key: const Key('prod_sale'),
+                        controller: _sale,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: InputDecoration(
-                          labelText: widget.product == null
-                              ? t.initialStock
-                              : t.stock,
-                          helperText: widget.product == null
-                              ? null
-                              : t.stockEditHint,
+                          labelText: '${t.salePrice} (${t.currencyShort})',
+                          helperText: t.salePriceHint,
                           helperMaxLines: 2,
                         ),
-                        validator: widget.product == null ? wholeNumber : null,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return null;
+                          // Same shape as the price (above 0, two decimals), and lower than it.
+                          final shape = Validators.price(
+                            t,
+                            v,
+                            max: FieldLimits.productPriceMax.toDouble(),
+                          );
+                          if (shape != null) return shape;
+                          final n = double.parse(v.trim().replaceAll(',', '.'));
+                          final regular = double.tryParse(
+                            _price.text.trim().replaceAll(',', '.'),
+                          );
+                          return (regular != null && n >= regular)
+                              ? t.salePriceTooHigh
+                              : null;
+                        },
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  key: const Key('prod_sale'),
-                  controller: _sale,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+                if (widget.product == null)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('prod_stock'),
+                          controller: _stock,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: t.initialStock,
+                          ),
+                          validator: wholeNumber,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('prod_threshold'),
+                          controller: _threshold,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: t.lowStockThreshold,
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? null
+                              : wholeNumber(v),
+                        ),
+                      ),
+                    ],
                   ),
-                  decoration: InputDecoration(
-                    labelText: '${t.salePrice} (${t.currencyShort})',
-                    helperText: t.salePriceHint,
+                if (widget.product != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: WorkspaceColors.line),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.inventory_2_outlined, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            t.inStockCount(_onStock),
+                            key: const Key('prod_on_stock'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('prod_restock'),
+                          onPressed: _busy ? null : _adjustStock,
+                          icon: const Icon(Icons.add_box_outlined, size: 18),
+                          label: Text(t.restock),
+                        ),
+                      ],
+                    ),
                   ),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return null;
-                    // Same shape as the price (above 0, two decimals), and lower than it.
-                    final shape = Validators.price(
-                      t,
-                      v,
-                      max: FieldLimits.productPriceMax.toDouble(),
-                    );
-                    if (shape != null) return shape;
-                    final n = double.parse(v.trim().replaceAll(',', '.'));
-                    final regular = double.tryParse(
-                      _price.text.trim().replaceAll(',', '.'),
-                    );
-                    return (regular != null && n >= regular)
-                        ? t.salePriceTooHigh
-                        : null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  key: const Key('prod_threshold'),
-                  controller: _threshold,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: t.lowStockThreshold),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? null : wholeNumber(v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(t.active),
-                  value: _active,
-                  onChanged: (v) => setState(() => _active = v),
-                ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('prod_threshold'),
+                    controller: _threshold,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: t.lowStockThreshold),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? null : wholeNumber(v),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 if (widget.product == null)
                   Align(
@@ -283,6 +337,12 @@ class _ProductDialogState extends State<ProductDialog> {
                       ),
                     ),
                   ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.active),
+                  value: _active,
+                  onChanged: (v) => setState(() => _active = v),
+                ),
                 if (_error != null)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -317,10 +377,18 @@ class _ProductDialogState extends State<ProductDialog> {
 
 /// Restock (positive) or write off (negative) in one atomic server-side step.
 class StockDialog extends StatefulWidget {
-  const StockDialog({super.key, required this.shop, required this.product});
+  const StockDialog({
+    super.key,
+    required this.shop,
+    required this.product,
+    this.current,
+  });
 
   final ShopApi shop;
   final Product product;
+
+  /// The stock to show when it is newer than the one in [product].
+  final int? current;
 
   @override
   State<StockDialog> createState() => _StockDialogState();
@@ -350,8 +418,8 @@ class _StockDialogState extends State<StockDialog> {
       _error = null;
     });
     try {
-      await widget.shop.adjustStock(widget.product.id, delta);
-      if (mounted) Navigator.pop(context, true);
+      final updated = await widget.shop.adjustStock(widget.product.id, delta);
+      if (mounted) Navigator.pop(context, updated);
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.detail);
     } finally {
@@ -370,7 +438,7 @@ class _StockDialogState extends State<StockDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(t.inStockCount(widget.product.stock)),
+            Text(t.inStockCount(widget.current ?? widget.product.stock)),
             const SizedBox(height: 12),
             TextField(
               key: const Key('stock_delta'),

@@ -138,6 +138,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           const SizedBox(height: 16),
           RecommendedRow(
             title: t.similarProducts,
+            inset: 0,
             load: () => recommendations.relatedProducts(p.id),
             cart: cart,
             onOpen: (other) => Navigator.of(context).push(

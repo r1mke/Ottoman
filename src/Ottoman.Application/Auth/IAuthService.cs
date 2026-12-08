@@ -22,6 +22,9 @@ public interface IAuthService
 
     Task<AuthResult<bool>> ChangePasswordAsync(string userId, ChangePasswordRequest request, CancellationToken ct);
 
+    /// <summary>A client changes their own sign-in address. Staff addresses are changed by the admin.</summary>
+    Task<AuthResult<bool>> ChangeEmailAsync(string userId, ChangeEmailRequest request, CancellationToken ct);
+
     Task<UserDto?> GetProfileAsync(string userId, CancellationToken ct);
 
     Task<UserDto?> UpdateProfileAsync(string userId, UpdateProfileRequest request, CancellationToken ct);

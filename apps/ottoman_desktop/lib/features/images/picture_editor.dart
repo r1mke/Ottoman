@@ -313,7 +313,7 @@ class _AddTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: CustomPaint(
-        painter: _DashedBorderPainter(color: color, radius: 14),
+        painter: DashedBorderPainter(color: color, radius: 14),
         child: SizedBox(
           width: size,
           height: size,
@@ -350,8 +350,9 @@ class _AddTile extends StatelessWidget {
   }
 }
 
-class _DashedBorderPainter extends CustomPainter {
-  const _DashedBorderPainter({required this.color, required this.radius});
+/// A rounded dashed outline: marks a place where a picture can be added.
+class DashedBorderPainter extends CustomPainter {
+  const DashedBorderPainter({required this.color, required this.radius});
 
   final Color color;
   final double radius;
@@ -379,6 +380,6 @@ class _DashedBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorderPainter old) =>
+  bool shouldRepaint(DashedBorderPainter old) =>
       old.color != color || old.radius != radius;
 }

@@ -12,7 +12,9 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
 {
     public DbSet<EmployeeProfile> EmployeeProfiles => Set<EmployeeProfile>();
     public DbSet<EmployeeService> EmployeeServices => Set<EmployeeService>();
-    public DbSet<ServiceInclude> ServiceIncludes => Set<ServiceInclude>();
+    public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
+    public DbSet<City> Cities => Set<City>();
+    public DbSet<ServiceCategoryLink> ServiceCategoryLinks => Set<ServiceCategoryLink>();
     public DbSet<WorkingHours> WorkingHours => Set<WorkingHours>();
     public DbSet<TimeOff> TimeOff => Set<TimeOff>();
     public DbSet<SalonSettings> SalonSettings => Set<SalonSettings>();
@@ -76,6 +78,7 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
             e.HasOne<AppUser>().WithOne().HasForeignKey<EmployeeProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Title).WithMany().HasForeignKey(x => x.TitleId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Bio).HasMaxLength(FieldLimits.Bio);
+            e.Property(x => x.DeletedEmail).HasMaxLength(FieldLimits.Email);
             e.HasMany(x => x.WorkingHours).WithOne().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.TimeOff).WithOne().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -87,12 +90,22 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
             e.HasOne(x => x.Service).WithMany(x => x.Employees).HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
         });
 
-        b.Entity<ServiceInclude>(e =>
+        b.Entity<ServiceCategory>(e =>
         {
-            e.HasKey(x => new { x.ServiceId, x.IncludedServiceId });
-            e.HasOne(x => x.Service).WithMany(x => x.Includes).HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(x => x.Included).WithMany().HasForeignKey(x => x.IncludedServiceId).OnDelete(DeleteBehavior.Restrict);
-            e.ToTable(t => t.HasCheckConstraint("CK_ServiceInclude_NotSelf", "[ServiceId] <> [IncludedServiceId]"));
+            e.Property(x => x.Name).HasMaxLength(FieldLimits.ShortName);
+            e.HasIndex(x => x.Name).IsUnique();
+        });
+        b.Entity<City>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(FieldLimits.ShortName);
+            e.HasIndex(x => x.Name).IsUnique();
+        });
+        b.Entity<ServiceCategoryLink>(e =>
+        {
+            e.HasKey(x => new { x.ServiceId, x.CategoryId });
+            e.HasOne(x => x.Service).WithMany(x => x.Categories).HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Cascade);
+            // A category in use cannot be removed.
+            e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<WorkingHours>().HasIndex(x => new { x.EmployeeId, x.DayOfWeek });
@@ -257,7 +270,8 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
             e.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Note).HasMaxLength(FieldLimits.Note);
             e.Property(x => x.DeliveryAddress).HasMaxLength(Ottoman.Domain.Orders.DeliveryRules.MaxAddressLength);
-            e.Property(x => x.DeliveryCity).HasMaxLength(Ottoman.Domain.Orders.DeliveryRules.MaxCityLength);
+            // A city that orders were delivered to cannot be removed.
+            e.HasOne(x => x.DeliveryCity).WithMany().HasForeignKey(x => x.DeliveryCityId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.DeliveryPhone).HasMaxLength(FieldLimits.Phone);
             e.Property(x => x.CancelReason).HasMaxLength(Ottoman.Domain.Reservations.CancellationRules.MaxReasonLength);
             e.Property(x => x.TotalPrice).HasPrecision(18, 2);

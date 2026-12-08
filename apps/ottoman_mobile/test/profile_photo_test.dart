@@ -132,6 +132,11 @@ Future<_Api> _openAccount(WidgetTester tester, _Chooser chooser) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Račun').last);
   await tester.pumpAndSettle();
+  // The account tab only shows the picture; it is changed on "edit profile".
+  expect(find.byKey(const Key('account_photo')), findsOneWidget);
+  expect(find.byKey(const Key('photo_change')), findsNothing);
+  await tester.tap(find.byKey(const Key('row_edit_profile')));
+  await tester.pumpAndSettle();
   return api;
 }
 

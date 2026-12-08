@@ -209,6 +209,7 @@ public class SeedTests(ApiFixture api)
     {
         var c = SeedCatalog.Load();
         var catalogNames = c.Products.Select(x => x.Name).ToList();
+        var serviceNames = c.Services.Select(x => x.Name).ToList(); // other classes add their own to the shared database
         var seen = await Query(async db => new
         {
             Products = await db.Products.CountAsync(),
@@ -218,7 +219,7 @@ public class SeedTests(ApiFixture api)
             LowStock = await db.Products.CountAsync(p => p.LowStockThreshold != null && p.Stock <= p.LowStockThreshold),
             Keys = await db.ProductImages.Select(i => i.FileKey).Take(50).ToListAsync(),
             BrandsWithLogo = await db.Brands.CountAsync(b => b.LogoKey != null),
-            ServicesWithoutPicture = await db.Services.CountAsync(s => s.ImageKey == null),
+            ServicesWithoutPicture = await db.Services.CountAsync(s => s.ImageKey == null && serviceNames.Contains(s.Name)),
             Gallery = await db.GalleryItems.CountAsync(),
             Haircuts = await db.HaircutCategories.CountAsync(),
             Sections = await db.ShopSections.Select(s => s.Kind).ToListAsync(),

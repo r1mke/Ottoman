@@ -94,6 +94,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     labelText: t.email,
+                    helperText: t.emailIsYourLogin,
                     counterText: '',
                   ),
                   validator: (v) => Validators.email(t, v),
@@ -103,6 +104,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   key: const Key('reg_phone'),
                   controller: _phone,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: const [PhoneInputFormatter()],
                   maxLength: FieldLimits.phone,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(

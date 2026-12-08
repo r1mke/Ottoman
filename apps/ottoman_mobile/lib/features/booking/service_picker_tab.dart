@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
+import 'recommended_mark.dart';
 import 'slot_picker_page.dart';
 
 /// Step 2 of booking: one or more services of the barber chosen in step 1, with the total price and time.
@@ -12,6 +13,7 @@ class ServicePickerTab extends StatefulWidget {
     required this.catalog,
     required this.reservations,
     required this.reviews,
+    required this.recommendations,
     required this.employee,
     required this.onBooked,
   });
@@ -22,6 +24,7 @@ class ServicePickerTab extends StatefulWidget {
   final CatalogApi catalog;
   final ReservationsApi reservations;
   final ReviewsApi reviews;
+  final RecommendationsApi recommendations;
 
   /// Called after a successful booking so other tabs can refresh.
   final VoidCallback onBooked;
@@ -37,6 +40,12 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
   late final Future<Map<String, ReviewSummary>> _ratings = widget.reviews
       .summary(ReviewTarget.service)
       .catchError((_) => <String, ReviewSummary>{});
+
+  /// Service id to the reason, only among this barber's services (the server filters by barber).
+  late final Future<Map<int, String>> _reasons = widget.recommendations
+      .services(employeeId: widget.employee.id, count: 3)
+      .then((picks) => {for (final p in picks) p.item.id: p.reason})
+      .catchError((_) => <int, String>{});
 
   void _continue(List<Service> chosen) {
     Navigator.of(context).push(
@@ -90,7 +99,9 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, i) {
                     final s = services[i];
-                    final inside = picking.containedIn(s.id, _selected);
+                    final replaces = _selected.contains(s.id)
+                        ? const <Service>[]
+                        : picking.replacedBy(s.id, _selected);
                     return Card(
                       child: CheckboxListTile(
                         key: Key('service_${s.id}'),
@@ -103,15 +114,13 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                             fallbackIcon: Icons.content_cut,
                           ),
                         ),
-                        value: _selected.contains(s.id) || inside != null,
-                        // Already part of a chosen combination: shown ticked and locked, with the reason below.
-                        onChanged: inside != null
-                            ? null
-                            : (v) => setState(
-                                () => v!
-                                    ? picking.add(_selected, s.id)
-                                    : _selected.remove(s.id),
-                              ),
+                        value: _selected.contains(s.id),
+                        // Same category as a chosen one: choosing this swaps them (the note below says so).
+                        onChanged: (v) => setState(
+                          () => v!
+                              ? picking.add(_selected, s.id)
+                              : _selected.remove(s.id),
+                        ),
                         title: Text(
                           s.name,
                           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -123,8 +132,24 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                               [
                                 if (s.description != null) s.description!,
                                 '${t.minutesShort(s.durationMinutes)} · ${s.price.toStringAsFixed(2)} ${t.currencyShort}',
-                                if (inside != null) t.includedInService(inside.name),
+                                if (replaces.isNotEmpty)
+                                  t.replacesService(
+                                    replaces.map((x) => x.name).join(', '),
+                                  ),
                               ].join('\n'),
+                            ),
+                            FutureBuilder<Map<int, String>>(
+                              future: _reasons,
+                              builder: (context, snap) {
+                                final reason = snap.data?[s.id];
+                                if (reason == null) {
+                                  return const SizedBox.shrink();
+                                }
+                                return RecommendedMark(
+                                  key: Key('reco_service_${s.id}'),
+                                  reason: reason,
+                                );
+                              },
                             ),
                             FutureBuilder<Map<String, ReviewSummary>>(
                               future: _ratings,

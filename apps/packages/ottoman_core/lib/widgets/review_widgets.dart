@@ -6,6 +6,7 @@ import '../notifications/notification_labels.dart';
 import '../reviews/reviews_api.dart';
 import '../validation/field_limits.dart';
 import '../validation/validators.dart';
+import 'dialog_actions.dart';
 import 'dialog_header.dart';
 import 'star_rating.dart';
 
@@ -141,18 +142,14 @@ class _ReviewDialogState extends State<_ReviewDialog> {
             ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(t.cancel),
-        ),
-        FilledButton(
-          key: const Key('review_save'),
-          style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-          onPressed: _busy ? null : _save,
-          child: Text(t.save),
-        ),
-      ],
+      actions: dialogActions(
+        context,
+        cancelLabel: t.cancel,
+        onCancel: () => Navigator.pop(context, false),
+        confirmKey: const Key('review_save'),
+        confirmLabel: t.save,
+        onConfirm: _busy ? null : _save,
+      ),
     );
   }
 }

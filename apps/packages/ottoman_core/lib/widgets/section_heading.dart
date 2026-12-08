@@ -10,9 +10,13 @@ class SectionHeading extends StatelessWidget {
     this.top = 36,
     this.centered = false,
     this.trailing,
+    this.side = 20,
   });
 
   final String text;
+
+  /// Space left and right; 0 inside a page that already has its own margin.
+  final double side;
 
   /// The small amber text above the title; left out when null or empty.
   final String? eyebrow;
@@ -41,7 +45,7 @@ class SectionHeading extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, top, 20, 16),
+      padding: EdgeInsets.fromLTRB(side, top, side, 16),
       child: Column(
         crossAxisAlignment: align,
         children: [

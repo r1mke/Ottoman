@@ -121,16 +121,36 @@ public static class EmailTemplate
     /// <summary>The Content-Id of the logo a sender attaches to every message built by <see cref="Html"/>.</summary>
     public const string LogoContentId = "ottoman-logo";
 
+    private const string Ink = "#14181d";
+    private const string Amber = "#e0a43a";
+    private const string Font = "'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+    /// <summary>
+    /// Tables and inline styles on purpose: mail clients (Outlook, Gmail) drop style sheets and modern layout.
+    /// </summary>
     public static string Html(string title, string body)
     {
+        var heading = WebUtility.HtmlEncode(title);
         var paragraphs = body.Replace("\r", "").Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
-            .Select(p => $"<p style=\"margin:0 0 14px;line-height:1.5\">{WebUtility.HtmlEncode(p).Replace("\n", "<br>")}</p>");
-        return "<!doctype html><html><body style=\"margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b\">" +
-               "<div style=\"max-width:560px;margin:24px auto;background:#fff;border-radius:12px;padding:28px\">" +
+            .Select(p => $"<p style=\"margin:0 0 16px;font-size:15px;line-height:1.65;color:#45454f\">{WebUtility.HtmlEncode(p).Replace("\n", "<br>")}</p>");
+        const string table = "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"";
+        return "<!doctype html><html lang=\"bs\"><head><meta charset=\"utf-8\">" +
+               "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+               "<meta name=\"color-scheme\" content=\"light\"></head>" +
+               $"<body style=\"margin:0;padding:0;background:#f2f1ee;font-family:{Font};color:{Ink}\">" +
+               $"{table} style=\"background:#f2f1ee\"><tr><td align=\"center\" style=\"padding:32px 12px\">" +
+               $"{table} style=\"max-width:560px;background:#ffffff;border:1px solid #e6e4df;border-radius:16px;overflow:hidden\">" +
+               $"<tr><td style=\"height:6px;background:{Amber};font-size:0;line-height:0\">&nbsp;</td></tr>" +
+               "<tr><td align=\"center\" style=\"padding:28px 32px 22px;border-bottom:1px solid #eeece7\">" +
                // The logo is attached to the mail itself (see the sender); the alt text is what shows when images are off.
-               $"<img src=\"cid:{LogoContentId}\" alt=\"OTTOMAN\" width=\"168\" style=\"display:block;margin-bottom:18px;font-weight:800;letter-spacing:3px\">" +
-               $"<h2 style=\"margin:0 0 16px;font-size:20px\">{WebUtility.HtmlEncode(title)}</h2>" +
+               $"<img src=\"cid:{LogoContentId}\" alt=\"OTTOMAN\" width=\"184\" style=\"display:block;border:0;font-weight:800;letter-spacing:3px\">" +
+               "</td></tr><tr><td style=\"padding:30px 32px 18px\">" +
+               $"<h1 style=\"margin:0 0 18px;font-size:22px;line-height:1.35;font-weight:700;color:{Ink}\">{heading}</h1>" +
                string.Concat(paragraphs) +
-               "</div></body></html>";
+               "</td></tr>" +
+               $"<tr><td align=\"center\" style=\"padding:20px 32px;background:{Ink};font-size:12px;line-height:1.6;color:#b9b9c2\">" +
+               $"<div style=\"color:{Amber};font-weight:700;letter-spacing:3px\">OTTOMAN</div>" +
+               "<div>Automatska poruka iz aplikacije Ottoman. Na nju nije potrebno odgovarati.</div>" +
+               "</td></tr></table></td></tr></table></body></html>";
     }
 }

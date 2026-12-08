@@ -45,22 +45,18 @@ class _ForgotPasswordDialogState extends State<ForgotPasswordDialog> {
           counterText: '',
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(t.cancel),
-        ),
-        TextButton(
+      actions: dialogActions(
+        context,
+        cancelLabel: t.cancel,
+        onCancel: () => Navigator.pop(context),
+        confirmLabel: t.save,
+        onConfirm: () => _done(haveCode: false),
+        extra: TextButton(
           key: const Key('have_code'),
           onPressed: () => _done(haveCode: true),
           child: Text(t.haveCode),
         ),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-          onPressed: () => _done(haveCode: false),
-          child: Text(t.save),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -167,18 +163,14 @@ class _ResetPasswordDialogState extends State<ResetPasswordDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(t.cancel),
-        ),
-        FilledButton(
-          key: const Key('reset_submit'),
-          style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-          onPressed: _busy ? null : _submit,
-          child: Text(t.save),
-        ),
-      ],
+      actions: dialogActions(
+        context,
+        cancelLabel: t.cancel,
+        onCancel: () => Navigator.pop(context, false),
+        confirmKey: const Key('reset_submit'),
+        confirmLabel: t.save,
+        onConfirm: _busy ? null : _submit,
+      ),
     );
   }
 }

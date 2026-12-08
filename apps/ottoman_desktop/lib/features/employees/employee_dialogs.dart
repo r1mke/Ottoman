@@ -98,6 +98,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
           widget.employee!.id,
           firstName: _first.text.trim(),
           lastName: _last.text.trim(),
+          email: nullIfEmpty(_email.text),
           phone: nullIfEmpty(_phone.text),
           titleId: _titleId!,
           gender: _gender,
@@ -128,6 +129,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
       reservations: reservations,
       message: e.message,
       clashes: clashes,
+      leavingEmployeeId: widget.employee?.id,
     );
   }
 
@@ -168,49 +170,6 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (_isNew) ...[
-                  TextFormField(
-                    key: const Key('emp_email'),
-                    controller: _email,
-                    maxLength: FieldLimits.email,
-                    decoration: InputDecoration(
-                      labelText: t.email,
-                      counterText: '',
-                    ),
-                    validator: (v) => Validators.email(t, v),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    key: const Key('emp_password'),
-                    controller: _password,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: t.password,
-                      helperText: t.passwordRules,
-                      helperMaxLines: 2,
-                    ),
-                    validator: (v) => Validators.newPassword(t, v),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                TextFormField(
-                  key: const Key('emp_phone'),
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  maxLength: FieldLimits.phone,
-                  decoration: InputDecoration(
-                    labelText: t.phone,
-                    counterText: '',
-                  ),
-                  validator: (v) => Validators.phone(t, v),
-                ),
-                const SizedBox(height: 12),
-                _TitleField(
-                  catalog: widget.catalog,
-                  value: _titleId,
-                  onChanged: (v) => setState(() => _titleId = v),
-                ),
-                const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   key: const Key('emp_gender'),
                   initialValue: _gender,
@@ -230,6 +189,25 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  key: const Key('emp_phone'),
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: const [PhoneInputFormatter()],
+                  maxLength: FieldLimits.phone,
+                  decoration: InputDecoration(
+                    labelText: t.phone,
+                    counterText: '',
+                  ),
+                  validator: (v) => Validators.phone(t, v),
+                ),
+                const SizedBox(height: 12),
+                _TitleField(
+                  catalog: widget.catalog,
+                  value: _titleId,
+                  onChanged: (v) => setState(() => _titleId = v),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
                   key: const Key('emp_bio'),
                   controller: _bio,
                   decoration: InputDecoration(labelText: t.bio),
@@ -237,23 +215,6 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                   maxLength: FieldLimits.bio,
                   validator: (v) => Validators.text(t, v, max: FieldLimits.bio),
                 ),
-                if (!_isNew)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const Key('emp_change_password'),
-                      onPressed: _busy ? null : _changePassword,
-                      icon: const Icon(Icons.lock_reset_outlined, size: 18),
-                      label: Text(t.setPasswordTitle),
-                    ),
-                  ),
-                if (!_isNew)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(t.active),
-                    value: _active,
-                    onChanged: (v) => setState(() => _active = v),
-                  ),
                 if (!_isNew) ...[
                   const SizedBox(height: 8),
                   PictureEditor(
@@ -279,6 +240,45 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                     },
                   ),
                 ],
+                if (!_isNew)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t.active),
+                    value: _active,
+                    onChanged: (v) => setState(() => _active = v),
+                  ),
+                const SizedBox(height: 16),
+                FormSectionTitle(t.loginDetails),
+                TextFormField(
+                  key: const Key('emp_email'),
+                  controller: _email,
+                  maxLength: FieldLimits.email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: t.email,
+                    counterText: '',
+                  ),
+                  validator: (v) => Validators.email(t, v),
+                ),
+                const SizedBox(height: 12),
+                if (_isNew) ...[
+                  TextFormField(
+                    key: const Key('emp_password'),
+                    controller: _password,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: t.password,
+                      helperText: t.passwordRules,
+                      helperMaxLines: 2,
+                    ),
+                    validator: (v) => Validators.newPassword(t, v),
+                  ),
+                ],
+                if (!_isNew)
+                  ChangePasswordButton(
+                    key: const Key('emp_change_password'),
+                    onPressed: _busy ? null : _changePassword,
+                  ),
                 if (_error != null)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -736,11 +736,56 @@ class _TitleFieldState extends State<_TitleField> {
   }
 }
 
-/// Add and remove titles of the shared list. Pops with the id of the title added last, so the form can select it.
-class TitleListDialog extends StatefulWidget {
-  const TitleListDialog({super.key, required this.catalog});
+/// A short list of names the admin keeps (barber titles, service categories).
+class NameList {
+  /// The list behind one of the server's reference endpoints.
+  factory NameList.reference(
+    ReferenceListApi api, {
+    required String title,
+    required String newLabel,
+    required String inUseHint,
+  }) => NameList(
+    title: title,
+    newLabel: newLabel,
+    inUseHint: inUseHint,
+    load: () async => [
+      for (final x in await api.all()) (id: x.id, name: x.name, inUse: x.inUse),
+    ],
+    add: (name) async => (await api.add(name)).id,
+    rename: api.rename,
+    delete: api.delete,
+  );
 
-  final CatalogApi catalog;
+  const NameList({
+    required this.title,
+    required this.newLabel,
+    required this.inUseHint,
+    required this.load,
+    required this.add,
+    required this.rename,
+    required this.delete,
+  });
+
+  final String title;
+  final String newLabel;
+  final String inUseHint;
+  final Future<List<({int id, String name, int inUse})>> Function() load;
+
+  /// Returns the id of the new entry.
+  final Future<int> Function(String name) add;
+  final Future<void> Function(int id, String name) rename;
+  final Future<void> Function(int id) delete;
+}
+
+/// Add, rename and remove entries of a [NameList] (barber titles unless another list is given). Pops with the id of
+/// the entry added last, so the form can select it.
+class TitleListDialog extends StatefulWidget {
+  const TitleListDialog({super.key, this.catalog, this.list})
+    : assert(catalog != null || list != null);
+
+  /// Needed only for the titles list (no [list] given).
+  final CatalogApi? catalog;
+  final NameList Function(AppLocalizations t)? list;
 
   @override
   State<TitleListDialog> createState() => _TitleListDialogState();
@@ -748,14 +793,32 @@ class TitleListDialog extends StatefulWidget {
 
 class _TitleListDialogState extends State<TitleListDialog> {
   final _name = TextEditingController();
-  List<EmployeeTitle>? _titles;
+  List<({int id, String name, int inUse})>? _titles;
   int? _lastAdded;
   String? _error;
   bool _busy = false;
 
+  NameList? _source;
+
+  NameList _titleList(AppLocalizations t) => NameList(
+    title: t.manageTitles,
+    newLabel: t.newTitle,
+    inUseHint: t.titleInUseHint,
+    load: () async => [
+      for (final x in await widget.catalog!.employeeTitles())
+        (id: x.id, name: x.name, inUse: x.inUse),
+    ],
+    add: (name) async => (await widget.catalog!.addEmployeeTitle(name)).id,
+    rename: (id, name) => widget.catalog!.updateEmployeeTitle(id, name),
+    delete: (id) => widget.catalog!.deleteEmployeeTitle(id),
+  );
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_source != null) return;
+    final t = AppLocalizations.of(context);
+    _source = widget.list?.call(t) ?? _titleList(t);
     _reload();
   }
 
@@ -767,7 +830,7 @@ class _TitleListDialogState extends State<TitleListDialog> {
 
   Future<void> _reload() async {
     try {
-      final titles = await widget.catalog.employeeTitles();
+      final titles = await _source!.load();
       if (mounted) setState(() => _titles = titles);
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -793,20 +856,19 @@ class _TitleListDialogState extends State<TitleListDialog> {
     final name = _name.text.trim();
     if (name.isEmpty) return;
     await _run(() async {
-      final created = await widget.catalog.addEmployeeTitle(name);
-      _lastAdded = created.id;
+      _lastAdded = await _source!.add(name);
       _name.clear();
     });
   }
 
-  Future<void> _rename(EmployeeTitle x) async {
+  Future<void> _rename(({int id, String name, int inUse}) x) async {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _RenameTitleDialog(current: x.name),
     );
     final clean = name?.trim() ?? '';
     if (clean.isEmpty || clean == x.name || !mounted) return;
-    await _run(() => widget.catalog.updateEmployeeTitle(x.id, clean));
+    await _run(() => _source!.rename(x.id, clean));
   }
 
   @override
@@ -814,7 +876,7 @@ class _TitleListDialogState extends State<TitleListDialog> {
     final t = AppLocalizations.of(context);
     final titles = _titles;
     return AlertDialog(
-      title: DialogHeader(t.manageTitles),
+      title: DialogHeader(_source!.title),
       content: SizedBox(
         width: 440,
         height: 420,
@@ -834,7 +896,7 @@ class _TitleListDialogState extends State<TitleListDialog> {
                       required isFocused,
                       maxLength,
                     }) => null,
-                    decoration: InputDecoration(labelText: t.newTitle),
+                    decoration: InputDecoration(labelText: _source!.newLabel),
                     onSubmitted: (_) => _busy ? null : _add(),
                   ),
                 ),
@@ -882,7 +944,7 @@ class _TitleListDialogState extends State<TitleListDialog> {
                                 IconButton(
                                   key: Key('title_delete_${x.id}'),
                                   tooltip: x.inUse > 0
-                                      ? t.titleInUseHint
+                                      ? _source!.inUseHint
                                       : t.delete,
                                   icon: const Icon(Icons.delete_outline),
                                   onPressed: _busy || x.inUse > 0
@@ -898,8 +960,7 @@ class _TitleListDialogState extends State<TitleListDialog> {
                                           );
                                           if (!ok) return;
                                           await _run(
-                                            () => widget.catalog
-                                                .deleteEmployeeTitle(x.id),
+                                            () => _source!.delete(x.id),
                                           );
                                         },
                                 ),

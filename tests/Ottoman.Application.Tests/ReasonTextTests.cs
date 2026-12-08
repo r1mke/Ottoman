@@ -14,7 +14,7 @@ public class ReasonTextTests
     {
         var r = ReasonText.Compose(Similar("Voskovi", "Dandy"), "Dandy Pomade", RecommendedKind.Product);
 
-        r.Text.Should().Be("Jer ste kupili „Dandy Pomade“ - ista kategorija (Voskovi), isti brend (Dandy)");
+        r.Text.Should().Be("Jer ste kupili „Dandy Pomade“");
         r.Kind.Should().Be("SimilarToInterest");
         r.SourceName.Should().Be("Dandy Pomade");
     }
@@ -27,14 +27,12 @@ public class ReasonTextTests
         ReasonText.Compose(Similar(), "Fade", kind).Text.Should().Be(expected);
 
     [Fact]
-    public void Only_facts_that_were_found_are_stated()
+    public void The_client_is_told_only_the_main_reason_never_the_comparison_details()
     {
         ReasonText.Compose(Similar(words: ["šišanje", "fade"]), "Fade šišanje", RecommendedKind.Service).Text
-            .Should().Be("Jer ste koristili uslugu „Fade šišanje“ - slični pojmovi: šišanje, fade")
-            .And.NotContain("kategorija").And.NotContain("brend");
-
+            .Should().Be("Jer ste koristili uslugu „Fade šišanje“");
         ReasonText.Compose(Similar(band: true), "X", RecommendedKind.Product).Text
-            .Should().Be("Jer ste kupili „X“ - slična cijena");
+            .Should().Be("Jer ste kupili „X“");
     }
 
     [Fact]
@@ -42,7 +40,7 @@ public class ReasonTextTests
     {
         var r = ReasonText.Compose(new Reason(ReasonKind.SimilarToItem, 5, "Njega brade", null, false, []), "Ulje za bradu", RecommendedKind.Product);
 
-        r.Text.Should().Be("Slično kao „Ulje za bradu“ - ista kategorija (Njega brade)");
+        r.Text.Should().Be("Slično kao „Ulje za bradu“");
     }
 
     [Fact]
@@ -50,6 +48,6 @@ public class ReasonTextTests
     {
         ReasonText.Compose(Reason.Popular, null, RecommendedKind.Product).Text.Should().StartWith("Popularno u salonu");
         ReasonText.Compose(Similar("Voskovi"), null, RecommendedKind.Product).Text
-            .Should().Be("Slično onome što ste već birali - ista kategorija (Voskovi)");
+            .Should().Be("Slično onome što ste već birali");
     }
 }

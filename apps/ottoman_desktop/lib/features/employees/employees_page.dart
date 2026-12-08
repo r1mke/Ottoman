@@ -3,6 +3,7 @@ import 'package:ottoman_core/ottoman_core.dart';
 
 import '../../widgets/account_lock.dart';
 import '../../widgets/list_search_field.dart';
+import 'affected_bookings_dialog.dart';
 import 'employee_dialogs.dart';
 import 'time_off_dialog.dart';
 
@@ -38,6 +39,62 @@ class _EmployeesPageState extends State<EmployeesPage> {
       unlock: () => widget.catalog.unlockEmployee(e.id),
     );
     if (unlocked && mounted) _refresh();
+  }
+
+  /// Same icon as in the services list.
+  Future<void> _toggle(Employee e) => _change(
+    e.id,
+    () => widget.catalog.updateEmployee(
+      e.id,
+      firstName: e.firstName,
+      lastName: e.lastName,
+      phone: e.phone,
+      titleId: e.titleId!,
+      bio: e.bio,
+      isActive: !e.isActive,
+    ),
+  );
+
+  Future<void> _delete(Employee e) async {
+    final t = AppLocalizations.of(context);
+    final ok = await confirmAction(
+      context,
+      title: t.deleteEmployeeTitle,
+      message: t.deleteEmployeeConfirm(e.fullName),
+      confirmLabel: t.delete,
+    );
+    if (ok && mounted) {
+      await _change(e.id, () => widget.catalog.deleteEmployee(e.id));
+    }
+  }
+
+  /// Runs a change; one blocked by future bookings lists them and is repeated once they are handled.
+  Future<void> _change(
+    String employeeId,
+    Future<Object?> Function() action,
+  ) async {
+    try {
+      await action();
+      if (mounted) _refresh();
+    } on AppException catch (error) {
+      if (!mounted) return;
+      final clashes = BookingClash.fromError(error);
+      final reservations = widget.reservations;
+      if (clashes.isNotEmpty && reservations != null) {
+        final handled = await resolveAffectedBookings(
+          context,
+          catalog: widget.catalog,
+          reservations: reservations,
+          message: error.message,
+          clashes: clashes,
+          leavingEmployeeId: employeeId,
+        );
+        if (handled && mounted) return _change(employeeId, action);
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.detail)));
+    }
   }
 
   @override
@@ -119,6 +176,22 @@ class _EmployeesPageState extends State<EmployeesPage> {
                                 reservations: widget.reservations,
                               ),
                             ),
+                          ),
+                          IconButton(
+                            key: Key('toggle_employee_${e.id}'),
+                            tooltip: e.isActive ? t.deactivate : t.active,
+                            icon: Icon(
+                              e.isActive
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                            ),
+                            onPressed: () => _toggle(e),
+                          ),
+                          IconButton(
+                            key: Key('delete_employee_${e.id}'),
+                            tooltip: t.delete,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _delete(e),
                           ),
                           IconButton(
                             key: Key('assign_btn_${e.id}'),

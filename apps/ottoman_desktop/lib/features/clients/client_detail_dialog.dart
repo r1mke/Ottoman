@@ -156,19 +156,6 @@ class _ClientDetailDialogState extends State<ClientDetailDialog> {
                               color: WorkspaceColors.muted,
                             ),
                           ),
-                          TextButton.icon(
-                            key: const Key('client_change_password'),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                            ),
-                            onPressed: _busy ? null : () => _setPassword(c),
-                            icon: const Icon(
-                              Icons.lock_reset_outlined,
-                              size: 18,
-                            ),
-                            label: Text(t.setPasswordTitle),
-                          ),
                         ],
                       ),
                     ),
@@ -202,6 +189,12 @@ class _ClientDetailDialogState extends State<ClientDetailDialog> {
                       style: const TextStyle(color: WorkspaceColors.danger),
                     ),
                   ),
+                const SizedBox(height: 16),
+                FormSectionTitle(t.loginDetails),
+                ChangePasswordButton(
+                  key: const Key('client_change_password'),
+                  onPressed: _busy ? null : () => _setPassword(c),
+                ),
                 const SizedBox(height: 16),
                 _StatsRow(stats: c.stats, t: t),
                 const SizedBox(height: 16),

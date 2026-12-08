@@ -44,7 +44,8 @@ public record UpdateEmployeeRequest(
     bool IsActive,
     string? Gender = null,
     double? PhotoZoom = null,
-    int? TitleId = null);
+    int? TitleId = null,
+    string? Email = null);
 
 /// <summary>What a barber may change about themselves. Title, services, working hours and status stay with the admin.</summary>
 public record UpdateOwnEmployeeProfileRequest(string? Gender, string? Bio, double? PhotoZoom);
@@ -183,6 +184,8 @@ public class UpdateEmployeeRequestValidator : AbstractValidator<UpdateEmployeeRe
     {
         RuleFor(x => x.FirstName).PersonName().WithName("Ime");
         RuleFor(x => x.LastName).PersonName().WithName("Prezime");
+        // Absent means the address stays as it is.
+        RuleFor(x => x.Email!).ValidEmail().When(x => x.Email is not null).WithName("Email");
         RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
         RuleFor(x => x).Must(x => EmployeeTitleChoice.Given(x.TitleId, x.Title)).WithName("Titula").WithMessage(EmployeeTitleChoice.Missing);
         RuleFor(x => x.Title).MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
@@ -257,6 +260,11 @@ public interface IEmployeeService
 
     /// <summary>Refused (with the list) while deactivating would leave future bookings with an inactive barber.</summary>
     Task<ScheduleChangeOutcome<EmployeeDto>> UpdateAsync(string id, UpdateEmployeeRequest request, CancellationToken ct);
+    /// <summary>
+    /// Soft delete: the barber disappears from the apps and cannot sign in, the history stays. Refused (with the list)
+    /// while they still have future bookings.
+    /// </summary>
+    Task<ScheduleChangeOutcome<bool>> DeleteAsync(string id, CancellationToken ct);
     Task<Result<EmployeeDto>> SetServicesAsync(string id, IReadOnlyList<int> serviceIds, CancellationToken ct);
 
     Task<Result<IReadOnlyList<WorkingHoursDto>>> GetWorkingHoursAsync(string id, CancellationToken ct);

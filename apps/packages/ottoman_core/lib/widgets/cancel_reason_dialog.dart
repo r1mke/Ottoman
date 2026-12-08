@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../validation/field_limits.dart';
+import 'dialog_actions.dart';
 import 'dialog_header.dart';
 
 /// Asks to confirm a cancellation and for the reason. Returns the trimmed reason (empty when it was optional and
@@ -102,15 +103,14 @@ class _CancelReasonDialogState extends State<_CancelReasonDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(t.no)),
-        FilledButton(
-          key: const Key('confirm_cancel'),
-          style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-          onPressed: _confirm,
-          child: Text(t.yes),
-        ),
-      ],
+      actions: dialogActions(
+        context,
+        cancelLabel: t.no,
+        onCancel: () => Navigator.pop(context),
+        confirmKey: const Key('confirm_cancel'),
+        confirmLabel: t.yes,
+        onConfirm: _confirm,
+      ),
     );
   }
 }

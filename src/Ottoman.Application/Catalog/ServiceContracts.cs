@@ -11,7 +11,7 @@ public record ServiceDto(
     int DurationMinutes,
     string? ImageUrl,
     bool IsActive,
-    IReadOnlyList<int>? IncludedServiceIds = null);
+    IReadOnlyList<int>? CategoryIds = null);
 
 public record ServiceUpsertRequest(
     string Name,
@@ -19,7 +19,7 @@ public record ServiceUpsertRequest(
     decimal Price,
     int DurationMinutes,
     bool IsActive = true,
-    IReadOnlyList<int>? IncludedServiceIds = null);
+    IReadOnlyList<int>? CategoryIds = null);
 
 public class ServiceUpsertRequestValidator : AbstractValidator<ServiceUpsertRequest>
 {

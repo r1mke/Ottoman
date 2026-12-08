@@ -103,6 +103,7 @@ Future<_Api> _open(WidgetTester tester) async {
         body: NotificationsPage(
           api: NotificationsApi(client),
           reservations: ReservationsApi(client),
+          catalog: CatalogApi(client),
           chooser: _Chooser(),
         ),
       ),

@@ -76,11 +76,11 @@ class _ProductsPageState extends State<ProductsPage> {
   }
 
   Future<void> _adjust(Product p) async {
-    final saved = await showDialog<bool>(
+    final updated = await showDialog<Product>(
       context: context,
       builder: (_) => StockDialog(shop: widget.shop, product: p),
     );
-    if (saved == true) _refresh();
+    if (updated != null) _refresh();
   }
 
   Future<void> _toggle(Product p) async {

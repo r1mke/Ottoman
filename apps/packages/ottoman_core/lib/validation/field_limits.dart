@@ -46,8 +46,6 @@ abstract final class FieldLimits {
   // Delivery (DeliveryRules on the server)
   static const deliveryAddressMin = 5;
   static const deliveryAddressMax = 200;
-  static const deliveryCityMin = 2;
-  static const deliveryCityMax = 80;
 
   /// A search term typed above a list.
   static const search = 100;

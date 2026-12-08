@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'dialog_actions.dart';
 import 'dialog_header.dart';
 
 /// Asks before an action that cannot be taken back (delete, hand over, send to many people).
@@ -18,18 +19,15 @@ Future<bool> confirmAction(
     builder: (ctx) => AlertDialog(
       title: DialogHeader(title),
       content: Text(message, key: const Key('confirm_action_text')),
-      actions: [
-        TextButton(
-          key: const Key('confirm_action_cancel'),
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(t.cancel),
-        ),
-        FilledButton(
-          key: confirmKey,
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
-        ),
-      ],
+      actions: dialogActions(
+        ctx,
+        cancelKey: const Key('confirm_action_cancel'),
+        cancelLabel: t.cancel,
+        onCancel: () => Navigator.pop(ctx, false),
+        confirmKey: confirmKey,
+        confirmLabel: confirmLabel,
+        onConfirm: () => Navigator.pop(ctx, true),
+      ),
     ),
   );
   return ok == true;

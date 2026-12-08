@@ -93,6 +93,18 @@ class _Api implements HttpClientAdapter {
         ],
         'totalCount': 1,
       };
+    } else if (path.endsWith('/employees')) {
+      body = [
+        {
+          'id': 'e7',
+          'firstName': 'Novi',
+          'lastName': 'Frizer',
+          'title': 'Frizer',
+          'isActive': true,
+          'serviceIds': <int>[],
+          'email': 'novi@x.ba',
+        },
+      ];
     } else {
       body = [];
     }
@@ -249,6 +261,31 @@ void main() {
       expect(sent['targetUserId'], 'c9');
     },
   );
+
+  testWidgets('a personal message can go to a barber found by the search', (
+    tester,
+  ) async {
+    final api = await _open(tester);
+
+    await tester.tap(find.byKey(const Key('audience')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jedan korisnik').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('msg_title')), 'Dobrodošli');
+    await tester.enterText(find.byKey(const Key('msg_body')), 'Zdravo');
+    await tester.enterText(find.byKey(const Key('target_search')), 'novi');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('target_e7')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('msg_send')));
+    await tester.tap(find.byKey(const Key('msg_send')));
+    await tester.pumpAndSettle();
+
+    expect(api.where('GET', '/employees').last.queryParameters['search'], 'novi');
+    final sent = api.where('POST', '/announcements').single.data as Map;
+    expect(sent['targetUserId'], 'e7');
+  });
 
   testWidgets('a server refusal is shown and the text is kept', (tester) async {
     final api = await _open(tester);

@@ -1,3 +1,4 @@
+import '../catalog/reference_list.dart';
 import '../network/api_client.dart';
 import '../reservations/reservation_models.dart';
 import 'shop_models.dart';
@@ -15,6 +16,9 @@ class ShopApi {
   ShopApi(this._api);
 
   final ApiClient _api;
+
+  /// The cities orders are delivered to; the checkout reads them, the admin keeps them.
+  ReferenceListApi get cities => ReferenceListApi(_api, '/api/v1/cities');
 
   // ---- products
 

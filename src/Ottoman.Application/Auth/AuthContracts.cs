@@ -14,6 +14,8 @@ public record ResetPasswordRequest(string Email, string Token, string NewPasswor
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
+public record ChangeEmailRequest(string NewEmail, string CurrentPassword);
+
 public record UpdateProfileRequest(string FirstName, string LastName, string? Phone);
 
 /// <summary>How close the caller's current picture crops around the face, 1 (Cloudinary's default) to 2.</summary>

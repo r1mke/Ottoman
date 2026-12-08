@@ -473,6 +473,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get deleteEmployeeTitle => 'Delete employee';
+
+  @override
+  String deleteEmployeeConfirm(String name) {
+    return 'Delete $name? They can no longer sign in or be booked; past appointments and reviews stay. The e-mail address becomes free for a new account. This cannot be undone from the app.';
+  }
+
+  @override
+  String get recommendedLabel => 'Recommended';
+
+  @override
+  String get loginDetails => 'Sign-in details';
+
+  @override
   String get setPasswordTitle => 'Change password';
 
   @override
@@ -517,16 +531,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restock => 'Adjust stock';
 
   @override
-  String get serviceContains => 'Contains (already part of this service)';
+  String get serviceCategoriesLabel => 'Categories';
 
   @override
-  String includedInService(String name) {
-    return 'Included in \"$name\"';
+  String get serviceCategoriesHint =>
+      'One appointment takes at most one service of each category. A service without a category goes with anything.';
+
+  @override
+  String get manageCities => 'Delivery cities';
+
+  @override
+  String get newCity => 'New city';
+
+  @override
+  String get cityInUseHint => 'Orders go to this city';
+
+  @override
+  String get citiesNotLoaded => 'The list of cities did not load.';
+
+  @override
+  String get noDeliveryCities =>
+      'Delivery is not possible now: the salon has no city listed.';
+
+  @override
+  String get manageServiceCategories => 'Edit categories';
+
+  @override
+  String get newServiceCategory => 'New category';
+
+  @override
+  String get serviceCategoryInUseHint => 'Services are in this category';
+
+  @override
+  String replacesService(String name) {
+    return 'Replaces \"$name\"';
   }
-
-  @override
-  String get stockEditHint =>
-      'Change stock with the \"Adjust stock\" button in the product list.';
 
   @override
   String get stockChange => 'Stock change (e.g. 5 or -2)';
@@ -1648,6 +1687,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removePictureShort => 'Remove';
 
   @override
+  String get announcementPictureHint =>
+      'Optional · JPEG, PNG or WebP, up to 5 MB';
+
+  @override
+  String get searchRecipient => 'Search clients and employees';
+
+  @override
+  String get chooseRecipient => 'Choose a recipient';
+
+  @override
   String get salonLocation => 'Salon location on the map';
 
   @override
@@ -1854,6 +1903,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailOrUsername => 'Email or user name';
 
   @override
+  String get changeEmail => 'Change e-mail';
+
+  @override
+  String get newEmail => 'New e-mail address';
+
+  @override
+  String get emailChanged =>
+      'Your e-mail address was changed. Sign in with the new one from now on.';
+
+  @override
+  String get emailIsYourLogin => 'You will sign in with this address.';
+
+  @override
   String get noBarbers => 'No barbers are available right now.';
 
   @override
@@ -1893,7 +1955,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get affectedBookingsHint =>
-      'Move or cancel each appointment (the client is notified), then save the change again.';
+      'Move (to another time or barber) or cancel each appointment; the client is notified. Then save the change again.';
+
+  @override
+  String keepSameTime(String when) {
+    return 'Keep the same time: $when';
+  }
+
+  @override
+  String sameTimeTaken(String when) {
+    return 'This barber is not free at $when. Choose another time.';
+  }
+
+  @override
+  String noBarberForServices(String services) {
+    return 'No other active barber can take over this appointment ($services). Close this window and cancel it (the client is notified), or first assign the service to another barber.';
+  }
+
+  @override
+  String onlyCurrentBarber(String services) {
+    return 'No other active barber can take over this appointment ($services). You can move it with the same barber or cancel it.';
+  }
 
   @override
   String get affectedBookingsResolved =>
@@ -1948,7 +2030,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the delivery address (street and number).';
 
   @override
-  String get deliveryCityRequired => 'Enter the delivery city.';
+  String get deliveryCityRequired => 'Choose the delivery city.';
 
   @override
   String get deliveryPhoneRequired => 'Enter a phone number for the delivery.';
@@ -2020,8 +2102,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeOffToTime => 'To (time)';
 
   @override
-  String get timeOffInvalid =>
-      'Enter the date as dd.MM.yyyy. and the time as HH:mm.';
+  String get timeOffInvalid => 'Choose the dates and enter the time as HH:mm.';
 
   @override
   String get timeOffEndBeforeStart =>

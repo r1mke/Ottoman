@@ -20,6 +20,11 @@ public record PasswordResetRequested(string UserId, string Email, string FullNam
 /// </summary>
 public record PasswordResetIgnored;
 
+/// <param name="By">"Self", "Reset" (with a code from e-mail) or "Admin".</param>
+public record PasswordChanged(string UserId, string FullName, string By);
+
+public record EmailChanged(string UserId, string FullName, string OldEmail, string NewEmail);
+
 /// <param name="Confirmed">False when the salon reviews bookings by hand: the booking waits for a barber to confirm it.</param>
 public record ReservationCreated(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc, DateTime EndUtc, decimal TotalPrice, bool Confirmed = true);
 
@@ -37,7 +42,7 @@ public record ReservationAffectedByTimeOff(int ReservationId, string ClientId, s
 /// <param name="AwaitsConfirmation">The new time waits for the salon to confirm it.</param>
 public record ReservationRescheduled(
     int ReservationId, string ClientId, string EmployeeId, DateTime OldStartUtc, DateTime NewStartUtc,
-    string RescheduledBy = "Admin", bool AwaitsConfirmation = false);
+    string RescheduledBy = "Admin", bool AwaitsConfirmation = false, string? PreviousEmployeeId = null);
 
 /// <param name="Method">"Card" or "OnReceipt".</param>
 public record OrderPlaced(int OrderId, string ClientId, decimal TotalPrice, string Method);

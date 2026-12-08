@@ -4,10 +4,13 @@ import '../auth/auth_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../network/app_exception.dart';
 import '../validation/field_limits.dart';
+import '../validation/phone_input_formatter.dart';
 import '../validation/validators.dart';
+import 'dialog_actions.dart';
 import 'dialog_header.dart';
+import 'sign_in_section.dart';
 
-/// The signed-in person's own details (name, phone) and the way to change the password.
+/// The signed-in person's own details (name, phone) and, under them, the sign-in details.
 /// Shared by the mobile and the desktop app; the e-mail is shown but cannot be changed here.
 class ProfileForm extends StatefulWidget {
   const ProfileForm({super.key, required this.auth, this.photoSection});
@@ -97,16 +100,6 @@ class _ProfileFormState extends State<ProfileForm> {
           child: Column(
             children: [
               TextFormField(
-                key: const Key('profile_email'),
-                initialValue: user.email,
-                enabled: false,
-                decoration: InputDecoration(
-                  labelText: t.email,
-                  suffixIcon: const Icon(Icons.lock_outline, size: 18),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
                 key: const Key('profile_first'),
                 controller: _first,
                 maxLength: FieldLimits.personName,
@@ -122,16 +115,7 @@ class _ProfileFormState extends State<ProfileForm> {
                 validator: (v) => Validators.personName(t, v),
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('profile_phone'),
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                maxLength: FieldLimits.phone,
-                decoration: InputDecoration(labelText: t.phone),
-                validator: (v) => Validators.phone(t, v),
-              ),
               if (user.isStaff) ...[
-                const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   key: const Key('profile_gender'),
                   initialValue: _gender,
@@ -146,6 +130,18 @@ class _ProfileFormState extends State<ProfileForm> {
                   ],
                   onChanged: (v) => setState(() => _gender = v),
                 ),
+                const SizedBox(height: 16),
+              ],
+              TextFormField(
+                key: const Key('profile_phone'),
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                inputFormatters: const [PhoneInputFormatter()],
+                maxLength: FieldLimits.phone,
+                decoration: InputDecoration(labelText: t.phone),
+                validator: (v) => Validators.phone(t, v),
+              ),
+              if (user.isStaff) ...[
                 const SizedBox(height: 16),
                 TextFormField(
                   key: const Key('profile_bio'),
@@ -169,17 +165,164 @@ class _ProfileFormState extends State<ProfileForm> {
           onPressed: _busy ? null : _save,
           child: Text(t.saveChanges),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const Key('change_password'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
+        const SizedBox(height: 28),
+        FormSectionTitle(t.loginDetails),
+        KeyedSubtree(
+          // Rebuilt after a change, so the field shows the new address.
+          key: ValueKey(user.email),
+          child: TextFormField(
+            key: const Key('profile_email'),
+            initialValue: user.email,
+            enabled: false,
+            decoration: InputDecoration(
+              labelText: t.email,
+              suffixIcon: const Icon(Icons.lock_outline, size: 18),
+            ),
           ),
+        ),
+        const SizedBox(height: 12),
+        // Only a client changes their own address; a barber's is the admin's to change.
+        if (!user.isStaff) ...[
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('change_email'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () async {
+                await showChangeEmailDialog(context, widget.auth);
+                if (mounted) setState(() {});
+              },
+              icon: const Icon(Icons.alternate_email),
+              label: Text(t.changeEmail),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        ChangePasswordButton(
+          key: const Key('change_password'),
           onPressed: () => showChangePasswordDialog(context, widget.auth),
-          icon: const Icon(Icons.lock_outline),
-          label: Text(t.changePassword),
         ),
       ],
+    );
+  }
+}
+
+/// A client's own change of the sign-in address; asks for the current password.
+Future<void> showChangeEmailDialog(BuildContext context, AuthController auth) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => _ChangeEmailDialog(auth: auth),
+    );
+
+class _ChangeEmailDialog extends StatefulWidget {
+  const _ChangeEmailDialog({required this.auth});
+
+  final AuthController auth;
+
+  @override
+  State<_ChangeEmailDialog> createState() => _ChangeEmailDialogState();
+}
+
+class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.auth.api.post<dynamic>(
+        '/api/v1/me/change-email',
+        body: {
+          'newEmail': _email.text.trim(),
+          'currentPassword': _password.text,
+        },
+      );
+      await widget.auth.reloadUser();
+      if (!mounted) return;
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(t.emailChanged)));
+    } on AppException catch (e) {
+      if (mounted) setState(() => _error = e.detail);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return AlertDialog(
+      title: DialogHeader(t.changeEmail),
+      content: SizedBox(
+        width: 380,
+        child: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  key: const Key('email_new'),
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  maxLength: FieldLimits.email,
+                  decoration: InputDecoration(
+                    labelText: t.newEmail,
+                    counterText: '',
+                  ),
+                  validator: (v) => Validators.email(t, v),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('email_password'),
+                  controller: _password,
+                  obscureText: true,
+                  decoration: InputDecoration(labelText: t.currentPassword),
+                  validator: (v) =>
+                      (v == null || v.isEmpty) ? t.requiredField : null,
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      _error!,
+                      key: const Key('email_error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: dialogActions(
+        context,
+        cancelLabel: t.cancel,
+        onCancel: _busy ? null : () => Navigator.pop(context),
+        confirmKey: const Key('email_submit'),
+        confirmLabel: t.save,
+        onConfirm: _busy ? null : _submit,
+      ),
     );
   }
 }
@@ -304,18 +447,14 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text(t.cancel),
-        ),
-        FilledButton(
-          key: const Key('pw_submit'),
-          style: FilledButton.styleFrom(minimumSize: const Size(120, 44)),
-          onPressed: _busy ? null : _submit,
-          child: Text(t.save),
-        ),
-      ],
+      actions: dialogActions(
+        context,
+        cancelLabel: t.cancel,
+        onCancel: _busy ? null : () => Navigator.pop(context),
+        confirmKey: const Key('pw_submit'),
+        confirmLabel: t.save,
+        onConfirm: _busy ? null : _submit,
+      ),
     );
   }
 }

@@ -85,6 +85,8 @@ abstract final class OttomanTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3,
+        helperMaxLines: 3,
         filled: true,
         fillColor: OttomanColors.nightCard,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
@@ -218,6 +220,8 @@ abstract final class OttomanTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3,
+        helperMaxLines: 3,
         filled: true,
         fillColor: scheme.surface,
         border: OutlineInputBorder(borderRadius: radius),

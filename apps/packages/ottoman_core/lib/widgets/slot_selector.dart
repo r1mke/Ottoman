@@ -26,6 +26,7 @@ class SlotSelector extends StatefulWidget {
     this.controller,
     this.horizonDays = 90,
     this.excludeReservationId,
+    this.initialDate,
     this.rich = false,
   });
 
@@ -41,6 +42,9 @@ class SlotSelector extends StatefulWidget {
   /// Admin only: treat this reservation as free (rescheduling it).
   final int? excludeReservationId;
 
+  /// The day shown first; today when missing or already past.
+  final DateTime? initialDate;
+
   /// The mobile look: a month calendar that marks the days that cannot be booked, with headed blocks for the date
   /// and the time. Off by default (the desktop uses the plain date picker).
   final bool rich;
@@ -50,7 +54,7 @@ class SlotSelector extends StatefulWidget {
 }
 
 class _SlotSelectorState extends State<SlotSelector> {
-  late DateTime _date = _today();
+  late DateTime _date = _firstDay();
   bool _all = false;
   DateTime? _selected;
   Future<Availability>? _future;
@@ -65,6 +69,16 @@ class _SlotSelectorState extends State<SlotSelector> {
   static DateTime _today() {
     final n = DateTime.now();
     return DateTime(n.year, n.month, n.day);
+  }
+
+  DateTime _firstDay() {
+    final today = _today();
+    final wanted = widget.initialDate;
+    return wanted == null ||
+            wanted.isBefore(today) ||
+            wanted.isAfter(today.add(Duration(days: widget.horizonDays)))
+        ? today
+        : DateTime(wanted.year, wanted.month, wanted.day);
   }
 
   @override

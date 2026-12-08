@@ -127,6 +127,8 @@ abstract final class WorkspaceTheme {
         style: IconButton.styleFrom(foregroundColor: WorkspaceColors.muted),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3,
+        helperMaxLines: 3,
         filled: true,
         fillColor: WorkspaceColors.surface,
         isDense: true,

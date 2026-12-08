@@ -22,34 +22,45 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final user = auth.user;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
-        Row(
-          children: [
-            ProfilePhoto(auth: auth, chooser: photoChooser),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user?.fullName ?? '',
-                    key: const Key('account_name'),
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+        ListenableBuilder(
+          listenable: auth,
+          builder: (context, _) {
+            final user = auth.user;
+            return Row(
+              children: [
+                PersonAvatar(
+                  key: const Key('account_photo'),
+                  photoUrl: user?.photoUrl,
+                  gender: user?.gender,
+                  seed: user?.id,
+                  radius: 34,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user?.fullName ?? '',
+                        key: const Key('account_name'),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        user?.email ?? '',
+                        key: const Key('account_email'),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
                   ),
-                  Text(
-                    user?.email ?? '',
-                    key: const Key('account_email'),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
         _Group(
           title: t.groupPersonalData,
@@ -58,7 +69,10 @@ class ProfilePage extends StatelessWidget {
               key: const Key('row_edit_profile'),
               icon: Icons.edit_outlined,
               label: t.editProfile,
-              onTap: () => _open(context, _EditProfilePage(auth: auth)),
+              onTap: () => _open(
+                context,
+                _EditProfilePage(auth: auth, photoChooser: photoChooser),
+              ),
             ),
             _Row(
               key: const Key('row_manage_account'),
@@ -188,9 +202,10 @@ class _Row extends StatelessWidget {
 }
 
 class _EditProfilePage extends StatelessWidget {
-  const _EditProfilePage({required this.auth});
+  const _EditProfilePage({required this.auth, required this.photoChooser});
 
   final AuthController auth;
+  final PhotoChooser photoChooser;
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +214,13 @@ class _EditProfilePage extends StatelessWidget {
       appBar: AppBar(title: Text(t.editProfile)),
       body: ListView(
         padding: const EdgeInsets.all(20),
-        children: [ProfileForm(auth: auth)],
+        children: [
+          Center(
+            child: ProfilePhoto(auth: auth, chooser: photoChooser),
+          ),
+          const SizedBox(height: 16),
+          ProfileForm(auth: auth),
+        ],
       ),
     );
   }
@@ -228,10 +249,22 @@ class _ManageAccountPage extends StatelessWidget {
             ),
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.alternate_email),
-                  title: Text(t.email),
-                  subtitle: Text(auth.user?.email ?? ''),
+                // A client changes their own address here too; a barber's is the admin's to change.
+                ListenableBuilder(
+                  listenable: auth,
+                  builder: (context, _) {
+                    final client = !(auth.user?.isStaff ?? true);
+                    return ListTile(
+                      key: const Key('row_email'),
+                      leading: const Icon(Icons.alternate_email),
+                      title: Text(client ? t.changeEmail : t.email),
+                      subtitle: Text(auth.user?.email ?? ''),
+                      trailing: client ? const Icon(Icons.chevron_right) : null,
+                      onTap: client
+                          ? () => showChangeEmailDialog(context, auth)
+                          : null,
+                    );
+                  },
                 ),
                 const Divider(),
                 ListTile(

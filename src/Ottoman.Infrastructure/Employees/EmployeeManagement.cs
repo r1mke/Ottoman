@@ -18,6 +18,9 @@ public class EmployeeManagement(
     OttomanDbContext db, UserManager<AppUser> users, TimeProvider clock, ImageUrlBuilder images, IEmployeeTitles titles,
     IOutbox outbox, Ottoman.Application.Auth.IAccessGate gate) : IEmployeeService
 {
+    /// <summary>Barbers that were not deleted: a deleted one is "not found" for every change.</summary>
+    private IQueryable<EmployeeProfile> Existing => db.EmployeeProfiles.Where(p => p.DeletedAtUtc == null);
+
     // ------------------------------------------------------------------ read
 
     public async Task<IReadOnlyList<EmployeeDto>> ListAsync(bool includeInactive, bool includePrivate, CancellationToken ct)
@@ -32,12 +35,14 @@ public class EmployeeManagement(
         var query =
             from p in db.EmployeeProfiles.AsNoTracking()
             join u in db.Users.AsNoTracking() on p.UserId equals u.Id
-            where includeInactive || p.IsActive
+            where p.DeletedAtUtc == null && (includeInactive || p.IsActive)
             select new { Profile = p, User = u, TitleName = p.Title.Name };
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            query = query.Where(x => (x.User.FirstName + " " + x.User.LastName).Contains(term) || x.TitleName.Contains(term));
+            // Contact details are searched only by those who may see them (admins).
+            query = query.Where(x => (x.User.FirstName + " " + x.User.LastName).Contains(term) || x.TitleName.Contains(term)
+                || (includePrivate && x.User.Email!.Contains(term)));
         }
 
         var total = await query.CountAsync(ct);
@@ -70,7 +75,7 @@ public class EmployeeManagement(
         System.Linq.Expressions.Expression<Func<EmployeeProfile, bool>> filter, CancellationToken ct)
     {
         var profiles = await db.EmployeeProfiles.AsNoTracking().Include(p => p.Services).Include(p => p.Title)
-            .Where(filter).ToListAsync(ct);
+            .Where(p => p.DeletedAtUtc == null).Where(filter).ToListAsync(ct);
         var ids = profiles.Select(p => p.UserId).ToList();
         var byId = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, ct);
         return profiles
@@ -150,12 +155,17 @@ public class EmployeeManagement(
 
     public async Task<ScheduleChangeOutcome<EmployeeDto>> UpdateAsync(string id, UpdateEmployeeRequest r, CancellationToken ct)
     {
-        if (!await db.EmployeeProfiles.AnyAsync(p => p.UserId == id, ct)) return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.NotFound());
+        if (!await Existing.AnyAsync(p => p.UserId == id, ct)) return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.NotFound());
         if (await titles.FindAsync(r.TitleId, r.Title, ct) is not { } titleId)
             return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.Invalid(EmployeeTitleChoice.Unknown));
-        var profile = await db.EmployeeProfiles.FirstOrDefaultAsync(p => p.UserId == id, ct);
+        var profile = await Existing.FirstOrDefaultAsync(p => p.UserId == id, ct);
         var user = await users.FindByIdAsync(id);
         if (profile is null || user is null) return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.NotFound());
+
+        var email = r.Email is null ? null : Ottoman.Application.Auth.EmailAddresses.Normalize(r.Email);
+        var emailChanged = email is not null && !string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase);
+        if (emailChanged && await users.FindByEmailAsync(email!) is { } other && other.Id != id)
+            return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.Conflict("Račun s tom email adresom već postoji."));
 
         // Deactivating hides the barber from booking; their future bookings would be left with nobody to do them.
         if (profile.IsActive && !r.IsActive)
@@ -166,6 +176,14 @@ public class EmployeeManagement(
                     Result<EmployeeDto>.Conflict(ScheduleClashes.Message(clashes, deactivating: true)), clashes);
         }
 
+        if (emailChanged)
+        {
+            outbox.Enqueue(new Ottoman.Contracts.EmailChanged(
+                id, $"{r.FirstName.Trim()} {r.LastName.Trim()}", user.Email!, email!));
+            // The user name follows the address only when it was the address; a separate user name stays.
+            if (string.Equals(user.UserName, user.Email, StringComparison.OrdinalIgnoreCase)) user.UserName = email;
+            user.Email = email;
+        }
         user.FirstName = r.FirstName.Trim();
         user.LastName = r.LastName.Trim();
         user.PhoneNumber = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
@@ -175,8 +193,13 @@ public class EmployeeManagement(
         profile.Bio = r.Bio?.Trim();
         profile.IsActive = r.IsActive;
 
-        await users.UpdateAsync(user);
+        var updated = await users.UpdateAsync(user);
+        if (!updated.Succeeded)
+            return ScheduleChangeOutcome<EmployeeDto>.Of(
+                Result<EmployeeDto>.Invalid(string.Join(" ", updated.Errors.Select(e => e.Description))));
         await db.SaveChangesAsync(ct);
+        // A password reset link already sent to the old address must stop working.
+        if (emailChanged) await users.UpdateSecurityStampAsync(user);
         if (!r.IsActive)
         {
             // A deactivated barber may not sign in: end the sessions that are open now.
@@ -186,6 +209,42 @@ public class EmployeeManagement(
         }
         gate.Invalidate(id);
         return ScheduleChangeOutcome<EmployeeDto>.Of(await GetAsync(id, true, ct));
+    }
+
+    public async Task<ScheduleChangeOutcome<bool>> DeleteAsync(string id, CancellationToken ct)
+    {
+        var profile = await Existing.FirstOrDefaultAsync(p => p.UserId == id, ct);
+        var user = await users.FindByIdAsync(id);
+        if (profile is null || user is null) return ScheduleChangeOutcome<bool>.Of(Result<bool>.NotFound());
+
+        var clashes = (await FutureBookingsAsync(id, ct)).Select(b => b.Dto).ToList();
+        if (clashes.Count > 0)
+            return new ScheduleChangeOutcome<bool>(
+                Result<bool>.Conflict(ScheduleClashes.Message(clashes, deactivating: true)), clashes);
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        profile.IsActive = false;
+        profile.DeletedAtUtc = now;
+        profile.DeletedEmail = user.Email;
+        // The address and user name become free, so the same person can register again (as a client, or be added as a
+        // new barber). The old account keeps the history but has nothing left to sign in with.
+        var placeholder = $"obrisan-{user.Id}{DeletedAccount.EmailDomain}";
+        user.Email = placeholder;
+        user.UserName = placeholder;
+        user.PasswordHash = null;
+        user.SecurityStamp = Guid.NewGuid().ToString(); // reset links already sent stop working
+        // One save for the account and the profile together.
+        var updated = await users.UpdateAsync(user);
+        if (!updated.Succeeded)
+            throw new InvalidOperationException(
+                "Deleting the barber failed: " + string.Join("; ", updated.Errors.Select(e => e.Description)));
+
+        // No open session survives, and their phone gets no more pushes.
+        await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedUtc, now), ct);
+        await db.DeviceTokens.Where(d => d.UserId == id).ExecuteDeleteAsync(ct);
+        gate.Invalidate(id);
+        return ScheduleChangeOutcome<bool>.Of(Result<bool>.Ok(true));
     }
 
     public async Task<Result<bool>> UpdateOwnProfileAsync(string userId, UpdateOwnEmployeeProfileRequest r, CancellationToken ct)
@@ -213,7 +272,7 @@ public class EmployeeManagement(
 
     public async Task<Result<EmployeeDto>> SetServicesAsync(string id, IReadOnlyList<int> serviceIds, CancellationToken ct)
     {
-        var profile = await db.EmployeeProfiles.Include(p => p.Services).FirstOrDefaultAsync(p => p.UserId == id, ct);
+        var profile = await Existing.Include(p => p.Services).FirstOrDefaultAsync(p => p.UserId == id, ct);
         if (profile is null) return Result<EmployeeDto>.NotFound();
 
         var wanted = serviceIds.Distinct().ToList();
@@ -236,7 +295,7 @@ public class EmployeeManagement(
 
     public async Task<Result<IReadOnlyList<WorkingHoursDto>>> GetWorkingHoursAsync(string id, CancellationToken ct)
     {
-        if (!await db.EmployeeProfiles.AnyAsync(p => p.UserId == id, ct))
+        if (!await Existing.AnyAsync(p => p.UserId == id, ct))
             return Result<IReadOnlyList<WorkingHoursDto>>.NotFound();
 
         var rows = await db.WorkingHours.AsNoTracking().Where(w => w.EmployeeId == id).OrderBy(w => w.DayOfWeek).ToListAsync(ct);
@@ -246,7 +305,7 @@ public class EmployeeManagement(
     public async Task<ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>> SetWorkingHoursAsync(
         string id, SetWorkingHoursRequest request, CancellationToken ct)
     {
-        var profile = await db.EmployeeProfiles.Include(p => p.WorkingHours).FirstOrDefaultAsync(p => p.UserId == id, ct);
+        var profile = await Existing.Include(p => p.WorkingHours).FirstOrDefaultAsync(p => p.UserId == id, ct);
         if (profile is null) return ScheduleChangeOutcome<IReadOnlyList<WorkingHoursDto>>.Of(Result<IReadOnlyList<WorkingHoursDto>>.NotFound());
 
         // Replaces the whole week: days that are absent from the request are days off.
@@ -336,7 +395,7 @@ public class EmployeeManagement(
 
     public async Task<Result<PagedResult<TimeOffDto>>> PageTimeOffAsync(string id, PageQuery page, CancellationToken ct)
     {
-        if (!await db.EmployeeProfiles.AnyAsync(p => p.UserId == id, ct))
+        if (!await Existing.AnyAsync(p => p.UserId == id, ct))
             return Result<PagedResult<TimeOffDto>>.NotFound();
 
         var now = clock.GetUtcNow().UtcDateTime;
@@ -349,7 +408,7 @@ public class EmployeeManagement(
 
     public async Task<TimeOffOutcome> AddTimeOffAsync(string id, CreateTimeOffRequest r, CancellationToken ct)
     {
-        if (!await db.EmployeeProfiles.AnyAsync(p => p.UserId == id, ct))
+        if (!await Existing.AnyAsync(p => p.UserId == id, ct))
             return new TimeOffOutcome(Result<TimeOffDto>.NotFound(), []);
 
         var start = DateTime.SpecifyKind(r.StartUtc, DateTimeKind.Utc);

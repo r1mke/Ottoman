@@ -191,6 +191,11 @@ class _Api implements HttpClientAdapter {
       final size = o.queryParameters['pageSize'] as int? ?? 20;
       body = found.skip((page - 1) * size).take(size).toList();
       totalHeader = '${found.length}';
+    } else if (path.endsWith('/cities')) {
+      body = [
+        {'id': 1, 'name': 'Sarajevo', 'inUse': 0},
+        {'id': 2, 'name': 'Mostar', 'inUse': 0},
+      ];
     } else if (path.endsWith('/sections')) {
       body = sections;
     } else if (path.endsWith('/confirm-payment')) {
@@ -443,15 +448,21 @@ void main() {
         find.byKey(const Key('delivery_address')),
         'Ferhadija 12',
       );
-      await tester.enterText(
-        find.byKey(const Key('delivery_city')),
-        'Sarajevo',
-      );
+      await tester.tap(find.byKey(const Key('delivery_city')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sarajevo').last);
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('delivery_phone')),
         '061 123 456',
       );
-      await tester.ensureVisible(find.byKey(const Key('place_order')));
+      // The wrapped error messages are still on screen, so the button may be below the fold.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('place_order')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('place_order')));
       await tester.pumpAndSettle();
       expect(
@@ -465,7 +476,7 @@ void main() {
       expect(sent['fulfilment'], 'Delivery');
       expect(sent['delivery'], {
         'address': 'Ferhadija 12',
-        'city': 'Sarajevo',
+        'cityId': 1,
         'phone': '061 123 456',
       });
     },
@@ -488,7 +499,6 @@ void main() {
         find.byKey(const Key('delivery_address')),
         '🏠' * 101,
       );
-      await tester.enterText(find.byKey(const Key('delivery_city')), 'S');
       await tester.enterText(
         find.byKey(const Key('delivery_phone')),
         '061 123',

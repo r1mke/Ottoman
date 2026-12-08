@@ -117,6 +117,7 @@ class _Adapter implements HttpClientAdapter {
         {
           'id': 1,
           'name': 'Šišanje',
+          'categoryIds': [10],
           'description': null,
           'price': 25,
           'durationMinutes': 30,
@@ -126,6 +127,7 @@ class _Adapter implements HttpClientAdapter {
         {
           'id': 2,
           'name': 'Uređivanje brade',
+          'categoryIds': [20],
           'description': null,
           'price': 15,
           'durationMinutes': 30,
@@ -149,7 +151,7 @@ class _Adapter implements HttpClientAdapter {
           'durationMinutes': 60,
           'imageUrl': null,
           'isActive': true,
-          'includedServiceIds': [1, 2],
+          'categoryIds': [10, 20],
         },
       ];
       // The server lists only the services of the barber named in the query.
@@ -263,34 +265,38 @@ void main() {
   });
 
   testWidgets(
-    'a combination replaces what it contains, and those stay locked while it is chosen',
+    'one service per category: a combination swaps out the haircut and the beard',
     (tester) async {
       await _signedIn(tester);
       await _startBooking(tester);
       await _chooseBarber(tester, 'e1');
 
-      await tester.tap(find.byKey(const Key('service_1')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('service_4')));
-      await tester.pump();
+      bool ticked(int id) =>
+          tester.widget<CheckboxListTile>(find.byKey(Key('service_$id'))).value!;
+      Future<void> tap(int id) async {
+        await tester.tap(find.byKey(Key('service_$id')));
+        await tester.pump();
+      }
 
-      // Šišanje is now part of the combination: ticked, locked, with the reason, and not paid twice.
-      final haircut = tester.widget<CheckboxListTile>(
-        find.byKey(const Key('service_1')),
+      await tap(1);
+      await tap(2);
+      expect(ticked(1) && ticked(2), isTrue);
+      // Before it is chosen, the combination says what it would replace.
+      expect(
+        find.textContaining('Zamjenjuje „Šišanje, Uređivanje brade”'),
+        findsOneWidget,
       );
-      expect(haircut.value, isTrue);
-      expect(haircut.onChanged, isNull);
-      expect(find.textContaining('Uključeno u „Šišanje & brada”'), findsWidgets);
+
+      await tap(4);
+      expect(ticked(4), isTrue);
+      expect(ticked(1) || ticked(2), isFalse);
       expect(find.text('35.00 KM'), findsOneWidget);
       expect(find.text('Ukupno: 60 min'), findsOneWidget);
 
-      // Taking the combination away frees them again.
-      await tester.tap(find.byKey(const Key('service_4')));
-      await tester.pump();
-      expect(
-        tester.widget<CheckboxListTile>(find.byKey(const Key('service_1'))).onChanged,
-        isNotNull,
-      );
+      // Choosing the haircut again takes the combination out.
+      await tap(1);
+      expect(ticked(1), isTrue);
+      expect(ticked(4), isFalse);
     },
   );
 
@@ -339,16 +345,27 @@ void main() {
   });
 
   testWidgets(
-    'booking steps 1 and 2 show no "you might like" suggestions and do not ask for them',
+    'step 2 marks a suggested service of this barber with the reason',
     (tester) async {
       final adapter = await _signedIn(tester);
       await _startBooking(tester);
-      expect(find.text('Možda vam se sviđa'), findsNothing);
       await _chooseBarber(tester, 'e1');
 
-      expect(find.text('Možda vam se sviđa'), findsNothing);
-      expect(find.byKey(const Key('recommended_services')), findsNothing);
-      expect(adapter.calls.any((c) => c.contains('/recommendations')), isFalse);
+      expect(
+        adapter.calls.any(
+          (c) =>
+              c.contains('/recommendations/services') &&
+              c.contains('employeeId=e1'),
+        ),
+        isTrue,
+      );
+      expect(find.byKey(const Key('reco_service_2')), findsOneWidget);
+      expect(
+        find.text('Slično usluzi Šišanje koju ste već koristili.'),
+        findsOneWidget,
+      );
+      // Suggested by the server but not one of this barber's services: not shown.
+      expect(find.byKey(const Key('reco_service_3')), findsNothing);
 
       await tester.tap(find.byKey(const Key('service_2')));
       await tester.pump();

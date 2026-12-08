@@ -25,7 +25,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final _note = TextEditingController();
   final _deliveryForm = GlobalKey<FormState>();
   final _address = TextEditingController();
-  final _city = TextEditingController();
+  /// Loaded when delivery is first chosen.
+  Future<List<ReferenceEntry>>? _cities;
+  ReferenceEntry? _city;
   final _phone = TextEditingController();
   String _fulfilment = FulfilmentType.pickup;
   late String _payment = widget.cardPayment.isAvailable
@@ -44,17 +46,52 @@ class _CheckoutPageState extends State<CheckoutPage> {
   void dispose() {
     _note.dispose();
     _address.dispose();
-    _city.dispose();
     _phone.dispose();
     super.dispose();
   }
+
+  /// The city is picked from the salon's list, never typed.
+  Widget _cityField(AppLocalizations t) => FutureBuilder<List<ReferenceEntry>>(
+    future: _cities ??= widget.shop.cities.all(),
+    builder: (context, snap) {
+      if (snap.hasError) {
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.citiesNotLoaded),
+          trailing: TextButton(
+            key: const Key('delivery_city_retry'),
+            onPressed: () => setState(() => _cities = null),
+            child: Text(t.retry),
+          ),
+        );
+      }
+      final cities = snap.data;
+      if (cities == null) return const LinearProgressIndicator();
+      if (cities.isEmpty) return Text(t.noDeliveryCities);
+      return DropdownButtonFormField<int>(
+        key: const Key('delivery_city'),
+        initialValue: _city?.id,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: t.deliveryCity),
+        items: [
+          for (final c in cities)
+            DropdownMenuItem(value: c.id, child: Text(c.name)),
+        ],
+        onChanged: (id) => setState(() {
+          _city = cities.firstWhere((c) => c.id == id);
+          _attempt = newIdempotencyKey();
+        }),
+        validator: (id) => id == null ? t.deliveryCityRequired : null,
+      );
+    },
+  );
 
   /// Sending an order cannot be taken back, so the customer confirms it first.
   Future<void> _confirmAndSubmit() async {
     final t = AppLocalizations.of(context);
     // The address is checked here for quick feedback; the server checks it again.
     if (_fulfilment == FulfilmentType.delivery &&
-        !(_deliveryForm.currentState?.validate() ?? false)) {
+        (!(_deliveryForm.currentState?.validate() ?? false) || _city == null)) {
       return;
     }
     // The counter counts what the eye sees; the server counts UTF-16 units (an emoji is two).
@@ -68,23 +105,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
             money(t, widget.cart.total),
             paymentMethodLabel(t, _payment, fulfilment: _fulfilment),
             _fulfilment == FulfilmentType.delivery
-                ? t.deliveryTo('${_address.text.trim()}, ${_city.text.trim()}')
+                ? t.deliveryTo('${_address.text.trim()}, ${_city!.name}')
                 : t.pickup,
           ),
           key: const Key('confirm_order_text'),
         ),
-        actions: [
-          TextButton(
-            key: const Key('confirm_order_cancel'),
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t.cancel),
-          ),
-          FilledButton(
-            key: const Key('confirm_order'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t.placeOrder),
-          ),
-        ],
+        actions: dialogActions(
+          context,
+          cancelKey: const Key('confirm_order_cancel'),
+          cancelLabel: t.cancel,
+          onCancel: () => Navigator.pop(context, false),
+          confirmKey: const Key('confirm_order'),
+          confirmLabel: t.placeOrder,
+          onConfirm: () => Navigator.pop(context, true),
+        ),
       ),
     );
     if (ok == true && mounted) await _submit();
@@ -105,7 +139,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         delivery: _fulfilment == FulfilmentType.delivery
             ? DeliveryDetails(
                 address: _address.text,
-                city: _city.text,
+                cityId: _city!.id,
                 phone: _phone.text,
               )
             : null,
@@ -256,26 +290,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               max: FieldLimits.deliveryAddressMax,
                             ),
                     ),
-                    TextFormField(
-                      key: const Key('delivery_city'),
-                      controller: _city,
-                      maxLength: FieldLimits.deliveryCityMax,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(labelText: t.deliveryCity),
-                      onChanged: (_) => _attempt = newIdempotencyKey(),
-                      validator: (v) =>
-                          (v ?? '').trim().length < FieldLimits.deliveryCityMin
-                          ? t.deliveryCityRequired
-                          : Validators.text(
-                              t,
-                              v,
-                              max: FieldLimits.deliveryCityMax,
-                            ),
-                    ),
+                    _cityField(t),
                     TextFormField(
                       key: const Key('delivery_phone'),
                       controller: _phone,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: const [PhoneInputFormatter()],
                       maxLength: FieldLimits.phone,
                       decoration: InputDecoration(
                         labelText: t.deliveryPhone,

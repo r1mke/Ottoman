@@ -81,6 +81,35 @@ public class MessageComposerTests
     }
 
     [Fact]
+    public void A_changed_address_is_told_to_the_old_and_the_new_one_and_a_changed_password_to_the_owner()
+    {
+        var m = MessageComposer.EmailWasChanged(new EmailChanged("c1", "Ana Anić", "stara@x.ba", "nova@x.ba"));
+        m.Single(x => x.Email == "stara@x.ba").Body.Should().Contain("nova@x.ba");
+        m.Single(x => x.UserId == "c1").InApp.Should().BeFalse();
+
+        var password = MessageComposer.PasswordWasChanged(new PasswordChanged("c1", "Ana Anić", "Admin")).Single();
+        password.UserId.Should().Be("c1");
+        password.Body.Should().Contain("Administrator");
+    }
+
+    [Fact]
+    public void Another_barber_is_named_to_the_client_and_both_barbers_are_told()
+    {
+        var previous = new Party("e0", "Tarik Mujkić", "tarik@x.ba");
+
+        var m = MessageComposer.ReservationRescheduled(Res, Res.LocalStart, previousBarber: previous);
+
+        m.Select(x => x.UserId).Should().BeEquivalentTo("c1", "e1", "e0");
+        m.Single(x => x.UserId == "c1").Body.Should().Contain("ostaje u isto vrijeme")
+            .And.Contain("Tarik Mujkić").And.Contain("Kerim Begić").And.NotContain("pomjeren");
+        m.Single(x => x.UserId == "e1").Body.Should().Contain("Preuzimate").And.Contain("Ana Anić");
+        m.Single(x => x.UserId == "e0").Body.Should().Contain("prebačen").And.Contain("Kerim Begić");
+
+        MessageComposer.ReservationRescheduled(Res, "06.01.2030. u 09:00", previousBarber: previous)
+            .Single(x => x.UserId == "c1").Body.Should().Contain("pomjeren s 06.01.2030. u 09:00");
+    }
+
+    [Fact]
     public void Time_off_over_a_booking_tells_only_the_client_when_and_who()
     {
         var m = MessageComposer.ReservationAffectedByTimeOff(Res).Single();

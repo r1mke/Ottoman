@@ -191,8 +191,11 @@ class _DesktopShellState extends State<DesktopShell> {
       group: (t) => t.groupWork,
       adminOnly: true,
       badge: 'notifications',
-      body: (d) =>
-          NotificationsPage(api: d.notifications, reservations: d.reservations),
+      body: (d) => NotificationsPage(
+        api: d.notifications,
+        reservations: d.reservations,
+        catalog: d.catalog,
+      ),
     ),
     _Section(
       Icons.inventory_2_outlined,

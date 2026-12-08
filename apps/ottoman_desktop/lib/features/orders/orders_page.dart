@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
+import '../employees/employee_dialogs.dart';
+
 /// Admin: all shop orders. The salon hands goods over (fulfil) or cancels; a paid card order is refunded on cancel.
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key, required this.shop});
@@ -90,6 +92,18 @@ class _OrdersPageState extends State<OrdersPage> {
     if (mounted) _refresh();
   }
 
+  Future<void> _manageCities() => showDialog<void>(
+    context: context,
+    builder: (_) => TitleListDialog(
+      list: (t) => NameList.reference(
+        widget.shop.cities,
+        title: t.manageCities,
+        newLabel: t.newCity,
+        inUseHint: t.cityInUseHint,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -99,33 +113,47 @@ class _OrdersPageState extends State<OrdersPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 260,
-            child: DropdownButtonFormField<String?>(
-              key: const Key('order_status_filter'),
-              isExpanded: true,
-              initialValue: _status,
-              decoration: InputDecoration(labelText: t.status, isDense: true),
-              items: [
-                DropdownMenuItem(value: null, child: Text(t.allStatuses)),
-                for (final s in [
-                  OrderStatus.pendingPayment,
-                  OrderStatus.placed,
-                  OrderStatus.fulfilled,
-                  OrderStatus.cancelled,
-                  OrderStatus.expired,
-                ])
-                  DropdownMenuItem(
-                    value: s,
-                    child: Text(orderStatusLabel(t, s)),
-                  ),
-              ],
-              onChanged: (v) {
-                _status = v;
-                _page = 1;
-                _refresh();
-              },
-            ),
+          Row(
+            children: [
+              SizedBox(
+                width: 260,
+                child: DropdownButtonFormField<String?>(
+                  key: const Key('order_status_filter'),
+                  isExpanded: true,
+                  initialValue: _status,
+                  decoration: InputDecoration(labelText: t.status, isDense: true),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(t.allStatuses)),
+                    for (final s in [
+                      OrderStatus.pendingPayment,
+                      OrderStatus.placed,
+                      OrderStatus.fulfilled,
+                      OrderStatus.cancelled,
+                      OrderStatus.expired,
+                    ])
+                      DropdownMenuItem(
+                        value: s,
+                        child: Text(orderStatusLabel(t, s)),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    _status = v;
+                    _page = 1;
+                    _refresh();
+                  },
+                ),
+              ),
+              const Spacer(),
+              OutlinedButton.icon(
+                key: const Key('manage_cities'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(140, 44),
+                ),
+                onPressed: _manageCities,
+                icon: const Icon(Icons.location_city_outlined),
+                label: Text(t.manageCities),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Expanded(

@@ -12,6 +12,7 @@ Future<bool> resolveAffectedBookings(
   required ReservationsApi reservations,
   required String message,
   required List<BookingClash> clashes,
+  String? leavingEmployeeId,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -20,6 +21,7 @@ Future<bool> resolveAffectedBookings(
         reservations: reservations,
         message: message,
         clashes: clashes,
+        leavingEmployeeId: leavingEmployeeId,
       ),
     ) ??
     false;
@@ -30,8 +32,10 @@ class _AffectedBookingsDialog extends StatefulWidget {
     required this.reservations,
     required this.message,
     required this.clashes,
+    this.leavingEmployeeId,
   });
 
+  final String? leavingEmployeeId;
   final CatalogApi catalog;
   final ReservationsApi reservations;
   final String message;
@@ -61,6 +65,7 @@ class _AffectedBookingsDialogState extends State<_AffectedBookingsDialog> {
           catalog: widget.catalog,
           reservations: widget.reservations,
           reservation: r,
+          leavingEmployeeId: widget.leavingEmployeeId,
         ),
       );
       if (moved == true) _done(c);

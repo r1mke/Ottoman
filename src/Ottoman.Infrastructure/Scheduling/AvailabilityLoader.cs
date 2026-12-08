@@ -44,14 +44,18 @@ public class AvailabilityLoader(OttomanDbContext db, TimeProvider clock)
         if (chosen.Count != ids.Count)
             return Result<LoadedAvailability>.Invalid("Zaposlenik ne radi jednu ili više odabranih usluga.");
 
-        // A combination and something it already contains are never booked together. A booking being moved keeps what it had.
+        // At most one service of each category. A booking being moved keeps what it had.
         if (excludeReservationId is null && chosen.Count > 1)
         {
-            var rows = await db.ServiceIncludes.AsNoTracking().ToListAsync(ct);
-            var map = rows.GroupBy(i => i.ServiceId).ToDictionary(g => g.Key, g => (IReadOnlyList<int>)g.Select(i => i.IncludedServiceId).ToList());
-            if (ServiceOverlap.Find(ids, map) is var (combo, inside))
+            var links = await db.ServiceCategoryLinks.AsNoTracking().Where(x => ids.Contains(x.ServiceId)).ToListAsync(ct);
+            var of = links.GroupBy(x => x.ServiceId).ToDictionary(g => g.Key, g => (IReadOnlyList<int>)g.Select(x => x.CategoryId).ToList());
+            if (ServiceOverlap.Find(ids, of) is var (first, second, category))
+            {
+                var name = await db.ServiceCategories.Where(x => x.Id == category).Select(x => x.Name).SingleAsync(ct);
                 return Result<LoadedAvailability>.Invalid(
-                    $"„{chosen.First(c => c.Id == combo).Name}” već uključuje „{chosen.First(c => c.Id == inside).Name}”. Odaberite samo jednu od te dvije usluge.");
+                    $"„{chosen.First(c => c.Id == first).Name}” i „{chosen.First(c => c.Id == second).Name}” su iz iste kategorije ({name}). " +
+                    "U jednom terminu može biti samo jedna usluga iz svake kategorije.");
+            }
         }
 
         var settings = await db.SalonSettings.AsNoTracking().SingleAsync(ct);

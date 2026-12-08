@@ -1,3 +1,4 @@
+using Ottoman.Application.Catalog;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -286,15 +287,17 @@ public class ShopTests(ApiFixture api)
         var p = await NewProduct();
         var (_, client) = await NewClient();
         var admin = await Admin();
+        var sarajevo = await CityId(client, "Sarajevo");
 
         var delivered = await client.PostAsJsonAsync("/api/v1/orders", new CreateOrderRequest(
             [new OrderLineRequest(p.Id, 1)], FulfilmentType.Delivery, PaymentMethod.OnReceipt,
-            Delivery: new DeliveryDetails(" Ferhadija 12 ", "Sarajevo", "061 123 456")));
+            Delivery: new DeliveryDetails(" Ferhadija 12 ", sarajevo, "061 123 456")));
         delivered.StatusCode.Should().Be(HttpStatusCode.Created);
         var d = await Dto(delivered);
         d.Fulfilment.Should().Be(FulfilmentType.Delivery);
         d.DeliveryAddress.Should().Be("Ferhadija 12");
-        d.DeliveryCity.Should().Be("Sarajevo");
+        d.DeliveryCityId.Should().Be(sarajevo);
+        d.DeliveryCityName.Should().Be("Sarajevo");
 
         var seen = (await admin.GetFromJsonAsync<OrderDto>($"/api/v1/orders/{d.Id}"))!;
         seen.Fulfilment.Should().Be(FulfilmentType.Delivery);
@@ -303,7 +306,7 @@ public class ShopTests(ApiFixture api)
         // Pickup is still there; an address sent with it is not kept.
         var pickup = await Dto(await client.PostAsJsonAsync("/api/v1/orders", new CreateOrderRequest(
             [new OrderLineRequest(p.Id, 1)], FulfilmentType.Pickup, PaymentMethod.OnReceipt,
-            Delivery: new DeliveryDetails("Negdje 1", "Mostar", "061 111 222"))));
+            Delivery: new DeliveryDetails("Negdje 1", sarajevo, "061 111 222"))));
         pickup.Fulfilment.Should().Be(FulfilmentType.Pickup);
         pickup.DeliveryAddress.Should().BeNull();
     }
@@ -316,11 +319,40 @@ public class ShopTests(ApiFixture api)
         Task<HttpResponseMessage> Send(DeliveryDetails? to) => client.PostAsJsonAsync("/api/v1/orders", new CreateOrderRequest(
             [new OrderLineRequest(p.Id, 1)], FulfilmentType.Delivery, PaymentMethod.OnReceipt, Delivery: to));
 
+        var sarajevo = await CityId(client, "Sarajevo");
         (await Send(null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await Send(new DeliveryDetails("", "Sarajevo", "061 123 456"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await Send(new DeliveryDetails("Ferhadija 12", "", "061 123 456"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await Send(new DeliveryDetails("Ferhadija 12", "Sarajevo", "12"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Send(new DeliveryDetails("", sarajevo, "061 123 456"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Send(new DeliveryDetails("Ferhadija 12", null, "061 123 456"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Send(new DeliveryDetails("Ferhadija 12", 999999, "061 123 456"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Send(new DeliveryDetails("Ferhadija 12", sarajevo, "12"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await StockOf(p)).Should().Be(5);
+    }
+
+    private static async Task<int> CityId(HttpClient client, string name) =>
+        (await client.GetFromJsonAsync<List<ReferenceDto>>("/api/v1/cities"))!.Single(c => c.Name == name).Id;
+
+    [Fact]
+    public async Task Cities_are_the_admins_to_keep_and_one_with_deliveries_cannot_be_deleted()
+    {
+        var p = await NewProduct();
+        var (_, client) = await NewClient();
+        var admin = await Admin();
+        var name = $"Grad {Guid.NewGuid():N}"[..16];
+
+        (await client.PostAsJsonAsync("/api/v1/cities", new ReferenceRequest(name))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await api.CreateClient().GetAsync("/api/v1/cities")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var added = await admin.PostAsJsonAsync("/api/v1/cities", new ReferenceRequest(name));
+        added.StatusCode.Should().Be(HttpStatusCode.Created);
+        var city = (await added.Content.ReadFromJsonAsync<ReferenceDto>())!;
+        (await admin.PostAsJsonAsync("/api/v1/cities", new ReferenceRequest(name))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        (await client.PostAsJsonAsync("/api/v1/orders", new CreateOrderRequest(
+            [new OrderLineRequest(p.Id, 1)], FulfilmentType.Delivery, PaymentMethod.OnReceipt,
+            Delivery: new DeliveryDetails("Ferhadija 12", city.Id, "061 123 456")))).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        (await admin.GetFromJsonAsync<List<ReferenceDto>>("/api/v1/cities"))!.Single(c => c.Id == city.Id).InUse.Should().Be(1);
+        (await client.GetFromJsonAsync<List<ReferenceDto>>("/api/v1/cities"))!.Single(c => c.Id == city.Id).InUse.Should().Be(0);
+        (await admin.DeleteAsync($"/api/v1/cities/{city.Id}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact]

@@ -85,7 +85,8 @@ public class GalleryService(OttomanDbContext db, ImageUrlBuilder images) : IGall
         if (!await db.HaircutCategories.AnyAsync(c => c.Id == r.CategoryId, ct))
             return Result<GalleryItemDto>.Invalid("Odabrana kategorija frizure ne postoji.");
         var employeeId = string.IsNullOrWhiteSpace(r.EmployeeId) ? null : r.EmployeeId;
-        if (employeeId is not null && !await db.EmployeeProfiles.AnyAsync(p => p.UserId == employeeId, ct))
+        if (employeeId is not null && employeeId != item.EmployeeId
+            && !await db.EmployeeProfiles.AnyAsync(p => p.UserId == employeeId && p.DeletedAtUtc == null, ct))
             return Result<GalleryItemDto>.Invalid("Odabrani uposlenik ne postoji.");
 
         item.CategoryId = r.CategoryId;

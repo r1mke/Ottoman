@@ -3,12 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using Ottoman.Application.Accounts;
 using Ottoman.Application.Auth;
 using Ottoman.Application.Common;
+using Ottoman.Application.Notifications;
+using Ottoman.Contracts;
 using Ottoman.Domain;
 using Ottoman.Infrastructure.Persistence;
 
 namespace Ottoman.Infrastructure.Identity;
 
-public class AccountAdmin(UserManager<AppUser> users, OttomanDbContext db, IAccessGate gate, TimeProvider clock) : IAccountAdmin
+public class AccountAdmin(UserManager<AppUser> users, OttomanDbContext db, IAccessGate gate, TimeProvider clock, IOutbox outbox)
+    : IAccountAdmin
 {
     public async Task<Result<AccountLockDto>> UnlockAsync(string id, CancellationToken ct)
     {
@@ -40,6 +43,8 @@ public class AccountAdmin(UserManager<AppUser> users, OttomanDbContext db, IAcce
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedUtc, now), ct);
         await db.DeviceTokens.Where(d => d.UserId == user.Id).ExecuteDeleteAsync(ct);
         gate.Invalidate(user.Id);
+        outbox.Enqueue(new PasswordChanged(user.Id, user.FullName, "Admin"));
+        await db.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
     }
 
@@ -47,7 +52,7 @@ public class AccountAdmin(UserManager<AppUser> users, OttomanDbContext db, IAcce
     private async Task<AppUser?> FindManagedAsync(string id)
     {
         var user = await users.FindByIdAsync(id);
-        if (user is null) return null;
+        if (user is null || await db.EmployeeProfiles.AnyAsync(p => p.UserId == id && p.DeletedAtUtc != null)) return null;
         var roles = await users.GetRolesAsync(user);
         return roles.Contains(Roles.Client) || roles.Contains(Roles.Employee) ? user : null;
     }

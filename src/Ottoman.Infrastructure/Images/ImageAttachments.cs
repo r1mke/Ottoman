@@ -80,7 +80,7 @@ public class ImageAttachments(
     {
         if (!await db.HaircutCategories.AnyAsync(c => c.Id == categoryId, ct))
             return Result<int>.Invalid("Odabrana kategorija frizure ne postoji.");
-        if (employeeId is not null && !await db.EmployeeProfiles.AnyAsync(p => p.UserId == employeeId, ct))
+        if (employeeId is not null && !await db.EmployeeProfiles.AnyAsync(p => p.UserId == employeeId && p.DeletedAtUtc == null, ct))
             return Result<int>.Invalid("Odabrani uposlenik ne postoji.");
 
         var prepared = await PrepareAsync(content, ct);
@@ -225,7 +225,7 @@ public class ImageAttachments(
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.PhotoKey, key).SetProperty(x => x.PhotoZoom, zoom), ct),
                 content, "ottoman/accounts", ct);
         return await ReplaceAsync(
-            async () => await db.EmployeeProfiles.Where(p => p.UserId == employeeId).Select(p => new KeyRow(p.PhotoKey)).FirstOrDefaultAsync(ct),
+            async () => await db.EmployeeProfiles.Where(p => p.UserId == employeeId && p.DeletedAtUtc == null).Select(p => new KeyRow(p.PhotoKey)).FirstOrDefaultAsync(ct),
             key => db.EmployeeProfiles.Where(p => p.UserId == employeeId)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.PhotoKey, key).SetProperty(x => x.PhotoZoom, zoom), ct),
             content, "ottoman/employees", ct);

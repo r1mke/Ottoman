@@ -380,6 +380,7 @@ public class ReservationService(
             return Result<ReservationDto>.Conflict(ClientBusyMessage(actor, busy));
 
         var oldStart = res.StartUtc;
+        var oldEmployeeId = res.EmployeeId;
         var newStatus = ReservationStateMachine.StatusAfterReschedule(res.Status, actor.Kind, settings.AutoConfirmReservations);
         var newSlots = SlotGrid.Occupied(r.StartUtc, res.TotalDurationMinutes, settings.SlotMinutes);
 
@@ -410,7 +411,8 @@ public class ReservationService(
                 }
                 outbox.Enqueue(new ReservationRescheduled(
                     res.Id, res.ClientId, employeeId, oldStart, r.StartUtc, actor.Kind.ToString(),
-                    AwaitsConfirmation: res.Status == ReservationStatus.Pending));
+                    AwaitsConfirmation: res.Status == ReservationStatus.Pending,
+                    PreviousEmployeeId: oldEmployeeId == employeeId ? null : oldEmployeeId));
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
             }

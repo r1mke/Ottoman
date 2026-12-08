@@ -269,13 +269,16 @@ Future<_Api> _open(WidgetTester tester, {bool book = false}) async {
 }
 
 void main() {
-  testWidgets('booking starts with the barbers and their ratings, without suggestions', (
+  testWidgets('booking starts with the barbers, their ratings and the suggested one marked', (
     tester,
   ) async {
     await _open(tester, book: true);
 
-    expect(find.text('Možda vam se sviđa'), findsNothing);
-    expect(find.byKey(const Key('reco_employee_e1')), findsNothing);
+    expect(find.byKey(const Key('reco_employee_e1')), findsOneWidget);
+    expect(
+      find.textContaining('Jer ste bili kod frizera Tarik Mujkić'),
+      findsOneWidget,
+    );
     expect(find.text('4.5 (2)'), findsOneWidget);
   });
 

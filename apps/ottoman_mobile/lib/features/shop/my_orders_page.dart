@@ -37,18 +37,14 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       builder: (ctx) => AlertDialog(
         title: DialogHeader(t.cancelOrder),
         content: Text(t.cancelOrderQuestion),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(t.no),
-          ),
-          FilledButton(
-            key: const Key('confirm_cancel_order'),
-            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(t.yes),
-          ),
-        ],
+        actions: dialogActions(
+          ctx,
+          cancelLabel: t.no,
+          onCancel: () => Navigator.pop(ctx, false),
+          confirmKey: const Key('confirm_cancel_order'),
+          confirmLabel: t.yes,
+          onConfirm: () => Navigator.pop(ctx, true),
+        ),
       ),
     );
     if (ok != true) return;

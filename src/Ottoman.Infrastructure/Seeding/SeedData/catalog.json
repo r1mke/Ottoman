@@ -9252,6 +9252,20 @@
    "ContentHash": "CBC7D303BEC08607D2409BE7835B19425772556DDE79AD6A9A545C4074BC7DB3"
   }
  ],
+ "serviceCategories": [
+  {
+   "Id": 1,
+   "Name": "Šišanje"
+  },
+  {
+   "Id": 2,
+   "Name": "Brada"
+  },
+  {
+   "Id": 3,
+   "Name": "Masaža"
+  }
+ ],
  "services": [
   {
    "Id": 1,
@@ -9260,7 +9274,10 @@
    "Price": 25.0,
    "DurationMinutes": 30,
    "ImageKey": "ottoman/services/ixdzficdngwckfgufmsx",
-   "IsActive": true
+   "IsActive": true,
+   "CategoryIds": [
+    1
+   ]
   },
   {
    "Id": 2,
@@ -9270,7 +9287,10 @@
    "DurationMinutes": 60,
    "ImageKey": "ottoman/services/fu3k9brqtrel1rp67rel",
    "IsActive": true,
-   "IncludedIds": [ 1, 3 ]
+   "CategoryIds": [
+    1,
+    2
+   ]
   },
   {
    "Id": 3,
@@ -9279,7 +9299,10 @@
    "Price": 15.0,
    "DurationMinutes": 30,
    "ImageKey": "ottoman/services/uifsobv6sgadmdrn0cat",
-   "IsActive": true
+   "IsActive": true,
+   "CategoryIds": [
+    2
+   ]
   },
   {
    "Id": 4,
@@ -9288,7 +9311,10 @@
    "Price": 35.0,
    "DurationMinutes": 45,
    "ImageKey": "ottoman/services/dapseo0artpr0ofxh97v",
-   "IsActive": true
+   "IsActive": true,
+   "CategoryIds": [
+    1
+   ]
   },
   {
    "Id": 5,
@@ -9297,7 +9323,10 @@
    "Price": 10.0,
    "DurationMinutes": 15,
    "ImageKey": "ottoman/services/fjcd2lrtlcx3zbgu7syi",
-   "IsActive": true
+   "IsActive": true,
+   "CategoryIds": [
+    3
+   ]
   }
  ],
  "haircutCategories": [

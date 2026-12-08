@@ -7,7 +7,7 @@ class Service {
     required this.isActive,
     this.description,
     this.imageUrl,
-    this.includedServiceIds = const [],
+    this.categoryIds = const [],
   });
 
   final int id;
@@ -18,8 +18,8 @@ class Service {
   final String? imageUrl;
   final bool isActive;
 
-  /// The simpler services this one already contains (a combination such as "Šišanje & brada").
-  final List<int> includedServiceIds;
+  /// What kind of work it is ("Šišanje", "Brada"); a combination has several.
+  final List<int> categoryIds;
 
   factory Service.fromJson(Map<String, dynamic> j) => Service(
     id: j['id'] as int,
@@ -29,32 +29,33 @@ class Service {
     durationMinutes: j['durationMinutes'] as int,
     imageUrl: j['imageUrl'] as String?,
     isActive: j['isActive'] as bool,
-    includedServiceIds: [
-      for (final i in (j['includedServiceIds'] as List<dynamic>? ?? const []))
-        i as int,
+    categoryIds: [
+      for (final i in (j['categoryIds'] as List<dynamic>? ?? const [])) i as int,
     ],
   );
 }
 
-/// Picking services for one booking: a combination and what it contains are never both chosen.
+/// Picking services for one booking: at most one service of each category, so choosing another one swaps them.
 class ServicePicking {
   const ServicePicking(this.services);
 
   final List<Service> services;
 
-  /// The chosen combination that already contains [id], if there is one.
-  Service? containedIn(int id, Set<int> chosen) {
-    for (final s in services) {
-      if (chosen.contains(s.id) && s.includedServiceIds.contains(id)) return s;
-    }
-    return null;
+  /// The chosen services that would be replaced by choosing [id] (they share a category with it).
+  List<Service> replacedBy(int id, Set<int> chosen) {
+    final s = services.where((x) => x.id == id).firstOrNull;
+    if (s == null) return const [];
+    return [
+      for (final other in services)
+        if (other.id != id &&
+            chosen.contains(other.id) &&
+            other.categoryIds.any(s.categoryIds.contains))
+          other,
+    ];
   }
 
-  /// Adds [id] to [chosen]: a combination replaces the services it contains; something a chosen combination contains is not added.
   void add(Set<int> chosen, int id) {
-    if (containedIn(id, chosen) != null) return;
-    final s = services.where((x) => x.id == id).firstOrNull;
-    if (s != null) chosen.removeAll(s.includedServiceIds);
+    chosen.removeAll([for (final s in replacedBy(id, chosen)) s.id]);
     chosen.add(id);
   }
 }

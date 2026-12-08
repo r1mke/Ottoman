@@ -43,6 +43,7 @@ class _Server implements HttpClientAdapter {
 
   Map<String, dynamic> get _employee => {
     'id': 'b1',
+    'email': 'selma@ottoman.local',
     'firstName': 'Selma',
     'lastName': 'Brijač',
     'fullName': 'Selma Brijač',

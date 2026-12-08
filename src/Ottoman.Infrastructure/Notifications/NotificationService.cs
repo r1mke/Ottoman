@@ -85,7 +85,8 @@ public class NotificationService(
         List<string> recipients;
         if (r.Audience == AnnouncementAudience.User)
         {
-            var ok = await db.Users.AnyAsync(u => u.Id == r.TargetUserId && !u.IsBlocked, ct);
+            var ok = await db.Users.AnyAsync(u => u.Id == r.TargetUserId && !u.IsBlocked
+                && !db.EmployeeProfiles.Any(p => p.UserId == u.Id && p.DeletedAtUtc != null), ct);
             if (!ok) return Result<AnnouncementDto>.Invalid("Odabrani korisnik ne postoji.");
             recipients = [r.TargetUserId!];
         }
@@ -97,6 +98,7 @@ public class NotificationService(
                 join role in db.Roles on ur.RoleId equals role.Id
                 join u in db.Users on ur.UserId equals u.Id
                 where roles.Contains(role.Name!) && !u.IsBlocked
+                      && !db.EmployeeProfiles.Any(p => p.UserId == u.Id && p.DeletedAtUtc != null)
                 select u.Id).Distinct().ToListAsync(ct);
         }
 

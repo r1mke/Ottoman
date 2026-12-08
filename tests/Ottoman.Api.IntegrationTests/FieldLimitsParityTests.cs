@@ -66,7 +66,7 @@ public class FieldLimitsParityTests
         { "Reservation.Note", Column<Reservation>(nameof(Reservation.Note)), BookingPolicy.MaxNoteLength },
         { "Order.Note", Column<Order>(nameof(Order.Note)), FieldLimits.Note },
         { "Order.DeliveryAddress", Column<Order>(nameof(Order.DeliveryAddress)), DeliveryRules.MaxAddressLength },
-        { "Order.DeliveryCity", Column<Order>(nameof(Order.DeliveryCity)), DeliveryRules.MaxCityLength },
+        { "City.Name", Column<City>(nameof(City.Name)), FieldLimits.ShortName },
         { "Order.DeliveryPhone", Column<Order>(nameof(Order.DeliveryPhone)), FieldLimits.Phone },
         { "Order.CancelReason", Column<Order>(nameof(Order.CancelReason)), CancellationRules.MaxReasonLength },
     };

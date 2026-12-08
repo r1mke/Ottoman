@@ -1,5 +1,6 @@
 import '../network/api_client.dart';
 import 'catalog_models.dart';
+import 'reference_list.dart';
 
 /// Services, employees and availability endpoints.
 class CatalogApi {
@@ -36,6 +37,11 @@ class CatalogApi {
   Future<void> deleteEmployeeTitle(int id) =>
       _api.delete<dynamic>('/api/v1/employee-titles/$id');
 
+  // ---- service categories
+
+  ReferenceListApi get serviceCategories =>
+      ReferenceListApi(_api, '/api/v1/service-categories');
+
   // ---- services
 
   Future<List<Service>> services({
@@ -63,7 +69,7 @@ class CatalogApi {
     required double price,
     required int durationMinutes,
     bool isActive = true,
-    List<int>? includedServiceIds,
+    List<int>? categoryIds,
   }) async {
     final body = {
       'name': name,
@@ -71,8 +77,8 @@ class CatalogApi {
       'price': price,
       'durationMinutes': durationMinutes,
       'isActive': isActive,
-      // Left out when null, so the server keeps what the service contains.
-      'includedServiceIds': ?includedServiceIds,
+      // Left out when null, so the server keeps the service's categories.
+      'categoryIds': ?categoryIds,
     };
     final data = id == null
         ? await _api.post<Map<String, dynamic>>('/api/v1/services', body: body)
@@ -176,6 +182,7 @@ class CatalogApi {
     String id, {
     required String firstName,
     required String lastName,
+    String? email,
     String? phone,
     required int titleId,
     String? gender,
@@ -188,6 +195,7 @@ class CatalogApi {
       body: {
         'firstName': firstName,
         'lastName': lastName,
+        'email': email,
         'phone': phone,
         'titleId': titleId,
         'gender': gender,
@@ -197,6 +205,10 @@ class CatalogApi {
       },
     ),
   );
+
+  /// Soft delete: gone from the apps, the history stays. Refused while there are future bookings.
+  Future<void> deleteEmployee(String id) =>
+      _api.delete<void>('/api/v1/employees/$id');
 
   Future<Employee> setEmployeeServices(String id, List<int> serviceIds) async =>
       Employee.fromJson(

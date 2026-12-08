@@ -49,6 +49,17 @@ public class EmployeesController(
     public async Task<ActionResult<EmployeeDto>> Update(string id, UpdateEmployeeRequest request, CancellationToken ct) =>
         ScheduleChange(await employees.UpdateAsync(id, request, ct), "Uposlenik ima buduće rezervacije.");
 
+    /// <summary>Soft delete (see <see cref="IEmployeeService.DeleteAsync"/>).</summary>
+    [HttpDelete("{id}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<IActionResult> Delete(string id, CancellationToken ct)
+    {
+        var outcome = await employees.DeleteAsync(id, ct);
+        return outcome.Result.Succeeded
+            ? NoContent()
+            : ScheduleChange(outcome, "Uposlenik ima buduće rezervacije.").Result!;
+    }
+
     [HttpPut("{id}/services")]
     [Authorize(Policy = Policies.AdminOnly)]
     public async Task<ActionResult<EmployeeDto>> SetServices(string id, SetEmployeeServicesRequest request, CancellationToken ct) =>

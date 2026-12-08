@@ -350,6 +350,27 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("Ottoman.Domain.Entities.City", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Cities");
+                });
+
             modelBuilder.Entity("Ottoman.Domain.Entities.DeviceToken", b =>
                 {
                     b.Property<long>("Id")
@@ -396,6 +417,13 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                     b.Property<string>("Bio")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
 
                     b.Property<string>("Gender")
                         .HasMaxLength(10)
@@ -614,9 +642,8 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("DeliveryCity")
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                    b.Property<int?>("DeliveryCityId")
+                        .HasColumnType("int");
 
                     b.Property<string>("DeliveryPhone")
                         .HasMaxLength(30)
@@ -664,6 +691,8 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeliveryCityId");
 
                     b.HasIndex("PaymentId");
 
@@ -1344,22 +1373,40 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Ottoman.Domain.Entities.ServiceInclude", b =>
+            modelBuilder.Entity("Ottoman.Domain.Entities.ServiceCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ServiceCategories");
+                });
+
+            modelBuilder.Entity("Ottoman.Domain.Entities.ServiceCategoryLink", b =>
                 {
                     b.Property<int>("ServiceId")
                         .HasColumnType("int");
 
-                    b.Property<int>("IncludedServiceId")
+                    b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
-                    b.HasKey("ServiceId", "IncludedServiceId");
+                    b.HasKey("ServiceId", "CategoryId");
 
-                    b.HasIndex("IncludedServiceId");
+                    b.HasIndex("CategoryId");
 
-                    b.ToTable("ServiceIncludes", t =>
-                        {
-                            t.HasCheckConstraint("CK_ServiceInclude_NotSelf", "[ServiceId] <> [IncludedServiceId]");
-                        });
+                    b.ToTable("ServiceCategoryLinks");
                 });
 
             modelBuilder.Entity("Ottoman.Domain.Entities.ShopSection", b =>
@@ -1830,10 +1877,17 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Ottoman.Domain.Entities.City", "DeliveryCity")
+                        .WithMany()
+                        .HasForeignKey("DeliveryCityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Ottoman.Domain.Entities.Payment", null)
                         .WithMany()
                         .HasForeignKey("PaymentId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("DeliveryCity");
                 });
 
             modelBuilder.Entity("Ottoman.Domain.Entities.OrderItem", b =>
@@ -1958,21 +2012,21 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("Ottoman.Domain.Entities.ServiceInclude", b =>
+            modelBuilder.Entity("Ottoman.Domain.Entities.ServiceCategoryLink", b =>
                 {
-                    b.HasOne("Ottoman.Domain.Entities.Service", "Included")
+                    b.HasOne("Ottoman.Domain.Entities.ServiceCategory", "Category")
                         .WithMany()
-                        .HasForeignKey("IncludedServiceId")
+                        .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Ottoman.Domain.Entities.Service", "Service")
-                        .WithMany("Includes")
+                        .WithMany("Categories")
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Included");
+                    b.Navigation("Category");
 
                     b.Navigation("Service");
                 });
@@ -2078,9 +2132,9 @@ namespace Ottoman.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Ottoman.Domain.Entities.Service", b =>
                 {
-                    b.Navigation("Employees");
+                    b.Navigation("Categories");
 
-                    b.Navigation("Includes");
+                    b.Navigation("Employees");
                 });
 
             modelBuilder.Entity("Ottoman.Domain.Entities.ShopSection", b =>

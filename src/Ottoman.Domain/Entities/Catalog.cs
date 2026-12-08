@@ -12,17 +12,23 @@ public class Service
 
     public List<EmployeeService> Employees { get; set; } = [];
 
-    /// <summary>The simpler services this one already contains (a combination like "Šišanje &amp; brada").</summary>
-    public List<ServiceInclude> Includes { get; set; } = [];
+    /// <summary>What kind of work it is; one appointment takes at most one service of each category.</summary>
+    public List<ServiceCategoryLink> Categories { get; set; } = [];
 }
 
-/// <summary>"Service <see cref="ServiceId"/> already contains service <see cref="IncludedServiceId"/>".</summary>
-public class ServiceInclude
+/// <summary>A kind of work ("Šišanje", "Brada"). A combination belongs to several.</summary>
+public class ServiceCategory : IReferenceEntry
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = null!;
+}
+
+public class ServiceCategoryLink
 {
     public int ServiceId { get; set; }
     public Service Service { get; set; } = null!;
-    public int IncludedServiceId { get; set; }
-    public Service Included { get; set; } = null!;
+    public int CategoryId { get; set; }
+    public ServiceCategory Category { get; set; } = null!;
 }
 
 public class Brand

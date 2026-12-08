@@ -67,12 +67,77 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
     final d = _dateRe.firstMatch(date.trim());
     final t = _timeRe.firstMatch(time.trim());
     if (d == null || t == null) return null;
-    final (day, month, year) = (int.parse(d[1]!), int.parse(d[2]!), int.parse(d[3]!));
+    final (day, month, year) = (
+      int.parse(d[1]!),
+      int.parse(d[2]!),
+      int.parse(d[3]!),
+    );
     final (hour, minute) = (int.parse(t[1]!), int.parse(t[2]!));
-    if (month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59) return null;
+    if (month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59) {
+      return null;
+    }
     final value = DateTime(year, month, day, hour, minute);
-    return value.day == day && value.month == month ? value : null; // 31.02. rolls over: not a date
+    return value.day == day && value.month == month
+        ? value
+        : null; // 31.02. rolls over: not a date
   }
+
+  static String _day(DateTime d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.day)}.${two(d.month)}.${d.year}.';
+  }
+
+  DateTime? _fromDay;
+  DateTime? _toDay;
+
+  /// Dates are picked, never typed. The end cannot be before the start, so it follows a later start.
+  Future<void> _pickDay({required bool isStart}) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final first = isStart ? today : _fromDay ?? today;
+    final current = isStart ? _fromDay : _toDay;
+    final day = await showDatePicker(
+      context: context,
+      initialDate: current ?? first,
+      firstDate: first,
+      lastDate: DateTime(now.year + 2, 12, 31),
+    );
+    if (day == null || !mounted) return;
+    setState(() {
+      if (isStart) {
+        _fromDay = day;
+        _fromDate.text = _day(day);
+        if (_toDay == null || _toDay!.isBefore(day)) {
+          _toDay = day;
+          _toDate.text = _day(day);
+        }
+      } else {
+        _toDay = day;
+        _toDate.text = _day(day);
+      }
+    });
+  }
+
+  Widget _dateField(
+    String key,
+    TextEditingController c,
+    String label, {
+    required bool isStart,
+  }) => SizedBox(
+    width: 160,
+    child: TextField(
+      key: Key(key),
+      controller: c,
+      enabled: !_busy,
+      readOnly: true,
+      onTap: () => _pickDay(isStart: isStart),
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        suffixIcon: const Icon(Icons.event_outlined, size: 18),
+      ),
+    ),
+  );
 
   static String _show(DateTime utc) {
     final l = utc.toLocal();
@@ -154,7 +219,9 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
     final ok = await confirmAction(
       context,
       title: t.delete,
-      message: t.timeOffRemoveQuestion('${_show(item.startUtc)} – ${_show(item.endUtc)}'),
+      message: t.timeOffRemoveQuestion(
+        '${_show(item.startUtc)} – ${_show(item.endUtc)}',
+      ),
       confirmLabel: t.delete,
     );
     if (!ok || !mounted) return;
@@ -167,13 +234,23 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
     }
   }
 
-  Widget _field(String key, TextEditingController c, String label, {double width = 130, String? hint}) => SizedBox(
+  Widget _field(
+    String key,
+    TextEditingController c,
+    String label, {
+    double width = 130,
+    String? hint,
+  }) => SizedBox(
     width: width,
     child: TextField(
       key: Key(key),
       controller: c,
       enabled: !_busy,
-      decoration: InputDecoration(labelText: label, hintText: hint, isDense: true),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        isDense: true,
+      ),
     ),
   );
 
@@ -186,7 +263,11 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
         width: 640,
         height: 460,
         child: _loadError != null
-            ? ErrorView(message: _loadError is AppException ? (_loadError as AppException).message : t.genericError)
+            ? ErrorView(
+                message: _loadError is AppException
+                    ? (_loadError as AppException).message
+                    : t.genericError,
+              )
             : _items == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(
@@ -194,13 +275,18 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
                   if (_items!.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(t.timeOffNone, key: const Key('timeoff_none')),
+                      child: Text(
+                        t.timeOffNone,
+                        key: const Key('timeoff_none'),
+                      ),
                     ),
                   for (final item in _items!)
                     ListTile(
                       key: Key('timeoff_${item.id}'),
                       dense: true,
-                      title: Text('${_show(item.startUtc)} – ${_show(item.endUtc)}'),
+                      title: Text(
+                        '${_show(item.startUtc)} – ${_show(item.endUtc)}',
+                      ),
                       subtitle: item.reason == null ? null : Text(item.reason!),
                       trailing: IconButton(
                         key: Key('timeoff_delete_${item.id}'),
@@ -214,10 +300,32 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _field('timeoff_from_date', _fromDate, t.timeOffFromDate, hint: 'dd.MM.gggg.'),
-                      _field('timeoff_from_time', _fromTime, t.timeOffFromTime, width: 110, hint: 'HH:mm'),
-                      _field('timeoff_to_date', _toDate, t.timeOffToDate, hint: 'dd.MM.gggg.'),
-                      _field('timeoff_to_time', _toTime, t.timeOffToTime, width: 110, hint: 'HH:mm'),
+                      _dateField(
+                        'timeoff_from_date',
+                        _fromDate,
+                        t.timeOffFromDate,
+                        isStart: true,
+                      ),
+                      _field(
+                        'timeoff_from_time',
+                        _fromTime,
+                        t.timeOffFromTime,
+                        width: 110,
+                        hint: 'HH:mm',
+                      ),
+                      _dateField(
+                        'timeoff_to_date',
+                        _toDate,
+                        t.timeOffToDate,
+                        isStart: false,
+                      ),
+                      _field(
+                        'timeoff_to_time',
+                        _toTime,
+                        t.timeOffToTime,
+                        width: 110,
+                        hint: 'HH:mm',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -226,11 +334,21 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
                     controller: _reason,
                     enabled: !_busy,
                     maxLength: FieldLimits.timeOffReason,
-                    decoration: InputDecoration(labelText: t.cancelReasonOptionalLabel, isDense: true),
+                    decoration: InputDecoration(
+                      labelText: t.cancelReasonOptionalLabel,
+                      isDense: true,
+                    ),
                   ),
                   if (_error != null)
-                    Text(_error!, key: const Key('timeoff_error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  if (_info != null) Text(_info!, key: const Key('timeoff_info')),
+                    Text(
+                      _error!,
+                      key: const Key('timeoff_error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  if (_info != null)
+                    Text(_info!, key: const Key('timeoff_info')),
                   if (_clashes.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -238,8 +356,16 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
                         spacing: 8,
                         children: [
                           if (widget.reservations != null)
-                            OutlinedButton(key: const Key('timeoff_resolve'), onPressed: _busy ? null : _resolve, child: Text(t.affectedBookingsTitle)),
-                          FilledButton.tonal(key: const Key('timeoff_force'), onPressed: _busy ? null : _forceAdd, child: Text(t.timeOffForceConfirm)),
+                            OutlinedButton(
+                              key: const Key('timeoff_resolve'),
+                              onPressed: _busy ? null : _resolve,
+                              child: Text(t.affectedBookingsTitle),
+                            ),
+                          FilledButton.tonal(
+                            key: const Key('timeoff_force'),
+                            onPressed: _busy ? null : _forceAdd,
+                            child: Text(t.timeOffForceConfirm),
+                          ),
                         ],
                       ),
                     ),
@@ -247,7 +373,10 @@ class _TimeOffDialogState extends State<TimeOffDialog> {
               ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(t.close)),
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(t.close),
+        ),
         FilledButton(
           key: const Key('timeoff_add'),
           style: FilledButton.styleFrom(minimumSize: const Size(140, 44)),

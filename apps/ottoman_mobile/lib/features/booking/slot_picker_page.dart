@@ -60,18 +60,15 @@ class _SlotPickerPageState extends State<SlotPickerPage> {
           ),
           key: const Key('confirm_booking_text'),
         ),
-        actions: [
-          TextButton(
-            key: const Key('confirm_booking_cancel'),
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t.cancel),
-          ),
-          FilledButton(
-            key: const Key('confirm_booking'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t.book),
-          ),
-        ],
+        actions: dialogActions(
+          context,
+          cancelKey: const Key('confirm_booking_cancel'),
+          cancelLabel: t.cancel,
+          onCancel: () => Navigator.pop(context, false),
+          confirmKey: const Key('confirm_booking'),
+          confirmLabel: t.book,
+          onConfirm: () => Navigator.pop(context, true),
+        ),
       ),
     );
     if (ok == true && mounted) await _book();

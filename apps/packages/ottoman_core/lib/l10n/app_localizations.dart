@@ -986,10 +986,34 @@ abstract class AppLocalizations {
   /// **'Narudžba od {date}'**
   String orderFrom(String date);
 
+  /// No description provided for @deleteEmployeeTitle.
+  ///
+  /// In bs, this message translates to:
+  /// **'Brisanje uposlenika'**
+  String get deleteEmployeeTitle;
+
+  /// No description provided for @deleteEmployeeConfirm.
+  ///
+  /// In bs, this message translates to:
+  /// **'Obrisati uposlenika {name}? Više se neće moći prijaviti niti ga se može rezervisati, a stari termini i recenzije ostaju. Email adresa postaje slobodna za novi račun. Ovo se ne može poništiti iz aplikacije.'**
+  String deleteEmployeeConfirm(String name);
+
+  /// No description provided for @recommendedLabel.
+  ///
+  /// In bs, this message translates to:
+  /// **'Preporučeno'**
+  String get recommendedLabel;
+
+  /// No description provided for @loginDetails.
+  ///
+  /// In bs, this message translates to:
+  /// **'Podaci za prijavu'**
+  String get loginDetails;
+
   /// No description provided for @setPasswordTitle.
   ///
   /// In bs, this message translates to:
-  /// **'Izmijeni lozinku'**
+  /// **'Promijeni lozinku'**
   String get setPasswordTitle;
 
   /// No description provided for @setPasswordHint.
@@ -1064,23 +1088,71 @@ abstract class AppLocalizations {
   /// **'Dopuni zalihu'**
   String get restock;
 
-  /// No description provided for @serviceContains.
+  /// No description provided for @serviceCategoriesLabel.
   ///
   /// In bs, this message translates to:
-  /// **'Sadrži (već uključeno u ovu uslugu)'**
-  String get serviceContains;
+  /// **'Kategorije'**
+  String get serviceCategoriesLabel;
 
-  /// No description provided for @includedInService.
+  /// No description provided for @serviceCategoriesHint.
   ///
   /// In bs, this message translates to:
-  /// **'Uključeno u „{name}”'**
-  String includedInService(String name);
+  /// **'U jednom terminu može biti samo jedna usluga iz svake kategorije. Usluga bez kategorije kombinuje se sa svime.'**
+  String get serviceCategoriesHint;
 
-  /// No description provided for @stockEditHint.
+  /// No description provided for @manageCities.
   ///
   /// In bs, this message translates to:
-  /// **'Zalihu mijenjate dugmetom „Dopuni zalihu” u listi proizvoda.'**
-  String get stockEditHint;
+  /// **'Gradovi za dostavu'**
+  String get manageCities;
+
+  /// No description provided for @newCity.
+  ///
+  /// In bs, this message translates to:
+  /// **'Novi grad'**
+  String get newCity;
+
+  /// No description provided for @cityInUseHint.
+  ///
+  /// In bs, this message translates to:
+  /// **'U ovaj grad postoje narudžbe'**
+  String get cityInUseHint;
+
+  /// No description provided for @citiesNotLoaded.
+  ///
+  /// In bs, this message translates to:
+  /// **'Lista gradova nije učitana.'**
+  String get citiesNotLoaded;
+
+  /// No description provided for @noDeliveryCities.
+  ///
+  /// In bs, this message translates to:
+  /// **'Dostava trenutno nije moguća: salon nema nijedan grad na listi.'**
+  String get noDeliveryCities;
+
+  /// No description provided for @manageServiceCategories.
+  ///
+  /// In bs, this message translates to:
+  /// **'Uredi kategorije'**
+  String get manageServiceCategories;
+
+  /// No description provided for @newServiceCategory.
+  ///
+  /// In bs, this message translates to:
+  /// **'Nova kategorija'**
+  String get newServiceCategory;
+
+  /// No description provided for @serviceCategoryInUseHint.
+  ///
+  /// In bs, this message translates to:
+  /// **'Kategoriju koriste usluge'**
+  String get serviceCategoryInUseHint;
+
+  /// No description provided for @replacesService.
+  ///
+  /// In bs, this message translates to:
+  /// **'Zamjenjuje „{name}”'**
+  String replacesService(String name);
 
   /// No description provided for @stockChange.
   ///
@@ -3200,6 +3272,24 @@ abstract class AppLocalizations {
   /// **'Ukloni'**
   String get removePictureShort;
 
+  /// No description provided for @announcementPictureHint.
+  ///
+  /// In bs, this message translates to:
+  /// **'Neobavezno · JPEG, PNG ili WebP, do 5 MB'**
+  String get announcementPictureHint;
+
+  /// No description provided for @searchRecipient.
+  ///
+  /// In bs, this message translates to:
+  /// **'Pretraži klijente i uposlenike'**
+  String get searchRecipient;
+
+  /// No description provided for @chooseRecipient.
+  ///
+  /// In bs, this message translates to:
+  /// **'Odaberite primaoca'**
+  String get chooseRecipient;
+
   /// No description provided for @salonLocation.
   ///
   /// In bs, this message translates to:
@@ -3572,6 +3662,30 @@ abstract class AppLocalizations {
   /// **'Email ili korisničko ime'**
   String get emailOrUsername;
 
+  /// No description provided for @changeEmail.
+  ///
+  /// In bs, this message translates to:
+  /// **'Promijeni email'**
+  String get changeEmail;
+
+  /// No description provided for @newEmail.
+  ///
+  /// In bs, this message translates to:
+  /// **'Nova email adresa'**
+  String get newEmail;
+
+  /// No description provided for @emailChanged.
+  ///
+  /// In bs, this message translates to:
+  /// **'Email adresa je promijenjena. Od sada se prijavljujete novom.'**
+  String get emailChanged;
+
+  /// No description provided for @emailIsYourLogin.
+  ///
+  /// In bs, this message translates to:
+  /// **'Ovom adresom ćete se prijavljivati.'**
+  String get emailIsYourLogin;
+
   /// No description provided for @noBarbers.
   ///
   /// In bs, this message translates to:
@@ -3629,8 +3743,32 @@ abstract class AppLocalizations {
   /// No description provided for @affectedBookingsHint.
   ///
   /// In bs, this message translates to:
-  /// **'Pomjerite ili otkažite svaki termin (klijent dobija obavijest), pa sačuvajte promjenu ponovo.'**
+  /// **'Pomjerite (na drugo vrijeme ili drugog frizera) ili otkažite svaki termin; klijent dobija obavijest. Zatim sačuvajte promjenu ponovo.'**
   String get affectedBookingsHint;
+
+  /// No description provided for @keepSameTime.
+  ///
+  /// In bs, this message translates to:
+  /// **'Zadrži isti termin: {when}'**
+  String keepSameTime(String when);
+
+  /// No description provided for @sameTimeTaken.
+  ///
+  /// In bs, this message translates to:
+  /// **'Ovaj frizer nije slobodan u {when}. Odaberite drugo vrijeme.'**
+  String sameTimeTaken(String when);
+
+  /// No description provided for @noBarberForServices.
+  ///
+  /// In bs, this message translates to:
+  /// **'Nijedan drugi aktivni frizer ne može preuzeti ovaj termin ({services}). Zatvorite ovaj prozor i otkažite termin (klijent dobija obavijest) ili prvo dodijelite uslugu drugom frizeru.'**
+  String noBarberForServices(String services);
+
+  /// No description provided for @onlyCurrentBarber.
+  ///
+  /// In bs, this message translates to:
+  /// **'Nijedan drugi aktivni frizer ne može preuzeti ovaj termin ({services}). Možete ga pomjeriti kod istog frizera ili otkazati.'**
+  String onlyCurrentBarber(String services);
 
   /// No description provided for @affectedBookingsResolved.
   ///
@@ -3725,7 +3863,7 @@ abstract class AppLocalizations {
   /// No description provided for @deliveryCityRequired.
   ///
   /// In bs, this message translates to:
-  /// **'Unesite grad za dostavu.'**
+  /// **'Odaberite grad za dostavu.'**
   String get deliveryCityRequired;
 
   /// No description provided for @deliveryPhoneRequired.
@@ -3845,7 +3983,7 @@ abstract class AppLocalizations {
   /// No description provided for @timeOffInvalid.
   ///
   /// In bs, this message translates to:
-  /// **'Unesite datum u obliku dd.MM.gggg. i vrijeme u obliku HH:mm.'**
+  /// **'Odaberite datume, a vrijeme unesite u obliku HH:mm.'**
   String get timeOffInvalid;
 
   /// No description provided for @timeOffEndBeforeStart.

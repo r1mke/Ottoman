@@ -1,5 +1,11 @@
 namespace Ottoman.Domain.Entities;
 
+public static class DeletedAccount
+{
+    /// <summary>Reserved top-level domain: no mail can ever reach it.</summary>
+    public const string EmailDomain = "@deleted.invalid";
+}
+
 /// <summary>Employee-specific data. Shares its key with the Identity user (1:1).</summary>
 public class EmployeeProfile
 {
@@ -17,6 +23,15 @@ public class EmployeeProfile
     /// <summary>Picks the default avatar while there is no photo. Null = not said.</summary>
     public Gender? Gender { get; set; }
     public bool IsActive { get; set; } = true;
+
+    /// <summary>
+    /// Set when the admin deletes the barber. The row stays, so past appointments, reviews and reports keep the name;
+    /// the barber is no longer listed, cannot sign in and cannot be brought back from the apps. Always inactive too.
+    /// </summary>
+    public DateTime? DeletedAtUtc { get; set; }
+
+    /// <summary>The address a deleted barber signed in with: kept for the record, free for a new account.</summary>
+    public string? DeletedEmail { get; set; }
 
     public List<EmployeeService> Services { get; set; } = [];
     public List<WorkingHours> WorkingHours { get; set; } = [];

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Ottoman.Api.Auth;
 using Ottoman.Api.Filters;
 using Ottoman.Application.Auth;
@@ -75,6 +76,21 @@ public class MeController(IAuthService auth, IEmployeeService employees, IImageA
         Title = "Podaci nisu ispravni.",
         Status = StatusCodes.Status400BadRequest,
     });
+
+    [HttpPost("change-email")]
+    [EnableRateLimiting(Policies.ForgotLimit)]
+    public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request, CancellationToken ct)
+    {
+        var result = await auth.ChangeEmailAsync(User.UserId(), request, ct);
+        if (result.Succeeded) return NoContent();
+        return BadRequest(new ValidationProblemDetails(
+            new Dictionary<string, string[]> { ["request"] = result.Errors.ToArray() })
+        {
+            Title = "Podaci nisu ispravni.",
+            Detail = result.Errors.FirstOrDefault(),
+            Status = StatusCodes.Status400BadRequest,
+        });
+    }
 
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)

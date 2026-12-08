@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import '../../widgets/list_search_field.dart';
+import '../employees/employee_dialogs.dart';
 import '../images/picture_editor.dart';
 
 /// Admin: services and prices. Deactivation is a soft delete (past bookings keep their snapshot).
@@ -177,22 +178,45 @@ class _ServiceDialogState extends State<ServiceDialog> {
     text: widget.service?.durationMinutes.toString(),
   );
   late bool _active = widget.service?.isActive ?? true;
-  late final Set<int> _contains = {...?widget.service?.includedServiceIds};
-  List<Service> _others = const [];
+  late final Set<int> _chosen = {...?widget.service?.categoryIds};
+  List<ReferenceEntry> _categories = const [];
   bool _busy = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    // The pick list of what this service can contain: every other service, active or not.
-    widget.catalog.services(includeInactive: true).then((all) {
-      if (mounted) {
-        setState(
-          () => _others = all.where((s) => s.id != widget.service?.id).toList(),
-        );
-      }
-    }).catchError((_) {});
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final all = await widget.catalog.serviceCategories.all();
+      if (!mounted) return;
+      setState(() {
+        _categories = all;
+        _chosen.retainAll(all.map((c) => c.id));
+      });
+    } on AppException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _manageCategories() async {
+    final added = await showDialog<int>(
+      context: context,
+      builder: (_) => TitleListDialog(
+        list: (t) => NameList.reference(
+          widget.catalog.serviceCategories,
+          title: t.manageServiceCategories,
+          newLabel: t.newServiceCategory,
+          inUseHint: t.serviceCategoryInUseHint,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (added != null) _chosen.add(added);
+    await _loadCategories();
   }
 
   @override
@@ -219,7 +243,7 @@ class _ServiceDialogState extends State<ServiceDialog> {
         price: double.parse(_price.text.replaceAll(',', '.')),
         durationMinutes: int.parse(_duration.text),
         isActive: _active,
-        includedServiceIds: _contains.toList(),
+        categoryIds: _chosen.toList(),
       );
       if (mounted) Navigator.pop(context, true);
     } on AppException catch (e) {
@@ -299,42 +323,39 @@ class _ServiceDialogState extends State<ServiceDialog> {
                     ),
                   ],
                 ),
-                if (_others.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      t.serviceContains,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final o in _others)
-                          FilterChip(
-                            key: Key('svc_contains_${o.id}'),
-                            label: Text(o.name),
-                            selected: _contains.contains(o.id),
-                            onSelected: (v) => setState(
-                              () => v
-                                  ? _contains.add(o.id)
-                                  : _contains.remove(o.id),
-                            ),
+                const SizedBox(height: 12),
+                FormSectionTitle(t.serviceCategoriesLabel),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final c in _categories)
+                        FilterChip(
+                          key: Key('svc_category_${c.id}'),
+                          label: Text(c.name),
+                          selected: _chosen.contains(c.id),
+                          onSelected: (v) => setState(
+                            () => v ? _chosen.add(c.id) : _chosen.remove(c.id),
                           ),
-                      ],
-                    ),
+                        ),
+                      ActionChip(
+                        key: const Key('svc_manage_categories'),
+                        avatar: const Icon(Icons.edit_outlined, size: 16),
+                        label: Text(t.manageServiceCategories),
+                        onPressed: _manageCategories,
+                      ),
+                    ],
                   ),
-                ],
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(t.active),
-                  value: _active,
-                  onChanged: (v) => setState(() => _active = v),
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    t.serviceCategoriesHint,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 if (widget.service == null)
@@ -364,6 +385,12 @@ class _ServiceDialogState extends State<ServiceDialog> {
                       )).imageUrl,
                     ),
                   ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.active),
+                  value: _active,
+                  onChanged: (v) => setState(() => _active = v),
+                ),
                 if (_error != null)
                   Align(
                     alignment: Alignment.centerLeft,

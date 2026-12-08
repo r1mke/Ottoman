@@ -71,7 +71,7 @@ public class RecommendationTests(ApiFixture api)
         var reason = first.Reason;
         reason.Kind.Should().Be("SimilarToInterest");
         reason.SourceName.Should().Be(oil.Name);
-        reason.Text.Should().Contain(oil.Name).And.Contain("Jer ste kupili").And.Contain("ista kategorija");
+        reason.Text.Should().Contain(oil.Name).And.Contain("Jer ste kupili").And.NotContain("ista kategorija");
         recs.Should().OnlyContain(r => r.Reason.Text.Length > 0, "no recommendation is shown without a reason");
     }
 

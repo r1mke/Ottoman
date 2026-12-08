@@ -12,7 +12,8 @@ public class Order
     // Where a delivery goes (null for pickup in the salon). Saved with the order, so a later change of the client's
     // profile does not move an order already on its way.
     public string? DeliveryAddress { get; set; }
-    public string? DeliveryCity { get; set; }
+    public int? DeliveryCityId { get; set; }
+    public City? DeliveryCity { get; set; }
     public string? DeliveryPhone { get; set; }
 
     // Snapshot: computed by the server from current prices at the moment of ordering.

@@ -56,6 +56,34 @@ public static class MessageComposer
             "PasswordReset", UserId: e.UserId, InApp: false),
     ];
 
+    public static IReadOnlyList<Message> PasswordWasChanged(PasswordChanged e)
+    {
+        var how = e.By switch
+        {
+            "Admin" => "Administrator salona je postavio novu lozinku za vaš račun.",
+            "Reset" => "Lozinka vašeg računa promijenjena je pomoću koda za resetovanje.",
+            _ => "Lozinka vašeg računa je promijenjena.",
+        };
+        return
+        [
+            new("Lozinka promijenjena",
+                $"Zdravo {e.FullName},\n{how} Ako ovo niste očekivali, odmah se obratite salonu.",
+                "PasswordChanged", UserId: e.UserId, InApp: false),
+        ];
+    }
+
+    /// <summary>Both addresses are told: the old one is how the owner learns of a change they did not make.</summary>
+    public static IReadOnlyList<Message> EmailWasChanged(EmailChanged e) =>
+    [
+        new("Email adresa promijenjena",
+            $"Zdravo {e.FullName},\nemail adresa vašeg računa promijenjena je na {e.NewEmail}. " +
+            "Ako ovo niste očekivali, odmah se obratite salonu.",
+            "EmailChanged", Email: e.OldEmail, InApp: false),
+        new("Nova email adresa potvrđena",
+            $"Zdravo {e.FullName},\nova adresa je sada email vašeg Ottoman računa. Njome se prijavljujete.",
+            "EmailChanged", UserId: e.UserId, InApp: false),
+    ];
+
     // ---------------------------------------------------------------- reservations
 
     public static IReadOnlyList<Message> ReservationCreated(ReservationFacts f, bool confirmed = true) => confirmed
@@ -114,10 +142,31 @@ public static class MessageComposer
 
     /// <param name="by">"Client" when the client moved their own booking, otherwise the salon did.</param>
     /// <param name="awaitsConfirmation">The new time waits for the salon to confirm it.</param>
+    /// <param name="previousBarber">Set when the salon gave the appointment to another barber.</param>
     public static IReadOnlyList<Message> ReservationRescheduled(
-        ReservationFacts f, string oldLocalStart, string by = "Admin", bool awaitsConfirmation = false)
+        ReservationFacts f, string oldLocalStart, string by = "Admin", bool awaitsConfirmation = false,
+        Party? previousBarber = null)
     {
         var pending = awaitsConfirmation ? " Novi termin čeka potvrdu salona." : "";
+        if (previousBarber is not null)
+        {
+            var when = oldLocalStart == f.LocalStart
+                ? $"Vaš termin ({f.LocalStart}) ostaje u isto vrijeme"
+                : $"Vaš termin je pomjeren s {oldLocalStart} na {f.LocalStart}";
+            return
+            [
+                new("Promjena frizera",
+                    $"{when}, a umjesto frizera {previousBarber.Name} dočekat će vas {f.Employee.Name}.{pending}",
+                    "ReservationRescheduled", UserId: f.Client.UserId),
+                new("Dodijeljen vam je termin",
+                    $"Preuzimate termin klijenta {f.Client.Name} ({f.LocalStart})." +
+                    (awaitsConfirmation ? " Potvrdite ga ili odbijte uz razlog." : ""),
+                    "ReservationRescheduled", UserId: f.Employee.UserId),
+                new("Termin prebačen",
+                    $"Termin klijenta {f.Client.Name} ({oldLocalStart}) prebačen je na drugog frizera: {f.Employee.Name}.",
+                    "ReservationRescheduled", UserId: previousBarber.UserId),
+            ];
+        }
         if (by == "Client")
             return
             [

@@ -9,7 +9,7 @@ namespace Ottoman.Application.Orders;
 public record OrderLineRequest(int ProductId, int Quantity);
 
 /// <summary>Where a delivery goes; required for <see cref="FulfilmentType.Delivery"/>, ignored for pickup.</summary>
-public record DeliveryDetails(string? Address, string? City, string? Phone);
+public record DeliveryDetails(string? Address, int? CityId, string? Phone);
 
 public record CreateOrderRequest(
     IReadOnlyList<OrderLineRequest> Items,
@@ -37,8 +37,8 @@ public class CreateOrderRequestValidator : AbstractValidator<CreateOrderRequest>
             RuleFor(x => x.Delivery!.Address).Must(a => Ottoman.Domain.Orders.DeliveryRules.AddressProblem(a) is null)
                 .WithMessage(x => Ottoman.Domain.Orders.DeliveryRules.AddressProblem(x.Delivery!.Address)!)
                 .When(x => x.Delivery is not null).WithName("Adresa");
-            RuleFor(x => x.Delivery!.City).Must(c => Ottoman.Domain.Orders.DeliveryRules.CityProblem(c) is null)
-                .WithMessage(x => Ottoman.Domain.Orders.DeliveryRules.CityProblem(x.Delivery!.City)!)
+            RuleFor(x => x.Delivery!.CityId).Must(c => Ottoman.Domain.Orders.DeliveryRules.CityProblem(c) is null)
+                .WithMessage(x => Ottoman.Domain.Orders.DeliveryRules.CityProblem(x.Delivery!.CityId)!)
                 .When(x => x.Delivery is not null).WithName("Grad");
             RuleFor(x => x.Delivery!.Phone).NotEmpty().WithMessage("Unesite broj telefona za dostavu.")
                 .When(x => x.Delivery is not null).WithName("Telefon");
@@ -77,7 +77,8 @@ public record OrderDto(
     /// <summary>Why the salon cancelled the order; shown to the client.</summary>
     string? CancelReason = null,
     string? DeliveryAddress = null,
-    string? DeliveryCity = null,
+    int? DeliveryCityId = null,
+    string? DeliveryCityName = null,
     string? DeliveryPhone = null);
 
 /// <summary>The salon must say why it cancels an order (the client gets it); a client may cancel without a reason.</summary>

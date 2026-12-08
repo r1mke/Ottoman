@@ -73,9 +73,25 @@ Putanja do API-ja ulazi u aplikacije pri buildu (`--dart-define=API_BASE_URL=...
 
 U `deploy/.env` postavite `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` i `STRIPE_WEBHOOK_SECRET`. Lokalno se webhook secret dobije s `stripe listen --api-key <sk_test_...> --print-secret`, a događaji se proslijede s `stripe listen --forward-to localhost:5080/api/v1/payments/webhook`. Bez ključeva narudžba karticom se ne može platiti (ostaje plaćanje pri preuzimanju). Aplikacije dobijaju publishable ključ od API-ja (`GET /api/v1/payments/config`), nije ugrađen u build. Nakon uspješnog plaćanja mobilna aplikacija poziva `POST /api/v1/orders/{id}/confirm-payment`: server sam pita Stripe za PaymentIntent (status, iznos, valuta, narudžba) i zaključuje narudžbu istim idempotentnim putem kao webhook, pa plaćanje radi i bez `stripe listen`; webhook ostaje kao drugi, nezavisni put (i za povrat novca).
 
-### Narudžbe: samo preuzimanje u salonu
+### Narudžbe: preuzimanje ili dostava
 
-Salon ne dostavlja, namjerno: svaka narudžba iz prodavnice preuzima se u salonu („Preuzimanje u salonu“), plaćena karticom unaprijed ili pri preuzimanju. API prima samo `"fulfilment": "Pickup"`; dostava i adresa za dostavu ne postoje ni u bazi ni u aplikacijama.
+Klijent pri narudžbi bira preuzimanje u salonu (`"fulfilment": "Pickup"`) ili dostavu (`"Delivery"`). Za dostavu su obavezni adresa, grad i broj telefona; čuvaju se uz narudžbu i administrator ih vidi u pregledu narudžbi. Grad se bira iz liste (tabela `Cities`, strani ključ na narudžbi); administrator listu uređuje na desktopu (Narudžbe → „Gradovi za dostavu”), a grad u koji postoje narudžbe ne može se obrisati. Plaća se karticom unaprijed ili pri preuzimanju odnosno dostavi.
+
+### Kategorije usluga
+
+Svaka usluga pripada jednoj ili više kategorija (demo podaci: Šišanje, Brada, Masaža; „Šišanje & brada” je u prve dvije). U jednom terminu može biti **najviše jedna usluga iz svake kategorije**: aplikacije pri izboru druge usluge iste kategorije zamijene prethodnu, a server takvu kombinaciju odbija. Usluga bez kategorije kombinuje se sa svime. Administrator dodaje, preimenuje i briše kategorije iz obrasca usluge (desktop: Usluge → dodaj ili uredi → „Uredi kategorije”); kategorija koju koriste usluge ne može se obrisati.
+
+### Prebacivanje termina na drugog frizera
+
+Administrator pri pomjeranju termina bira i frizera. Nude se samo aktivni frizeri koji rade sve usluge iz termina i samo njihova slobodna vremena (server to ponovo provjerava), uz prečicu „Zadrži isti termin” kada je novi frizer tada slobodan. Isti prozor koristi se kada deaktivaciju ili brisanje uposlenika blokiraju budući termini. Klijent, novi i dosadašnji frizer dobijaju obavijest. Klijent sam ne može mijenjati frizera.
+
+### Promjena emaila i obavijesti o računu
+
+Klijent sam mijenja email adresu (Profil → „Promijeni email”, uz trenutnu lozinku); adresu uposlenika mijenja samo administrator. O promjeni emaila obavijest ide na staru i novu adresu, a o promjeni lozinke (sam, kodom za resetovanje ili od strane administratora) na adresu računa.
+
+### Brisanje uposlenika
+
+Uposlenik se briše logički (`DeletedAtUtc`): nestaje iz aplikacija, ne može se prijaviti ni rezervisati, a stari termini, recenzije i izvještaji zadržavaju njegovo ime. Brisanje se odbija dok ima buduće termine. Njegova email adresa se oslobađa (čuva se samo uz obrisani profil), pa se ista osoba može registrovati kao klijent ili biti dodana kao novi uposlenik; to je nov račun bez stare historije, a na stari se više ne može prijaviti. Privremeno nedostupan uposlenik se deaktivira, ne briše.
 
 ### Pokretanje aplikacija
 

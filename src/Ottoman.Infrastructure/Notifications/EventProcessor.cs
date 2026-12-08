@@ -66,6 +66,10 @@ public class EventProcessor(
                 return MessageComposer.Welcome(Read<UserRegistered>(json));
             case nameof(RegistrationAttemptedForExistingAccount):
                 return MessageComposer.ExistingAccountAttempt(Read<RegistrationAttemptedForExistingAccount>(json));
+            case nameof(PasswordChanged):
+                return MessageComposer.PasswordWasChanged(Read<PasswordChanged>(json));
+            case nameof(EmailChanged):
+                return MessageComposer.EmailWasChanged(Read<EmailChanged>(json));
             case nameof(PasswordResetIgnored):
                 return []; // timing cover for an unknown address: nothing to send
             case nameof(PasswordResetRequested):
@@ -104,8 +108,9 @@ public class EventProcessor(
                 {
                     var e = Read<ReservationRescheduled>(json);
                     var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.NewStartUtc, null, ct);
+                    var previous = e.PreviousEmployeeId is null ? null : await PartyAsync(e.PreviousEmployeeId, ct);
                     return MessageComposer.ReservationRescheduled(
-                        f, await LocalAsync(e.OldStartUtc, ct), e.RescheduledBy ?? "Admin", e.AwaitsConfirmation);
+                        f, await LocalAsync(e.OldStartUtc, ct), e.RescheduledBy ?? "Admin", e.AwaitsConfirmation, previous);
                 }
             case nameof(ReservationAffectedByTimeOff):
                 {
@@ -199,10 +204,10 @@ public class EventProcessor(
         var items = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == orderId)
             .Select(i => new { i.Quantity, i.ProductName }).ToListAsync(ct);
         var order = await db.Orders.AsNoTracking().Where(o => o.Id == orderId)
-            .Select(o => new { o.CreatedAtUtc, o.Fulfilment, o.DeliveryAddress, o.DeliveryCity }).FirstOrDefaultAsync(ct);
+            .Select(o => new { o.CreatedAtUtc, o.Fulfilment, o.DeliveryAddress, City = o.DeliveryCity!.Name }).FirstOrDefaultAsync(ct);
         var zoneId = await db.SalonSettings.AsNoTracking().Select(s => s.TimeZoneId).FirstAsync(ct);
         var date = LocalTime.ToLocal(order?.CreatedAtUtc ?? default, TimeZoneInfo.FindSystemTimeZoneById(zoneId)).ToString("dd.MM.yyyy.", Bs);
-        var deliverTo = order?.Fulfilment == FulfilmentType.Delivery ? $"{order.DeliveryAddress}, {order.DeliveryCity}" : null;
+        var deliverTo = order?.Fulfilment == FulfilmentType.Delivery ? $"{order.DeliveryAddress}, {order.City}" : null;
         return new OrderFacts(orderId, await PartyAsync(clientId, ct), total,
             string.Join(", ", items.Select(i => $"{i.Quantity}× {i.ProductName}")), date, deliverTo);
     }
@@ -289,7 +294,9 @@ public class EventProcessor(
     /// </summary>
     private async Task SendMailsAsync(long outboxId, IReadOnlyList<Resolved> resolved, CancellationToken ct)
     {
-        var mails = resolved.Where(x => x.Message.SendEmail && !string.IsNullOrWhiteSpace(x.Email)).ToList();
+        // A deleted account keeps a placeholder address that nothing can be delivered to.
+        var mails = resolved.Where(x => x.Message.SendEmail && !string.IsNullOrWhiteSpace(x.Email)
+            && !x.Email!.EndsWith(DeletedAccount.EmailDomain, StringComparison.OrdinalIgnoreCase)).ToList();
         if (mails.Count == 0) return;
 
         var done = (await db.SentEmails.AsNoTracking().Where(s => s.OutboxMessageId == outboxId)

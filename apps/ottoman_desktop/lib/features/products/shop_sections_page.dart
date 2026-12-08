@@ -761,41 +761,6 @@ class _SectionDialogState extends State<SectionDialog> {
                       ],
                     ),
                   ),
-                TextFormField(
-                  key: const Key('section_eyebrow'),
-                  controller: _eyebrow,
-                  maxLength: ShopSectionRule.maxEyebrowLength,
-                  decoration: InputDecoration(
-                    labelText: t.sectionEyebrow,
-                    helperText: t.sectionEyebrowHint,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                TextFormField(
-                  key: const Key('section_title'),
-                  controller: _title,
-                  maxLength: ShopSectionRule.maxTitleLength,
-                  decoration: InputDecoration(
-                    labelText: t.sectionTitleWhite,
-                    helperText: t.sectionTitleHint,
-                  ),
-                  validator: (v) {
-                    final title = (v ?? '').trim().replaceAll(
-                      RegExp(r'\s+'),
-                      ' ',
-                    );
-                    if (title.isEmpty) return t.requiredField;
-                    if (title.length < ShopSectionRule.minTitleLength) {
-                      return t.sectionTitleTooShort(
-                        ShopSectionRule.minTitleLength,
-                      );
-                    }
-                    return title.length > ShopSectionRule.maxTitleLength
-                        ? t.sectionTitleTooLong(ShopSectionRule.maxTitleLength)
-                        : null;
-                  },
-                ),
-                const SizedBox(height: 22),
                 DropdownButtonFormField<String>(
                   key: const Key('section_kind'),
                   isExpanded: true,
@@ -944,6 +909,41 @@ class _SectionDialogState extends State<SectionDialog> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 22),
+                TextFormField(
+                  key: const Key('section_eyebrow'),
+                  controller: _eyebrow,
+                  maxLength: ShopSectionRule.maxEyebrowLength,
+                  decoration: InputDecoration(
+                    labelText: t.sectionEyebrow,
+                    helperText: t.sectionEyebrowHint,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                TextFormField(
+                  key: const Key('section_title'),
+                  controller: _title,
+                  maxLength: ShopSectionRule.maxTitleLength,
+                  decoration: InputDecoration(
+                    labelText: t.sectionTitleWhite,
+                    helperText: t.sectionTitleHint,
+                  ),
+                  validator: (v) {
+                    final title = (v ?? '').trim().replaceAll(
+                      RegExp(r'\s+'),
+                      ' ',
+                    );
+                    if (title.isEmpty) return t.requiredField;
+                    if (title.length < ShopSectionRule.minTitleLength) {
+                      return t.sectionTitleTooShort(
+                        ShopSectionRule.minTitleLength,
+                      );
+                    }
+                    return title.length > ShopSectionRule.maxTitleLength
+                        ? t.sectionTitleTooLong(ShopSectionRule.maxTitleLength)
+                        : null;
+                  },
+                ),
                 if (!_builtIn) ...[
                   const SizedBox(height: 20),
                   Align(

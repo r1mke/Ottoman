@@ -259,6 +259,7 @@ public class AuthService(
         await users.SetLockoutEndDateAsync(user, null);
         await RevokeAllAsync(user.Id, ct);
         await ForgetDevicesAsync(user.Id, ct);
+        await TellAboutPasswordAsync(user, "Reset", ct);
         return AuthResult<bool>.Ok(true);
     }
 
@@ -285,7 +286,52 @@ public class AuthService(
         await users.ResetAccessFailedCountAsync(user);
         await RevokeAllAsync(user.Id, ct);
         await ForgetDevicesAsync(user.Id, ct);
+        await TellAboutPasswordAsync(user, "Self", ct);
         return AuthResult<bool>.Ok(true);
+    }
+
+    public async Task<AuthResult<bool>> ChangeEmailAsync(string userId, ChangeEmailRequest request, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(userId);
+        if (user is null)
+            return AuthResult<bool>.Fail(AuthFailure.InvalidToken, GenericTokenError);
+        if (!await users.IsInRoleAsync(user, Roles.Client))
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, "Email adresu uposlenika mijenja administrator.");
+
+        // Same cost for a wrong password as at sign-in (see ChangePasswordAsync).
+        if (await users.IsLockedOutAsync(user))
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, "Pogrešna lozinka.");
+        if (!await users.CheckPasswordAsync(user, request.CurrentPassword))
+        {
+            await users.AccessFailedAsync(user);
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, "Pogrešna lozinka.");
+        }
+        await users.ResetAccessFailedCountAsync(user);
+
+        var email = EmailAddresses.Normalize(request.NewEmail);
+        var old = user.Email!;
+        if (string.Equals(email, old, StringComparison.OrdinalIgnoreCase))
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, "To je već vaša email adresa.");
+        // Deliberately does not say whether somebody else has it.
+        const string unusable = "Ta email adresa se ne može koristiti. Unesite drugu.";
+        if (await users.FindByEmailAsync(email) is not null || await users.FindByNameAsync(email) is not null)
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, unusable);
+
+        // The user name follows the address only when it was the address; a separate user name stays.
+        if (string.Equals(user.UserName, old, StringComparison.OrdinalIgnoreCase)) user.UserName = email;
+        user.Email = email;
+        user.SecurityStamp = Guid.NewGuid().ToString(); // reset codes sent to the old address stop working
+        outbox.Enqueue(new EmailChanged(user.Id, user.FullName, old, email));
+        // One save: the new address and the notice about it.
+        if (!(await users.UpdateAsync(user)).Succeeded)
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, unusable);
+        return AuthResult<bool>.Ok(true);
+    }
+
+    private async Task TellAboutPasswordAsync(AppUser user, string by, CancellationToken ct)
+    {
+        outbox.Enqueue(new PasswordChanged(user.Id, user.FullName, by));
+        await db.SaveChangesAsync(ct);
     }
 
     // ----------------------------------------------------------------- profile

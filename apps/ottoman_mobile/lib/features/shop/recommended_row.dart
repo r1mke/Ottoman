@@ -13,6 +13,7 @@ class RecommendedRow extends StatelessWidget {
     this.eyebrow,
     this.centered = false,
     this.top = 28,
+    this.inset,
     required this.load,
     required this.cart,
     required this.onOpen,
@@ -22,6 +23,9 @@ class RecommendedRow extends StatelessWidget {
   final String? eyebrow;
   final bool centered;
   final double top;
+
+  /// Side margin of the heading and the tiles; null keeps the shop's, 0 inside an already padded page.
+  final double? inset;
   final Future<List<Recommended<Product>>> Function() load;
   final CartController cart;
   final void Function(Product) onOpen;
@@ -41,12 +45,13 @@ class RecommendedRow extends StatelessWidget {
               eyebrow: eyebrow,
               centered: centered,
               top: 28,
+              side: inset ?? 20,
             ),
             SizedBox(
               height: 280,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(horizontal: inset ?? 16),
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (context, i) => ProductTile(

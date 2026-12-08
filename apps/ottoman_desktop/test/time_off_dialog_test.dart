@@ -87,22 +87,32 @@ Future<_Api> _open(WidgetTester tester) async {
   return api;
 }
 
-Future<void> _fill(WidgetTester tester, {String from = '14.01.2030.', String to = '15.01.2030.', String fromTime = '09:00', String toTime = '17:00'}) async {
-  await tester.enterText(find.byKey(const Key('timeoff_from_date')), from);
+/// The date fields cannot be typed in: they open the date picker. OK takes the offered day (today, and for the end
+/// the chosen start).
+Future<void> _pickOffered(WidgetTester tester, String field) async {
+  await tester.tap(find.byKey(Key(field)));
+  await tester.pumpAndSettle();
+  final ok = MaterialLocalizations.of(tester.element(find.byType(DatePickerDialog))).okButtonLabel;
+  await tester.tap(find.text(ok));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _fill(WidgetTester tester, {String fromTime = '09:00', String toTime = '17:00'}) async {
+  await _pickOffered(tester, 'timeoff_from_date');
+  await _pickOffered(tester, 'timeoff_to_date');
   await tester.enterText(find.byKey(const Key('timeoff_from_time')), fromTime);
-  await tester.enterText(find.byKey(const Key('timeoff_to_date')), to);
   await tester.enterText(find.byKey(const Key('timeoff_to_time')), toTime);
 }
 
 void main() {
-  testWidgets('input that is not a date, or ends before it starts, sends nothing', (tester) async {
+  testWidgets('dates come from the picker; a missing date or an end before the start sends nothing', (tester) async {
     final api = await _open(tester);
     expect(find.byKey(const Key('timeoff_none')), findsOneWidget);
-    await _fill(tester, from: '31.02.2030.');
+    expect(tester.widget<TextField>(find.byKey(const Key('timeoff_from_date'))).readOnly, isTrue);
     await tester.tap(find.byKey(const Key('timeoff_add')));
     await tester.pumpAndSettle();
-    expect(find.text('Unesite datum u obliku dd.MM.gggg. i vrijeme u obliku HH:mm.'), findsOneWidget);
-    await _fill(tester, from: '15.01.2030.', to: '14.01.2030.');
+    expect(find.text('Odaberite datume, a vrijeme unesite u obliku HH:mm.'), findsOneWidget);
+    await _fill(tester, fromTime: '17:00', toTime: '09:00');
     await tester.tap(find.byKey(const Key('timeoff_add')));
     await tester.pumpAndSettle();
     expect(find.text('Kraj odsustva mora biti poslije početka.'), findsOneWidget);

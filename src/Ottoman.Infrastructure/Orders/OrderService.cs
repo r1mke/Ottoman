@@ -34,8 +34,10 @@ public class OrderService(
         if (!actor.IsClient) return Result<OrderDto>.Invalid("Narudžbu može kreirati samo klijent.");
 
         // Only what the chosen method needs is kept: an address on a pickup order is dropped.
-        var (deliverTo, deliveryError) = DeliveryRules.Resolve(r.Fulfilment, r.Delivery?.Address, r.Delivery?.City, r.Delivery?.Phone);
+        var (deliverTo, deliveryError) = DeliveryRules.Resolve(r.Fulfilment, r.Delivery?.Address, r.Delivery?.CityId, r.Delivery?.Phone);
         if (deliveryError is not null) return Result<OrderDto>.Invalid(deliveryError);
+        if (deliverTo is { } to && !await db.Cities.AnyAsync(c => c.Id == to.CityId, ct))
+            return Result<OrderDto>.Invalid("Odabrani grad više nije na listi. Odaberite drugi.");
 
         var requested = r.Items.Select(i => (i.ProductId, i.Quantity)).ToList();
         var error = OrderPricing.Validate(requested);
@@ -65,7 +67,7 @@ public class OrderService(
             PaymentMethod = r.PaymentMethod,
             Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(),
             DeliveryAddress = deliverTo?.Address,
-            DeliveryCity = deliverTo?.City,
+            DeliveryCityId = deliverTo?.CityId,
             DeliveryPhone = deliverTo?.Phone,
             CreatedAtUtc = now,
             ExpiresUtc = r.PaymentMethod == PaymentMethod.Card ? now.AddMinutes(Pay.PendingOrderMinutes) : null,
@@ -255,6 +257,9 @@ public class OrderService(
                 .Select(u => new { u.Id, Name = (u.FirstName + " " + u.LastName).Trim() }).ToDictionaryAsync(u => u.Id, u => u.Name, ct)
             : [];
 
+        var cityIds = orders.Where(o => o.DeliveryCityId != null).Select(o => o.DeliveryCityId!.Value).Distinct().ToList();
+        var cities = await db.Cities.AsNoTracking().Where(c => cityIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+
         return orders.Select(o =>
         {
             payments.TryGetValue(o.PaymentId ?? 0, out var pay);
@@ -269,7 +274,8 @@ public class OrderService(
                 IsPaid: OrderStateMachine.IsPaid(o.Status, o.PaymentMethod, pay?.Status),
                 CancelReason: o.CancelReason,
                 DeliveryAddress: o.DeliveryAddress,
-                DeliveryCity: o.DeliveryCity,
+                DeliveryCityId: o.DeliveryCityId,
+                DeliveryCityName: cities.GetValueOrDefault(o.DeliveryCityId ?? 0),
                 // The courier's phone number is shown to the salon and the owner only (the list is already scoped).
                 DeliveryPhone: o.DeliveryPhone);
         }).ToList();

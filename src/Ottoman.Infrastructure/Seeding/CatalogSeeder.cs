@@ -24,6 +24,7 @@ public sealed class SeedCatalog
     public List<ProductRow> Products { get; init; } = [];
     public List<ProductImageRow> ProductImages { get; init; } = [];
     public List<ServiceRow> Services { get; init; } = [];
+    public List<ServiceCategoryRow> ServiceCategories { get; init; } = [];
     public List<HaircutRow> HaircutCategories { get; init; } = [];
     public List<GalleryRow> Gallery { get; init; } = [];
     public List<AnnouncementRow> Announcements { get; init; } = [];
@@ -39,7 +40,8 @@ public sealed class SeedCatalog
         int Id, string Name, string? Description, int? BrandId, int? CategoryId, decimal Price, decimal? SalePrice,
         int Stock, int? LowStockThreshold, bool IsActive);
     public sealed record ProductImageRow(int ProductId, string FileKey, int SortOrder, string? ContentHash);
-    public sealed record ServiceRow(int Id, string Name, string? Description, decimal Price, int DurationMinutes, string? ImageKey, bool IsActive, int[]? IncludedIds = null);
+    public sealed record ServiceRow(int Id, string Name, string? Description, decimal Price, int DurationMinutes, string? ImageKey, bool IsActive, int[]? CategoryIds = null);
+    public sealed record ServiceCategoryRow(int Id, string Name);
     public sealed record HaircutRow(int Id, string Name, int SortOrder);
     public sealed record GalleryRow(int Id, string ImageKey, string? ContentHash, int CategoryId, string? Caption, bool IsFeatured);
     public sealed record AnnouncementRow(string Title, string Body, string Audience, string? ImageKey);
@@ -164,10 +166,20 @@ public sealed class CatalogSeeder(OttomanDbContext db, ILogger<CatalogSeeder> lo
 
     private async Task SeedServicesAsync(SeedCatalog c, CancellationToken ct)
     {
+        // Categories are only filled into an empty list: one the admin removed or renamed does not come back.
+        var firstCategories = !await db.ServiceCategories.AnyAsync(ct);
+        if (firstCategories)
+        {
+            db.ServiceCategories.AddRange(c.ServiceCategories.Select(x => new ServiceCategory { Name = x.Name }));
+            await db.SaveChangesAsync(ct);
+        }
+
         var existing = await db.Services.ToDictionaryAsync(s => s.Name, StringComparer.OrdinalIgnoreCase, ct);
+        var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in c.Services)
         {
             if (!existing.TryGetValue(row.Name, out var service))
+            {
                 db.Services.Add(existing[row.Name] = new Service
                 {
                     Name = row.Name,
@@ -177,20 +189,21 @@ public sealed class CatalogSeeder(OttomanDbContext db, ILogger<CatalogSeeder> lo
                     ImageKey = row.ImageKey,
                     IsActive = row.IsActive,
                 });
+                added.Add(row.Name);
+            }
             else if (service.ImageKey is null && row.ImageKey is not null)
                 service.ImageKey = row.ImageKey;
         }
         await db.SaveChangesAsync(ct);
 
-        // Combinations list what they contain; rows that exist already (the migration adds them) are left alone.
-        var have = (await db.ServiceIncludes.Select(i => new { i.ServiceId, i.IncludedServiceId }).ToListAsync(ct)).Select(i => (i.ServiceId, i.IncludedServiceId)).ToHashSet();
-        var nameOf = c.Services.ToDictionary(s => s.Id, s => s.Name);
-        foreach (var row in c.Services.Where(r => r.IncludedIds is { Length: > 0 }))
-            foreach (var inner in row.IncludedIds!)
-            {
-                var pair = (existing[row.Name].Id, existing[nameOf[inner]].Id);
-                if (have.Add(pair)) db.ServiceIncludes.Add(new ServiceInclude { ServiceId = pair.Item1, IncludedServiceId = pair.Item2 });
-            }
+        var idOf = await db.ServiceCategories.ToDictionaryAsync(x => x.Name, x => x.Id, StringComparer.OrdinalIgnoreCase, ct);
+        var nameOf = c.ServiceCategories.ToDictionary(x => x.Id, x => x.Name);
+        var have = (await db.ServiceCategoryLinks.Select(x => new { x.ServiceId, x.CategoryId }).ToListAsync(ct))
+            .Select(x => (x.ServiceId, x.CategoryId)).ToHashSet();
+        foreach (var row in c.Services.Where(r => firstCategories || added.Contains(r.Name)))
+            foreach (var wanted in row.CategoryIds ?? [])
+                if (idOf.TryGetValue(nameOf[wanted], out var categoryId) && have.Add((existing[row.Name].Id, categoryId)))
+                    db.ServiceCategoryLinks.Add(new ServiceCategoryLink { ServiceId = existing[row.Name].Id, CategoryId = categoryId });
         await db.SaveChangesAsync(ct);
     }
 

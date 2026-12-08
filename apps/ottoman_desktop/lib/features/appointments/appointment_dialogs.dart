@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
-/// Admin edit: move an open reservation to another free time. The reservation itself is treated as free.
+/// Admin edit: move an open reservation to another free time and/or another barber who performs the same services.
+/// Only free times are offered and the server checks again; the reservation itself is treated as free.
 class RescheduleDialog extends StatefulWidget {
   const RescheduleDialog({
     super.key,
     required this.catalog,
     required this.reservations,
     required this.reservation,
+    this.leavingEmployeeId,
   });
 
   final CatalogApi catalog;
   final ReservationsApi reservations;
   final Reservation reservation;
+
+  /// A barber being deactivated or deleted: not offered, the appointment has to go to somebody else.
+  final String? leavingEmployeeId;
 
   @override
   State<RescheduleDialog> createState() => _RescheduleDialogState();
@@ -25,9 +30,53 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
   bool _busy = false;
   String? _error;
 
+  late final List<int> _serviceIds = widget.reservation.items
+      .map((i) => i.serviceId)
+      .toList();
+  late String? _employeeId =
+      widget.reservation.employeeId == widget.leavingEmployeeId
+      ? null
+      : widget.reservation.employeeId;
+
+  /// Barbers who can take the appointment over: active and performing every booked service.
+  late final Future<List<Employee>> _barbers = widget.catalog.employees().then(
+    (all) => [
+      for (final e in all)
+        if (e.isActive &&
+            e.id != widget.leavingEmployeeId &&
+            (e.id == widget.reservation.employeeId ||
+                _serviceIds.every(e.serviceIds.contains)))
+          e,
+    ],
+  );
+
+  /// Whether another barber is free exactly when the appointment already is.
+  Future<bool>? _sameTimeFree;
+
+  void _chooseEmployee(String? id) => setState(() {
+    _employeeId = id;
+    _start = null;
+    _error = null;
+    _sameTimeFree = id == null || id == widget.reservation.employeeId
+        ? null
+        : _isFree(id);
+  });
+
+  Future<bool> _isFree(String employeeId) async {
+    final r = widget.reservation;
+    final day = await widget.catalog.availability(
+      employeeId: employeeId,
+      date: DateTime.parse(r.localDate),
+      serviceIds: _serviceIds,
+      allTimes: true,
+      excludeReservationId: r.id,
+    );
+    return day.starts.any((s) => s.isAtSameMomentAs(r.startUtc));
+  }
+
   Future<void> _save() async {
-    final start = _start;
-    if (start == null) return;
+    final start = _start, employeeId = _employeeId;
+    if (start == null || employeeId == null) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -36,6 +85,7 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
       await widget.reservations.reschedule(
         widget.reservation.id,
         startUtc: start,
+        employeeId: employeeId,
       );
       if (mounted) Navigator.pop(context, true);
     } on AppException catch (e) {
@@ -66,18 +116,96 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               Text('${r.employeeName} · ${r.localDate} ${r.localTime}'),
-              const SizedBox(height: 8),
-              SlotSelector(
-                catalog: widget.catalog,
-                employeeId: r.employeeId,
-                serviceIds: r.items.map((i) => i.serviceId).toList(),
-                excludeReservationId: r.id,
-                controller: _controller,
-                onChanged: (start, _) => setState(() {
-                  _start = start;
-                  _error = null;
-                }),
+              const SizedBox(height: 12),
+              FutureBuilder<List<Employee>>(
+                future: _barbers,
+                builder: (context, snap) {
+                  final barbers = snap.data;
+                  if (snap.hasError) {
+                    return Text(
+                      t.genericError,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    );
+                  }
+                  if (barbers == null) return const LinearProgressIndicator();
+                  if (barbers.isEmpty) {
+                    return Text(
+                      t.noBarberForServices(r.serviceNames),
+                      key: const Key('reschedule_no_barber'),
+                    );
+                  }
+                  final dropdown = DropdownButtonFormField<String>(
+                    key: const Key('reschedule_employee'),
+                    initialValue: barbers.any((e) => e.id == _employeeId)
+                        ? _employeeId
+                        : null,
+                    decoration: InputDecoration(labelText: t.employee),
+                    items: [
+                      for (final e in barbers)
+                        DropdownMenuItem(value: e.id, child: Text(e.fullName)),
+                    ],
+                    onChanged: _chooseEmployee,
+                  );
+                  if (barbers.any((e) => e.id != r.employeeId)) return dropdown;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      dropdown,
+                      const SizedBox(height: 6),
+                      Text(
+                        t.onlyCurrentBarber(r.serviceNames),
+                        key: const Key('reschedule_only_current'),
+                      ),
+                    ],
+                  );
+                },
               ),
+              if (_sameTimeFree != null)
+                FutureBuilder<bool>(
+                  future: _sameTimeFree,
+                  builder: (context, snap) {
+                    if (snap.connectionState != ConnectionState.done ||
+                        snap.hasError) {
+                      return const SizedBox.shrink();
+                    }
+                    final when = '${r.localDate} ${r.localTime}';
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: snap.data!
+                          ? ChoiceChip(
+                              key: const Key('reschedule_same_time'),
+                              label: Text(t.keepSameTime(when)),
+                              selected: _start == r.startUtc,
+                              onSelected: (_) {
+                                _controller
+                                    .reload(); // clears a time picked below
+                                setState(() => _start = r.startUtc);
+                              },
+                            )
+                          : Text(
+                              t.sameTimeTaken(when),
+                              key: const Key('reschedule_same_time_taken'),
+                            ),
+                    );
+                  },
+                ),
+              const SizedBox(height: 8),
+              if (_employeeId != null)
+                SlotSelector(
+                  key: ValueKey(_employeeId),
+                  catalog: widget.catalog,
+                  employeeId: _employeeId!,
+                  serviceIds: _serviceIds,
+                  excludeReservationId: r.id,
+                  initialDate: DateTime.parse(r.localDate),
+                  controller: _controller,
+                  onChanged: (start, _) => setState(() {
+                    _start = start;
+                    _error = null;
+                  }),
+                ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -289,9 +417,10 @@ class _NewAppointmentDialogState extends State<NewAppointmentDialog> {
                         .toList(),
                     selected: _serviceIds,
                     onToggle: (id, on) => setState(() {
-                      // A combination replaces what it contains (never both on one booking).
+                      // One service per category: another one of the same kind replaces it.
                       on
-                          ? ServicePicking(snap.data ?? const []).add(_serviceIds, id)
+                          ? ServicePicking(snap.data ?? const [])
+                                .add(_serviceIds, id)
                           : _serviceIds.remove(id);
                       _start = null;
                     }),
@@ -382,18 +511,17 @@ class _ServicesField extends StatelessWidget {
           for (final s in services)
             Builder(
               builder: (_) {
-                final inside = picking.containedIn(s.id, selected);
+                final replaces = selected.contains(s.id)
+                    ? const <Service>[]
+                    : picking.replacedBy(s.id, selected);
                 return CheckboxMenuButton(
                   key: Key('new_service_${s.id}'),
                   closeOnActivate: false,
-                  value: selected.contains(s.id) || inside != null,
-                  // Part of a chosen combination: ticked and locked, with the reason.
-                  onChanged: inside != null
-                      ? null
-                      : (on) => onToggle(s.id, on ?? false),
+                  value: selected.contains(s.id),
+                  onChanged: (on) => onToggle(s.id, on ?? false),
                   child: Text(
                     '${s.name} · ${s.price.toStringAsFixed(0)} ${t.currencyShort}'
-                    '${inside == null ? '' : ' · ${t.includedInService(inside.name)}'}',
+                    '${replaces.isEmpty ? '' : ' · ${t.replacesService(replaces.map((x) => x.name).join(', '))}'}',
                   ),
                 );
               },

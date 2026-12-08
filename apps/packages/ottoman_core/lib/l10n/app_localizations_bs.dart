@@ -472,7 +472,21 @@ class AppLocalizationsBs extends AppLocalizations {
   }
 
   @override
-  String get setPasswordTitle => 'Izmijeni lozinku';
+  String get deleteEmployeeTitle => 'Brisanje uposlenika';
+
+  @override
+  String deleteEmployeeConfirm(String name) {
+    return 'Obrisati uposlenika $name? Više se neće moći prijaviti niti ga se može rezervisati, a stari termini i recenzije ostaju. Email adresa postaje slobodna za novi račun. Ovo se ne može poništiti iz aplikacije.';
+  }
+
+  @override
+  String get recommendedLabel => 'Preporučeno';
+
+  @override
+  String get loginDetails => 'Podaci za prijavu';
+
+  @override
+  String get setPasswordTitle => 'Promijeni lozinku';
 
   @override
   String setPasswordHint(String name) {
@@ -516,16 +530,41 @@ class AppLocalizationsBs extends AppLocalizations {
   String get restock => 'Dopuni zalihu';
 
   @override
-  String get serviceContains => 'Sadrži (već uključeno u ovu uslugu)';
+  String get serviceCategoriesLabel => 'Kategorije';
 
   @override
-  String includedInService(String name) {
-    return 'Uključeno u „$name”';
+  String get serviceCategoriesHint =>
+      'U jednom terminu može biti samo jedna usluga iz svake kategorije. Usluga bez kategorije kombinuje se sa svime.';
+
+  @override
+  String get manageCities => 'Gradovi za dostavu';
+
+  @override
+  String get newCity => 'Novi grad';
+
+  @override
+  String get cityInUseHint => 'U ovaj grad postoje narudžbe';
+
+  @override
+  String get citiesNotLoaded => 'Lista gradova nije učitana.';
+
+  @override
+  String get noDeliveryCities =>
+      'Dostava trenutno nije moguća: salon nema nijedan grad na listi.';
+
+  @override
+  String get manageServiceCategories => 'Uredi kategorije';
+
+  @override
+  String get newServiceCategory => 'Nova kategorija';
+
+  @override
+  String get serviceCategoryInUseHint => 'Kategoriju koriste usluge';
+
+  @override
+  String replacesService(String name) {
+    return 'Zamjenjuje „$name”';
   }
-
-  @override
-  String get stockEditHint =>
-      'Zalihu mijenjate dugmetom „Dopuni zalihu” u listi proizvoda.';
 
   @override
   String get stockChange => 'Promjena zalihe (npr. 5 ili -2)';
@@ -1646,6 +1685,16 @@ class AppLocalizationsBs extends AppLocalizations {
   String get removePictureShort => 'Ukloni';
 
   @override
+  String get announcementPictureHint =>
+      'Neobavezno · JPEG, PNG ili WebP, do 5 MB';
+
+  @override
+  String get searchRecipient => 'Pretraži klijente i uposlenike';
+
+  @override
+  String get chooseRecipient => 'Odaberite primaoca';
+
+  @override
   String get salonLocation => 'Lokacija salona na mapi';
 
   @override
@@ -1852,6 +1901,19 @@ class AppLocalizationsBs extends AppLocalizations {
   String get emailOrUsername => 'Email ili korisničko ime';
 
   @override
+  String get changeEmail => 'Promijeni email';
+
+  @override
+  String get newEmail => 'Nova email adresa';
+
+  @override
+  String get emailChanged =>
+      'Email adresa je promijenjena. Od sada se prijavljujete novom.';
+
+  @override
+  String get emailIsYourLogin => 'Ovom adresom ćete se prijavljivati.';
+
+  @override
   String get noBarbers => 'Trenutno nema dostupnih uposlenika.';
 
   @override
@@ -1891,7 +1953,27 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get affectedBookingsHint =>
-      'Pomjerite ili otkažite svaki termin (klijent dobija obavijest), pa sačuvajte promjenu ponovo.';
+      'Pomjerite (na drugo vrijeme ili drugog frizera) ili otkažite svaki termin; klijent dobija obavijest. Zatim sačuvajte promjenu ponovo.';
+
+  @override
+  String keepSameTime(String when) {
+    return 'Zadrži isti termin: $when';
+  }
+
+  @override
+  String sameTimeTaken(String when) {
+    return 'Ovaj frizer nije slobodan u $when. Odaberite drugo vrijeme.';
+  }
+
+  @override
+  String noBarberForServices(String services) {
+    return 'Nijedan drugi aktivni frizer ne može preuzeti ovaj termin ($services). Zatvorite ovaj prozor i otkažite termin (klijent dobija obavijest) ili prvo dodijelite uslugu drugom frizeru.';
+  }
+
+  @override
+  String onlyCurrentBarber(String services) {
+    return 'Nijedan drugi aktivni frizer ne može preuzeti ovaj termin ($services). Možete ga pomjeriti kod istog frizera ili otkazati.';
+  }
 
   @override
   String get affectedBookingsResolved => 'Svi pogođeni termini su riješeni.';
@@ -1945,7 +2027,7 @@ class AppLocalizationsBs extends AppLocalizations {
       'Unesite adresu za dostavu (ulica i broj).';
 
   @override
-  String get deliveryCityRequired => 'Unesite grad za dostavu.';
+  String get deliveryCityRequired => 'Odaberite grad za dostavu.';
 
   @override
   String get deliveryPhoneRequired => 'Unesite broj telefona za dostavu.';
@@ -2018,7 +2100,7 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get timeOffInvalid =>
-      'Unesite datum u obliku dd.MM.gggg. i vrijeme u obliku HH:mm.';
+      'Odaberite datume, a vrijeme unesite u obliku HH:mm.';
 
   @override
   String get timeOffEndBeforeStart =>

@@ -158,7 +158,7 @@ class ShopOrder {
     this.isPaid = false,
     this.cancelReason,
     this.deliveryAddress,
-    this.deliveryCity,
+    this.deliveryCityName,
     this.deliveryPhone,
   });
 
@@ -186,14 +186,14 @@ class ShopOrder {
 
   /// Where a delivery goes (null for pickup in the salon).
   final String? deliveryAddress;
-  final String? deliveryCity;
+  final String? deliveryCityName;
   final String? deliveryPhone;
 
   bool get isDelivery => fulfilment == FulfilmentType.delivery;
 
   /// "Ferhadija 12, Sarajevo" for a delivery, otherwise null.
   String? get deliveryLine => isDelivery
-      ? [deliveryAddress, deliveryCity].whereType<String>().join(', ')
+      ? [deliveryAddress, deliveryCityName].whereType<String>().join(', ')
       : null;
 
   bool get awaitsPayment => status == OrderStatus.pendingPayment && !isPaid;
@@ -228,7 +228,7 @@ class ShopOrder {
     isPaid: (j['isPaid'] as bool?) ?? false,
     cancelReason: j['cancelReason'] as String?,
     deliveryAddress: j['deliveryAddress'] as String?,
-    deliveryCity: j['deliveryCity'] as String?,
+    deliveryCityName: j['deliveryCityName'] as String?,
     deliveryPhone: j['deliveryPhone'] as String?,
   );
 }
@@ -634,17 +634,17 @@ class ShopOverview {
 class DeliveryDetails {
   const DeliveryDetails({
     required this.address,
-    required this.city,
+    required this.cityId,
     required this.phone,
   });
 
   final String address;
-  final String city;
+  final int cityId;
   final String phone;
 
   Map<String, dynamic> toJson() => {
     'address': address.trim(),
-    'city': city.trim(),
+    'cityId': cityId,
     'phone': phone.trim(),
   };
 }

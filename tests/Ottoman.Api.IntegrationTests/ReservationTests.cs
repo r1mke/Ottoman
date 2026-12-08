@@ -19,7 +19,8 @@ namespace Ottoman.Api.IntegrationTests;
 internal static class Days
 {
     private static readonly object Gate = new();
-    private static DateOnly _next = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10);
+    // Close to today: some sixty dates are handed out per run and bookings are only accepted 90 days ahead.
+    private static DateOnly _next = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3);
 
     public static DateOnly Next()
     {

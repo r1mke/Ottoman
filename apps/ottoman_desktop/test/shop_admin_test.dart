@@ -40,7 +40,7 @@ Map<String, dynamic> _order(
   'status': status,
   'fulfilment': delivery ? 'Delivery' : 'Pickup',
   if (delivery) 'deliveryAddress': 'Ferhadija 12',
-  if (delivery) 'deliveryCity': 'Sarajevo',
+  if (delivery) 'deliveryCityName': 'Sarajevo',
   if (delivery) 'deliveryPhone': '061 123 456',
   'paymentMethod': method,
   'paymentStatus': paymentStatus,
@@ -130,6 +130,14 @@ class _Api implements HttpClientAdapter {
     } else if (path.endsWith('/products') && o.method == 'POST') {
       status = 201;
       body = _product(9, 'Novi', 4);
+    } else if (path.endsWith('/cities')) {
+      status = o.method == 'POST' ? 201 : 200;
+      body = o.method == 'POST'
+          ? {'id': 3, 'name': 'Konjic', 'inUse': 0}
+          : [
+              {'id': 1, 'name': 'Sarajevo', 'inUse': 2},
+              {'id': 2, 'name': 'Mostar', 'inUse': 0},
+            ];
     } else if (path.endsWith('/orders')) {
       final f = o.queryParameters['status'];
       final items = f == null
@@ -191,6 +199,29 @@ Future<_Api> _open(WidgetTester tester, String section) async {
 }
 
 void main() {
+  testWidgets('the admin keeps the delivery cities from the orders page', (
+    tester,
+  ) async {
+    final api = await _open(tester, 'Narudžbe');
+    await tester.tap(find.byKey(const Key('manage_cities')));
+    await tester.pumpAndSettle();
+
+    IconButton delete(int id) =>
+        tester.widget<IconButton>(find.byKey(Key('title_delete_$id')));
+    expect(delete(1).onPressed, isNull); // orders go there
+    expect(delete(2).onPressed, isNotNull);
+
+    await tester.enterText(find.byKey(const Key('title_new')), 'Konjic');
+    await tester.tap(find.byKey(const Key('title_add')));
+    await tester.pumpAndSettle();
+    expect(
+      api.requests.where(
+        (r) => r.method == 'POST' && r.path.endsWith('/cities'),
+      ),
+      hasLength(1),
+    );
+  });
+
   testWidgets('products: table shows stock and flags low stock', (
     tester,
   ) async {
@@ -257,17 +288,25 @@ void main() {
     expect(find.byKey(const Key('prod_save')), findsNothing); // dialog closed
   });
 
-  testWidgets('products: editing one shows the stock locked with a note', (
+  testWidgets('products: editing one has no stock field, only the count and the stock dialog', (
     tester,
   ) async {
-    await _open(tester, 'Proizvodi');
+    final api = await _open(tester, 'Proizvodi');
 
     await tester.tap(find.byKey(const Key('edit_2')));
     await tester.pumpAndSettle();
 
-    final field = tester.widget<TextFormField>(find.byKey(const Key('prod_stock')));
-    expect(field.enabled, isFalse);
-    expect(find.textContaining('Zalihu mijenjate'), findsOneWidget);
+    expect(find.byKey(const Key('prod_stock')), findsNothing);
+    expect(find.byKey(const Key('prod_on_stock')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('prod_restock')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('stock_delta')), '3');
+    await tester.tap(find.byKey(const Key('stock_apply')));
+    await tester.pumpAndSettle();
+
+    expect((api.where('POST', '/stock').single.data as Map)['delta'], 3);
+    expect(find.byKey(const Key('stock_apply')), findsNothing);
+    expect(find.byKey(const Key('prod_save')), findsOneWidget); // the product form stays open
   });
 
   testWidgets('products: an invalid price is caught before any request', (

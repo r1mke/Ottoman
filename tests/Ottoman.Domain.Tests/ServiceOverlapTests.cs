@@ -5,42 +5,24 @@ namespace Ottoman.Domain.Tests;
 
 public class ServiceOverlapTests
 {
-    // 2 = "Šišanje & brada" contains 1 = "Šišanje" and 3 = "Brada"; 4 = "Paket" contains 2.
-    private static readonly Dictionary<int, IReadOnlyList<int>> Map = new() { [2] = [1, 3], [4] = [2] };
-
-    [Fact]
-    public void A_combination_and_a_service_it_contains_are_refused() =>
-        ServiceOverlap.Find([1, 2], Map).Should().Be((2, 1));
-
-    [Fact]
-    public void The_order_of_the_choice_does_not_matter() =>
-        ServiceOverlap.Find([3, 1, 2], Map).Should().NotBeNull();
-
-    [Fact]
-    public void Unrelated_services_and_a_lone_combination_are_fine()
+    // 1 haircut, 2 long hair, 3 haircut & beard, 4 beard, 5 without a category. Categories: 10 hair, 20 beard.
+    private static readonly Dictionary<int, IReadOnlyList<int>> Of = new()
     {
-        ServiceOverlap.Find([1, 3], Map).Should().BeNull();
-        ServiceOverlap.Find([2], Map).Should().BeNull();
-        ServiceOverlap.Find([1, 5], Map).Should().BeNull();
-    }
+        [1] = [10], [2] = [10], [3] = [10, 20], [4] = [20],
+    };
 
-    [Fact]
-    public void Containing_through_another_combination_counts() =>
-        ServiceOverlap.Find([4, 1], Map).Should().Be((4, 1));
+    [Theory]
+    [InlineData(1, 2, 10)]
+    [InlineData(1, 3, 10)]
+    [InlineData(2, 3, 10)]
+    [InlineData(4, 3, 20)]
+    public void Two_services_of_one_category_cannot_be_booked_together(int a, int b, int category) =>
+        ServiceOverlap.Find([a, b], Of).Should().Be((a, b, category));
 
-    [Fact]
-    public void A_service_cannot_end_up_containing_itself()
-    {
-        ServiceOverlap.WouldLoop(1, [1], Map).Should().BeTrue();
-        ServiceOverlap.WouldLoop(1, [2], Map).Should().BeTrue("2 already contains 1");
-        ServiceOverlap.WouldLoop(3, [4], Map).Should().BeTrue("4 contains 2 which contains 3");
-        ServiceOverlap.WouldLoop(5, [1, 2], Map).Should().BeFalse();
-    }
-
-    [Fact]
-    public void A_cycle_in_the_data_does_not_hang()
-    {
-        var cyclic = new Dictionary<int, IReadOnlyList<int>> { [1] = [2], [2] = [1] };
-        ServiceOverlap.Contained(1, cyclic).Should().BeEquivalentTo(new[] { 2 });
-    }
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(2, 4)]
+    [InlineData(3, 5)]
+    [InlineData(5, 5)]
+    public void One_service_per_category_is_fine(int a, int b) => ServiceOverlap.Find([a, b], Of).Should().BeNull();
 }

@@ -263,42 +263,16 @@ class _SalonFormState extends State<SalonForm> {
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
-                          key: const Key('salon_address'),
-                          controller: _address,
-                          maxLength: FieldLimits.salonAddress,
-                          decoration: InputDecoration(labelText: t.address),
-                          validator: (v) => Validators.text(
-                            t,
-                            v,
-                            max: FieldLimits.salonAddress,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
                           key: const Key('salon_phone'),
                           controller: _phone,
                           keyboardType: TextInputType.phone,
+                          inputFormatters: const [PhoneInputFormatter()],
                           maxLength: FieldLimits.phone,
                           decoration: InputDecoration(
                             labelText: t.phone,
                             counterText: '',
                           ),
                           validator: (v) => Validators.phone(t, v),
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          key: const Key('salon_maps'),
-                          controller: _maps,
-                          keyboardType: TextInputType.url,
-                          decoration: InputDecoration(
-                            labelText: t.mapsLink,
-                            helperText: t.mapsLinkHint,
-                            counterText: '',
-                          ),
-                          maxLength: FieldLimits.mapsUrl,
-                          validator: (v) =>
-                              Validators.url(t, v) ??
-                              Validators.text(t, v, max: FieldLimits.mapsUrl),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
@@ -327,6 +301,33 @@ class _SalonFormState extends State<SalonForm> {
                           validator: (v) =>
                               Validators.url(t, v) ??
                               Validators.text(t, v, max: FieldLimits.socialUrl),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: const Key('salon_address'),
+                          controller: _address,
+                          maxLength: FieldLimits.salonAddress,
+                          decoration: InputDecoration(labelText: t.address),
+                          validator: (v) => Validators.text(
+                            t,
+                            v,
+                            max: FieldLimits.salonAddress,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: const Key('salon_maps'),
+                          controller: _maps,
+                          keyboardType: TextInputType.url,
+                          decoration: InputDecoration(
+                            labelText: t.mapsLink,
+                            helperText: t.mapsLinkHint,
+                            counterText: '',
+                          ),
+                          maxLength: FieldLimits.mapsUrl,
+                          validator: (v) =>
+                              Validators.url(t, v) ??
+                              Validators.text(t, v, max: FieldLimits.mapsUrl),
                         ),
                         const SizedBox(height: 16),
                         LocationPicker(

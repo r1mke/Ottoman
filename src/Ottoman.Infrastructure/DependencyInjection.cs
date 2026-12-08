@@ -113,6 +113,8 @@ public static class DependencyInjection
         services.AddScoped<IServiceCatalog, ServiceCatalog>();
         services.AddScoped<IEmployeeService, EmployeeManagement>();
         services.AddScoped<IEmployeeTitles, Employees.EmployeeTitles>();
+        services.AddScoped<Ottoman.Application.Catalog.IServiceCategories, Catalog.ServiceCategories>();
+        services.AddScoped<Ottoman.Application.Catalog.ICities, Catalog.Cities>();
         services.AddScoped<AvailabilityLoader>();
         services.AddScoped<IAvailabilityService, AvailabilityService>();
         services.AddScoped<IReservationService, ReservationService>();

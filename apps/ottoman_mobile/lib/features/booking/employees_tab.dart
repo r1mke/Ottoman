@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
 import '../services/pricelist_tab.dart';
+import 'recommended_mark.dart';
 import 'service_picker_tab.dart';
 
 /// Step 1 of booking (as in the topic application): choose a barber. Step 2 is one or more of that barber's services,
@@ -12,12 +13,14 @@ class EmployeesTab extends StatefulWidget {
     required this.catalog,
     required this.reservations,
     required this.reviews,
+    required this.recommendations,
     required this.onBooked,
   });
 
   final CatalogApi catalog;
   final ReservationsApi reservations;
   final ReviewsApi reviews;
+  final RecommendationsApi recommendations;
 
   /// Called after a successful booking so other tabs can refresh.
   final VoidCallback onBooked;
@@ -31,11 +34,16 @@ class _EmployeesTabState extends State<EmployeesTab> {
   ReservationsApi get reservations => widget.reservations;
   VoidCallback get onBooked => widget.onBooked;
 
-  // Ratings are decoration: a failure must not break the list, so errors become "nothing to show".
+  // Ratings and suggestions are decoration: a failure must not break the list, so errors become "nothing to show".
   late final Future<Map<String, ReviewSummary>> _ratings = widget.reviews
       .summary(ReviewTarget.employee)
       .catchError((_) => <String, ReviewSummary>{});
 
+  /// Barber id to the reason the server gave for suggesting them.
+  late final Future<Map<String, String>> _reasons = widget.recommendations
+      .employees()
+      .then((picks) => {for (final p in picks) p.item.id: p.reason})
+      .catchError((_) => <String, String>{});
 
   /// Step 2: the services of this barber.
   void _open(BuildContext context, Employee employee) =>
@@ -47,6 +55,7 @@ class _EmployeesTabState extends State<EmployeesTab> {
               catalog: catalog,
               reservations: reservations,
               reviews: widget.reviews,
+              recommendations: widget.recommendations,
               employee: employee,
               onBooked: onBooked,
             ),
@@ -117,17 +126,22 @@ class _EmployeesTabState extends State<EmployeesTab> {
                   crossAxisCount: 2,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  mainAxisExtent: 244,
+                  mainAxisExtent: 300,
                 ),
                 itemCount: employees.length,
                 itemBuilder: (context, i) =>
                     FutureBuilder<Map<String, ReviewSummary>>(
                       future: _ratings,
-                      builder: (context, snap) => _EmployeeCard(
-                        employee: employees[i],
-                        rating: snap.data?[employees[i].id],
-                        onTap: () => _open(context, employees[i]),
-                      ),
+                      builder: (context, ratings) =>
+                          FutureBuilder<Map<String, String>>(
+                            future: _reasons,
+                            builder: (context, reasons) => _EmployeeCard(
+                              employee: employees[i],
+                              rating: ratings.data?[employees[i].id],
+                              reason: reasons.data?[employees[i].id],
+                              onTap: () => _open(context, employees[i]),
+                            ),
+                          ),
                     ),
               ),
             ),
@@ -143,10 +157,14 @@ class _EmployeeCard extends StatelessWidget {
     required this.employee,
     required this.onTap,
     this.rating,
+    this.reason,
   });
 
   final Employee employee;
   final ReviewSummary? rating;
+
+  /// Why this barber is suggested to the signed-in client; null when they are not.
+  final String? reason;
   final VoidCallback onTap;
 
   @override
@@ -171,6 +189,8 @@ class _EmployeeCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 employee.fullName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
@@ -180,6 +200,8 @@ class _EmployeeCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 employee.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
               ),
               if (rating != null)
@@ -190,7 +212,13 @@ class _EmployeeCard extends StatelessWidget {
                     count: rating!.count,
                   ),
                 ),
-              if (employee.bio != null) ...[
+              if (reason != null)
+                RecommendedMark(
+                  key: Key('reco_employee_${employee.id}'),
+                  reason: reason!,
+                  centered: true,
+                )
+              else if (employee.bio != null) ...[
                 const SizedBox(height: 6),
                 Text(
                   employee.bio!,

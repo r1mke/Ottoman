@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ottoman_core/ottoman_core.dart';
@@ -11,13 +13,15 @@ class NotificationsPage extends StatefulWidget {
     super.key,
     required this.api,
     required this.reservations,
+    required this.catalog,
     this.chooser = const FileImageChooser(),
   });
 
   final NotificationsApi api;
 
-  /// Only used to find a single client when sending a personal message.
+  /// With [catalog], only used to find the one person (client or barber) a personal message is for.
   final ReservationsApi reservations;
+  final CatalogApi catalog;
   final ImageChooser chooser;
 
   @override
@@ -38,9 +42,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _email = false;
   int _page = 1;
   static const _pageSize = 10;
-  ClientItem? _target;
+  _Recipient? _target;
   ChosenImage? _picture;
-  List<ClientItem> _found = const [];
+  List<_Recipient> _found = const [];
+  bool _nothingFound = false;
   bool _busy = false;
   String? _error;
   int _version = 0;
@@ -97,8 +102,34 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _find() async {
     try {
-      final page = await widget.reservations.clients(search: _search.text);
-      if (mounted) setState(() => _found = page.items);
+      final term = _search.text.trim();
+      final (clients, employees) = await (
+        widget.reservations.clients(search: term),
+        widget.catalog.employees(search: term),
+      ).wait;
+      final found = [
+        for (final e in employees.take(5))
+          _Recipient(e.id, e.fullName, e.email, isEmployee: true),
+        for (final c in clients.items.take(5))
+          _Recipient(c.id, c.fullName, c.email, isEmployee: false),
+      ];
+      if (mounted) {
+        setState(() {
+          _found = found;
+          _nothingFound = found.isEmpty;
+          _error = null;
+        });
+      }
+    } on ParallelWaitError catch (e) {
+      final (first, second) = e.errors as (AsyncError?, AsyncError?);
+      final error = (first ?? second)?.error;
+      if (mounted) {
+        setState(
+          () => _error = error is AppException
+              ? error.message
+              : AppLocalizations.of(context).genericError,
+        );
+      }
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -113,7 +144,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final t = AppLocalizations.of(context);
     if (!_form.currentState!.validate()) return;
     if (_audience == Audience.user && _target == null) {
-      setState(() => _error = t.chooseClient);
+      setState(() => _error = t.chooseRecipient);
       return;
     }
     // A message to a whole group (and its e-mails) cannot be taken back: ask first.
@@ -305,6 +336,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             _audience = v!;
                             _target = null;
                             _found = const [];
+                            _nothingFound = false;
                           }),
                         ),
                         if (_audience == Audience.user) ...[
@@ -318,7 +350,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             ],
                             controller: _search,
                             decoration: InputDecoration(
-                              labelText: t.searchClient,
+                              labelText: t.searchRecipient,
                               suffixIcon: IconButton(
                                 icon: const Icon(Icons.search),
                                 onPressed: _find,
@@ -333,18 +365,36 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               leading: const Icon(Icons.check_circle_outline),
                               title: Text(_target!.fullName),
                             ),
-                          for (final c in _found.take(5))
+                          if (_nothingFound)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                t.noData,
+                                key: const Key('target_none'),
+                              ),
+                            ),
+                          for (final c in _found)
                             ListTile(
                               key: Key('target_${c.id}'),
                               dense: true,
                               title: Text(c.fullName),
-                              subtitle: Text(c.email),
+                              subtitle: c.email == null ? null : Text(c.email!),
+                              trailing: _Pill(
+                                text: c.isEmployee ? t.employee : t.client,
+                                color: scheme.secondaryContainer,
+                              ),
                               onTap: () => setState(() {
                                 _target = c;
                                 _found = const [];
                               }),
                             ),
                         ],
+                        const SizedBox(height: 12),
+                        AnnouncementCategoryField(
+                          fieldKey: const Key('msg_category'),
+                          value: _category,
+                          onChanged: (v) => setState(() => _category = v),
+                        ),
                         const SizedBox(height: 12),
                         TextFormField(
                           key: const Key('msg_title'),
@@ -370,10 +420,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               ? t.requiredField
                               : null,
                         ),
-                        AnnouncementCategoryField(
-                          fieldKey: const Key('msg_category'),
-                          value: _category,
-                          onChanged: (v) => setState(() => _category = v),
+                        AnnouncementPictureField(
+                          preview: _picture == null
+                              ? null
+                              : Image.memory(
+                                  _picture!.bytes,
+                                  key: const Key('msg_picture_preview'),
+                                  fit: BoxFit.cover,
+                                ),
+                          pickKey: const Key('msg_picture_add'),
+                          removeKey: const Key('msg_picture_remove'),
+                          onPick: _pickPicture,
+                          onRemove: () => setState(() => _picture = null),
                         ),
                         const SizedBox(height: 8),
                         ExpiryField(
@@ -382,41 +440,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           onChanged: (v) => setState(() => _expires = v),
                         ),
                         const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (_picture != null)
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.memory(
-                                  _picture!.bytes,
-                                  key: const Key('msg_picture_preview'),
-                                  width: 96,
-                                  height: 64,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            OutlinedButton.icon(
-                              key: const Key('msg_picture_add'),
-                              onPressed: _pickPicture,
-                              icon: const Icon(Icons.image_outlined, size: 18),
-                              label: Text(
-                                _picture == null
-                                    ? t.messagePicture
-                                    : t.addPicture,
-                              ),
-                            ),
-                            if (_picture != null)
-                              TextButton(
-                                key: const Key('msg_picture_remove'),
-                                onPressed: () =>
-                                    setState(() => _picture = null),
-                                child: Text(t.removePictureShort),
-                              ),
-                          ],
-                        ),
                         CheckboxListTile(
                           key: const Key('msg_email'),
                           contentPadding: EdgeInsets.zero,
@@ -542,6 +565,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 }
 
+/// One person a personal message can be sent to.
+class _Recipient {
+  const _Recipient(
+    this.id,
+    this.fullName,
+    this.email, {
+    required this.isEmployee,
+  });
+
+  final String id;
+  final String fullName;
+  final String? email;
+  final bool isEmployee;
+}
+
 class _Pill extends StatelessWidget {
   const _Pill({super.key, required this.text, required this.color});
 
@@ -560,6 +598,104 @@ class _Pill extends StatelessWidget {
       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
     ),
   );
+}
+
+/// The optional picture of an announcement, as wide as the form: a drop-zone style button while there is none,
+/// afterwards the picture itself with "change" and "remove" under it.
+class AnnouncementPictureField extends StatelessWidget {
+  const AnnouncementPictureField({
+    super.key,
+    required this.preview,
+    required this.pickKey,
+    required this.removeKey,
+    required this.onPick,
+    required this.onRemove,
+  });
+
+  /// The chosen picture, or null when there is none.
+  final Widget? preview;
+  final Key pickKey;
+  final Key removeKey;
+  final VoidCallback? onPick;
+  final VoidCallback? onRemove;
+
+  static const _radius = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final picture = preview;
+    if (picture == null) {
+      return InkWell(
+        key: pickKey,
+        borderRadius: BorderRadius.circular(_radius),
+        onTap: onPick,
+        child: CustomPaint(
+          painter: const DashedBorderPainter(
+            color: WorkspaceColors.muted,
+            radius: _radius,
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            height: 112,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.add_photo_alternate_outlined,
+                  size: 30,
+                  color: WorkspaceColors.muted,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t.addPicture,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  t.announcementPictureHint,
+                  style: const TextStyle(
+                    color: WorkspaceColors.muted,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(_radius),
+          child: SizedBox(height: 180, child: picture),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: pickKey,
+                onPressed: onPick,
+                icon: const Icon(Icons.image_outlined, size: 18),
+                label: Text(t.changePicture),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: removeKey,
+                onPressed: onRemove,
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: Text(t.removePictureShort),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// News, promotion or notice.
@@ -752,6 +888,12 @@ class _AnnouncementEditDialogState extends State<AnnouncementEditDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                AnnouncementCategoryField(
+                  fieldKey: const Key('edit_category'),
+                  value: _category,
+                  onChanged: (v) => setState(() => _category = v),
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('edit_title'),
                   controller: _title,
@@ -770,53 +912,33 @@ class _AnnouncementEditDialogState extends State<AnnouncementEditDialog> {
                   ),
                   validator: required,
                 ),
-                AnnouncementCategoryField(
-                  fieldKey: const Key('edit_category'),
-                  value: _category,
-                  onChanged: (v) => setState(() => _category = v),
+                AnnouncementPictureField(
+                  preview: _imageUrl == null
+                      ? null
+                      : LayoutBuilder(
+                          builder: (context, box) => NetworkPicture(
+                            key: const Key('edit_picture'),
+                            url: _imageUrl,
+                            width: box.maxWidth,
+                            height: box.maxHeight,
+                          ),
+                        ),
+                  pickKey: const Key('edit_picture_change'),
+                  removeKey: const Key('edit_picture_remove'),
+                  onPick: _busy ? null : _choosePicture,
+                  onRemove: _busy
+                      ? null
+                      : () => _picture(
+                          () => widget.api.clearAnnouncementImage(
+                            widget.announcement.id,
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 8),
                 ExpiryField(
                   keyPrefix: 'edit_expiry',
                   value: _expires,
                   onChanged: (v) => setState(() => _expires = v),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (_imageUrl != null)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: NetworkPicture(
-                          key: const Key('edit_picture'),
-                          url: _imageUrl,
-                          width: 96,
-                          height: 64,
-                        ),
-                      ),
-                    OutlinedButton.icon(
-                      key: const Key('edit_picture_change'),
-                      onPressed: _busy ? null : _choosePicture,
-                      icon: const Icon(Icons.image_outlined, size: 18),
-                      label: Text(
-                        _imageUrl == null ? t.messagePicture : t.addPicture,
-                      ),
-                    ),
-                    if (_imageUrl != null)
-                      TextButton(
-                        key: const Key('edit_picture_remove'),
-                        onPressed: _busy
-                            ? null
-                            : () => _picture(
-                                () => widget.api.clearAnnouncementImage(
-                                  widget.announcement.id,
-                                ),
-                              ),
-                        child: Text(t.removePictureShort),
-                      ),
-                  ],
                 ),
                 const SizedBox(height: 8),
                 Text(

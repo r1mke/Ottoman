@@ -65,7 +65,9 @@ public partial class DatabaseSeeder(
         await EnsureTemplateUserAsync("mobile", "mobile@ottoman.local", "Mobile", "Klijent", Roles.Client);
 
         var adin = await users.FindByEmailAsync("adin@ottoman.local");
-        if (adin is not null && await users.FindByNameAsync("employee") is null)
+        // Only the demo barber: after a deletion the address is free and may belong to somebody else.
+        if (adin is not null && await db.EmployeeProfiles.AnyAsync(p => p.UserId == adin.Id && p.DeletedAtUtc == null, ct)
+            && await users.FindByNameAsync("employee") is null)
         {
             // Also renames the account an earlier version of the seed called "uposlenik".
             adin.UserName = "employee";
@@ -168,10 +170,11 @@ public partial class DatabaseSeeder(
         return user;
     }
 
-    /// <summary>The barbers, the clients and their history on top of the catalog. Skipped once the demo barbers exist.</summary>
+    /// <summary>The barbers, the clients and their history on top of the catalog. Skipped once the demo client exists.</summary>
     private async Task SeedDemoAsync(CancellationToken ct)
     {
-        if (await users.FindByEmailAsync("kerim@ottoman.local") is not null) return;
+        // The client is the marker: the admin can change a barber's address, but never a client's.
+        if (await users.FindByEmailAsync("klijent@ottoman.local") is not null) return;
         var pw = _opt.DemoPassword;
 
         var services = await db.Services.OrderBy(s => s.Id).ToListAsync(ct);
