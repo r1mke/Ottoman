@@ -22,9 +22,8 @@ class ShopApi {
   ReferenceListApi get cities => ReferenceListApi(_api, '/api/v1/cities');
 
   /// The signed-in client's own contact details, offered as the delivery address.
-  Future<AppUser> me() async => AppUser.fromJson(
-    await _api.get<Map<String, dynamic>>('/api/v1/me'),
-  );
+  Future<AppUser> me() async =>
+      AppUser.fromJson(await _api.get<Map<String, dynamic>>('/api/v1/me'));
 
   // ---- products
 

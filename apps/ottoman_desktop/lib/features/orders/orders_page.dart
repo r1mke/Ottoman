@@ -128,7 +128,10 @@ class _OrdersPageState extends State<OrdersPage> {
                   key: const Key('order_status_filter'),
                   isExpanded: true,
                   initialValue: _status,
-                  decoration: InputDecoration(labelText: t.status, isDense: true),
+                  decoration: InputDecoration(
+                    labelText: t.status,
+                    isDense: true,
+                  ),
                   items: [
                     DropdownMenuItem(value: null, child: Text(t.allStatuses)),
                     for (final s in [

@@ -37,8 +37,8 @@ void main() {
   });
 
   test('a number typed with the country code gets its plus', () {
-    TextEditingValue type(String text) => const PhoneInputFormatter()
-        .formatEditUpdate(
+    TextEditingValue type(String text) =>
+        const PhoneInputFormatter().formatEditUpdate(
           TextEditingValue.empty,
           TextEditingValue(
             text: text,

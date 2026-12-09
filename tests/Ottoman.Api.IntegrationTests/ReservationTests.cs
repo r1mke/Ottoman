@@ -650,8 +650,13 @@ public class ReservationTests(ApiFixture api)
             var step = (await db.SalonSettings.SingleAsync()).SlotMinutes;
             var r = new Reservation
             {
-                ClientId = clientId, EmployeeId = kerimId, StartUtc = start, EndUtc = start.AddMinutes(step * 8),
-                Status = ReservationStatus.Confirmed, CreatedAtUtc = now.AddDays(-1), TotalPrice = 25m,
+                ClientId = clientId,
+                EmployeeId = kerimId,
+                StartUtc = start,
+                EndUtc = start.AddMinutes(step * 8),
+                Status = ReservationStatus.Confirmed,
+                CreatedAtUtc = now.AddDays(-1),
+                TotalPrice = 25m,
                 TotalDurationMinutes = step * 8,
                 Slots = Ottoman.Domain.Reservations.SlotGrid.Occupied(start, step * 8, step)
                     .Select(t => new ReservationSlot { EmployeeId = kerimId, ClientId = clientId, SlotStartUtc = t }).ToList(),

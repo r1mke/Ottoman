@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Ottoman.Application.Catalog;
 using Ottoman.Application.Employees;
 using Ottoman.Application.Reservations;
-using Ottoman.Application.Shop;
-using Microsoft.Extensions.DependencyInjection;
 using Ottoman.Application.Scheduling;
+using Ottoman.Application.Shop;
 using Ottoman.Domain.Entities;
 using Ottoman.Domain.Scheduling;
 using Ottoman.Infrastructure.Persistence;

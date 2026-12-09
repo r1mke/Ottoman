@@ -3,11 +3,7 @@ import '../network/api_client.dart';
 /// One entry of a reference list (service category, delivery city). [inUse] is how many records point at it;
 /// only the admin is told.
 class ReferenceEntry {
-  const ReferenceEntry({
-    required this.id,
-    required this.name,
-    this.inUse = 0,
-  });
+  const ReferenceEntry({required this.id, required this.name, this.inUse = 0});
 
   final int id;
   final String name;

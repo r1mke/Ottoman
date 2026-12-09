@@ -554,7 +554,8 @@ class _KpiGrid extends StatelessWidget {
 
   static const _gap = 16.0;
   static const _minWidth = 210.0;
-  static const _height = 136.0; // room for the one-line definition under a title
+  static const _height =
+      136.0; // room for the one-line definition under a title
 
   final List<Widget> children;
 

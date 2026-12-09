@@ -1,6 +1,6 @@
 using FluentValidation;
-using Ottoman.Application.Common;
 using Ottoman.Application.Auth;
+using Ottoman.Application.Common;
 using Ottoman.Domain;
 
 namespace Ottoman.Application.Orders;

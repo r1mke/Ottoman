@@ -75,25 +75,29 @@ Future<_Server> _pump(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('delete asks first: cancelling sends nothing, confirming sends it', (
-    tester,
-  ) async {
-    final server = await _pump(tester);
-    final t = lookupAppLocalizations(const Locale('bs'));
+  testWidgets(
+    'delete asks first: cancelling sends nothing, confirming sends it',
+    (tester) async {
+      final server = await _pump(tester);
+      final t = lookupAppLocalizations(const Locale('bs'));
 
-    await tester.tap(find.byKey(const Key('delete_employee_e1')));
-    await tester.pumpAndSettle();
-    expect(find.text(t.deleteEmployeeConfirm('Adin Hasanović')), findsOneWidget);
-    await tester.tap(find.text(t.cancel));
-    await tester.pumpAndSettle();
-    expect(server.deletes, isEmpty);
+      await tester.tap(find.byKey(const Key('delete_employee_e1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(t.deleteEmployeeConfirm('Adin Hasanović')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(t.cancel));
+      await tester.pumpAndSettle();
+      expect(server.deletes, isEmpty);
 
-    await tester.tap(find.byKey(const Key('delete_employee_e1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(t.delete).last);
-    await tester.pumpAndSettle();
-    expect(server.deletes.single.path, endsWith('/employees/e1'));
-  });
+      await tester.tap(find.byKey(const Key('delete_employee_e1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.delete).last);
+      await tester.pumpAndSettle();
+      expect(server.deletes.single.path, endsWith('/employees/e1'));
+    },
+  );
 
   testWidgets('the row icon deactivates a barber and keeps the other data', (
     tester,

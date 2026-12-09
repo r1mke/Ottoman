@@ -24,7 +24,10 @@ public class DocumentationFixTests(ApiFixture api)
             firstName = name,
             lastName = "Hodžić",
             email = TestClient.UniqueEmail("nm"),
-            password = TestClient.StrongPassword, phone = "061 123 456", address = "Testna 1", cityId = 1
+            password = TestClient.StrongPassword,
+            phone = "061 123 456",
+            address = "Testna 1",
+            cityId = 1
         });
 
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -40,7 +43,10 @@ public class DocumentationFixTests(ApiFixture api)
             firstName = "  Amar ",
             lastName = "Hodžić  ",
             email,
-            password = TestClient.StrongPassword, phone = "061 123 456", address = "Testna 1", cityId = 1
+            password = TestClient.StrongPassword,
+            phone = "061 123 456",
+            address = "Testna 1",
+            cityId = 1
         });
         res.StatusCode.Should().Be(HttpStatusCode.Accepted);
 

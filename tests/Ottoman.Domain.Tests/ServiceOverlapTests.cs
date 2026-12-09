@@ -8,7 +8,10 @@ public class ServiceOverlapTests
     // 1 haircut, 2 long hair, 3 haircut & beard, 4 beard, 5 without a category. Categories: 10 hair, 20 beard.
     private static readonly Dictionary<int, IReadOnlyList<int>> Of = new()
     {
-        [1] = [10], [2] = [10], [3] = [10, 20], [4] = [20],
+        [1] = [10],
+        [2] = [10],
+        [3] = [10, 20],
+        [4] = [20],
     };
 
     [Theory]

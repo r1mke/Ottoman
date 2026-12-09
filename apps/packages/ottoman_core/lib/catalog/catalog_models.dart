@@ -30,7 +30,8 @@ class Service {
     imageUrl: j['imageUrl'] as String?,
     isActive: j['isActive'] as bool,
     categoryIds: [
-      for (final i in (j['categoryIds'] as List<dynamic>? ?? const [])) i as int,
+      for (final i in (j['categoryIds'] as List<dynamic>? ?? const []))
+        i as int,
     ],
   );
 }
@@ -190,7 +191,12 @@ class WorkingHours {
 
 /// A period in which a barber does not work (holiday, illness, seminar). Instants are UTC, as the server stores them.
 class TimeOff {
-  const TimeOff({required this.id, required this.startUtc, required this.endUtc, this.reason});
+  const TimeOff({
+    required this.id,
+    required this.startUtc,
+    required this.endUtc,
+    this.reason,
+  });
 
   final int id;
   final DateTime startUtc;

@@ -256,8 +256,12 @@ class CatalogApi {
 
   /// The barber's time off (admin, or the barber for themselves), nearest first as the server returns it.
   Future<List<TimeOff>> timeOff(String employeeId) async {
-    final data = await _api.get<List<dynamic>>('/api/v1/employees/$employeeId/time-off');
-    return data.map((e) => TimeOff.fromJson(e as Map<String, dynamic>)).toList();
+    final data = await _api.get<List<dynamic>>(
+      '/api/v1/employees/$employeeId/time-off',
+    );
+    return data
+        .map((e) => TimeOff.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// Adds time off. Over bookings the server answers 409 with the list ([BookingClash.fromError]); with [force] it

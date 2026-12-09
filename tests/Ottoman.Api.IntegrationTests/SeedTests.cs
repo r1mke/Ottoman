@@ -1,4 +1,3 @@
-using Ottoman.Domain.Reservations;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Ottoman.Application.Reports;
 using Ottoman.Domain;
 using Ottoman.Domain.Entities;
+using Ottoman.Domain.Reservations;
 using Ottoman.Infrastructure.Persistence;
 using Ottoman.Infrastructure.Seeding;
 

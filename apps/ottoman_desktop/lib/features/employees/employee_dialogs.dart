@@ -222,7 +222,10 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                 const SizedBox(height: 12),
                 CityField(
                   fieldKey: const Key('emp_city'),
-                  load: ReferenceListApi(widget.catalog.api, '/api/v1/cities').all,
+                  load: ReferenceListApi(
+                    widget.catalog.api,
+                    '/api/v1/cities',
+                  ).all,
                   value: _cityId,
                   onChanged: (c) => _cityId = c.id,
                 ),

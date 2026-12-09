@@ -1,4 +1,3 @@
-using Ottoman.Application.Catalog;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -6,6 +5,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Ottoman.Api.Controllers;
+using Ottoman.Application.Catalog;
 using Ottoman.Application.Common;
 using Ottoman.Application.Orders;
 using Ottoman.Application.Payments;

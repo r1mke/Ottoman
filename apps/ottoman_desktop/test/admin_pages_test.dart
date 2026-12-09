@@ -248,7 +248,9 @@ void main() {
     expect(find.byKey(const Key('svc_save')), findsNothing); // dialog closed
   });
 
-  testWidgets('a combination is saved with all of its categories', (tester) async {
+  testWidgets('a combination is saved with all of its categories', (
+    tester,
+  ) async {
     final rec = await _adminShell(tester);
     await tester.tap(find.text('Usluge').first);
     await tester.pumpAndSettle();

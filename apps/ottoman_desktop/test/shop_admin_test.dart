@@ -288,26 +288,30 @@ void main() {
     expect(find.byKey(const Key('prod_save')), findsNothing); // dialog closed
   });
 
-  testWidgets('products: editing one has no stock field, only the count and the stock dialog', (
-    tester,
-  ) async {
-    final api = await _open(tester, 'Proizvodi');
+  testWidgets(
+    'products: editing one has no stock field, only the count and the stock dialog',
+    (tester) async {
+      final api = await _open(tester, 'Proizvodi');
 
-    await tester.tap(find.byKey(const Key('edit_2')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit_2')));
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('prod_stock')), findsNothing);
-    expect(find.byKey(const Key('prod_on_stock')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('prod_restock')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('stock_delta')), '3');
-    await tester.tap(find.byKey(const Key('stock_apply')));
-    await tester.pumpAndSettle();
+      expect(find.byKey(const Key('prod_stock')), findsNothing);
+      expect(find.byKey(const Key('prod_on_stock')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('prod_restock')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('stock_delta')), '3');
+      await tester.tap(find.byKey(const Key('stock_apply')));
+      await tester.pumpAndSettle();
 
-    expect((api.where('POST', '/stock').single.data as Map)['delta'], 3);
-    expect(find.byKey(const Key('stock_apply')), findsNothing);
-    expect(find.byKey(const Key('prod_save')), findsOneWidget); // the product form stays open
-  });
+      expect((api.where('POST', '/stock').single.data as Map)['delta'], 3);
+      expect(find.byKey(const Key('stock_apply')), findsNothing);
+      expect(
+        find.byKey(const Key('prod_save')),
+        findsOneWidget,
+      ); // the product form stays open
+    },
+  );
 
   testWidgets('products: an invalid price is caught before any request', (
     tester,

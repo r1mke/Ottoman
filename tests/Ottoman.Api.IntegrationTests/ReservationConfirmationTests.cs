@@ -139,8 +139,14 @@ public class ReservationConfirmationTests(ApiFixture api)
             var start = DateTime.UtcNow.AddMinutes(-20);
             var r = new Reservation
             {
-                ClientId = clientAuth.User.Id, EmployeeId = kerimId, StartUtc = start, EndUtc = start.AddMinutes(30),
-                Status = ReservationStatus.Pending, CreatedAtUtc = start.AddDays(-1), TotalPrice = 25m, TotalDurationMinutes = 30,
+                ClientId = clientAuth.User.Id,
+                EmployeeId = kerimId,
+                StartUtc = start,
+                EndUtc = start.AddMinutes(30),
+                Status = ReservationStatus.Pending,
+                CreatedAtUtc = start.AddDays(-1),
+                TotalPrice = 25m,
+                TotalDurationMinutes = 30,
             };
             db.Reservations.Add(r);
             await db.SaveChangesAsync();

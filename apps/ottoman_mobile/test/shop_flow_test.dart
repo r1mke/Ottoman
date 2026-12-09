@@ -450,10 +450,7 @@ void main() {
       await tester.tap(find.byKey(const Key('place_order')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('confirm_order')), findsNothing);
-      expect(
-        find.text('Unesite adresu (ulica i broj).'),
-        findsOneWidget,
-      );
+      expect(find.text('Unesite adresu (ulica i broj).'), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const Key('delivery_address')),

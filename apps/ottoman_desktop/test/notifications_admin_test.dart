@@ -282,7 +282,10 @@ void main() {
     await tester.tap(find.byKey(const Key('msg_send')));
     await tester.pumpAndSettle();
 
-    expect(api.where('GET', '/employees').last.queryParameters['search'], 'novi');
+    expect(
+      api.where('GET', '/employees').last.queryParameters['search'],
+      'novi',
+    );
     final sent = api.where('POST', '/announcements').single.data as Map;
     expect(sent['targetUserId'], 'e7');
   });

@@ -201,7 +201,10 @@ public class NotificationTests(ApiFixture api)
             email,
             password = "Test123!x",
             firstName = "<img src=x onerror=alert(1)>",
-            lastName = "Test", phone = "061 123 456", address = "Testna 1", cityId = 1
+            lastName = "Test",
+            phone = "061 123 456",
+            address = "Testna 1",
+            cityId = 1
         })).StatusCode.Should().BeOneOf(HttpStatusCode.Accepted, HttpStatusCode.BadRequest);
 
         // Some validators may reject markup in names outright; either way no raw markup may reach an e-mail.
