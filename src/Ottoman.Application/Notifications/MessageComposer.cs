@@ -184,12 +184,26 @@ public static class MessageComposer
 
     /// <param name="by">"Client" when the client moved their own booking, otherwise the salon did.</param>
     /// <param name="awaitsConfirmation">The new time waits for the salon to confirm it.</param>
-    /// <param name="previousBarber">Set when the salon gave the appointment to another barber.</param>
+    /// <param name="previousBarber">Set when the appointment went to another barber (given by the salon, or chosen by the client).</param>
     public static IReadOnlyList<Message> ReservationRescheduled(
         ReservationFacts f, string oldLocalStart, string by = "Admin", bool awaitsConfirmation = false,
         Party? previousBarber = null)
     {
         var pending = awaitsConfirmation ? " Novi termin čeka potvrdu salona." : "";
+        if (previousBarber is not null && by == "Client")
+            return
+            [
+                new("Termin promijenjen",
+                    $"Promijenili ste termin s {oldLocalStart} na {f.LocalStart}: frizer je sada {f.Employee.Name}.{pending}",
+                    "ReservationRescheduled", UserId: f.Client.UserId, SendEmail: false),
+                new(awaitsConfirmation ? "Novi termin čeka potvrdu" : "Novi termin",
+                    $"{f.Client.Name} je prebacio/la termin kod vas ({f.LocalStart})." +
+                    (awaitsConfirmation ? " Potvrdite ga ili odbijte uz razlog." : ""),
+                    "ReservationRescheduled", UserId: f.Employee.UserId),
+                new("Termin prebačen",
+                    $"{f.Client.Name} je termin ({oldLocalStart}) prebacio/la na drugog frizera: {f.Employee.Name}.",
+                    "ReservationRescheduled", UserId: previousBarber.UserId),
+            ];
         if (previousBarber is not null)
         {
             var when = oldLocalStart == f.LocalStart

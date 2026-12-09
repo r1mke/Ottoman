@@ -790,12 +790,11 @@ public class ReservationTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A_client_cannot_move_onto_a_taken_time_or_change_the_barber()
+    public async Task A_client_cannot_move_onto_a_taken_time()
     {
         var (_, a, _) = await NewClient();
         var (_, b, _) = await NewClient();
         var kerim = await KerimId();
-        var (tarik, _) = await Employee("tarik@ottoman.local");
         var day = Days.Next();
         var sisanje = await ServiceId("Šišanje");
         await Book(a, kerim, At(day, 10), [sisanje]);
@@ -803,8 +802,6 @@ public class ReservationTests(ApiFixture api)
 
         var taken = await b.PutAsJsonAsync($"/api/v1/reservations/{mine.Id}/reschedule", new RescheduleReservationRequest(At(day, 10)));
         taken.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var barber = await b.PutAsJsonAsync($"/api/v1/reservations/{mine.Id}/reschedule", new RescheduleReservationRequest(At(day, 15), tarik));
-        barber.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await Dto(await b.GetAsync($"/api/v1/reservations/{mine.Id}"))).StartUtc.Should().Be(At(day, 13));
     }
 

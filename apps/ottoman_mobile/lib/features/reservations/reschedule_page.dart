@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
-/// The client moves their own appointment to another free time of the same barber, for the same services.
+/// The client moves their own appointment to another free time, with the same barber or another one who does all the
+/// booked services (the same services: they cannot be changed here).
 /// The calendar shows the booking's own time as free (it is being given up). The server checks ownership, the
 /// deadline and that the new time is still free; its answer (the saved time or the reason) is shown here.
 class ReschedulePage extends StatefulWidget {
@@ -22,12 +23,41 @@ class ReschedulePage extends StatefulWidget {
 
 class _ReschedulePageState extends State<ReschedulePage> {
   final _controller = SlotSelectorController();
+  late String _employeeId = widget.reservation.employeeId;
+  // Barbers who do every booked service; the list is shown only when there is a choice.
+  List<Employee> _barbers = const [];
   DateTime? _start;
   Availability? _availability;
   bool _busy = false;
   String? _error;
 
   Reservation get r => widget.reservation;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBarbers();
+  }
+
+  Future<void> _loadBarbers() async {
+    try {
+      final wanted = r.items.map((i) => i.serviceId).toSet();
+      final all = await widget.catalog.employees();
+      if (!mounted) return;
+      setState(
+        () => _barbers = all
+            .where(
+              (e) =>
+                  e.isActive &&
+                  (e.id == r.employeeId ||
+                      e.serviceIds.toSet().containsAll(wanted)),
+            )
+            .toList(),
+      );
+    } on AppException {
+      // No choice is offered; the booking can still be moved with its own barber.
+    }
+  }
 
   String? get _chosenLabel {
     final a = _availability;
@@ -60,7 +90,11 @@ class _ReschedulePageState extends State<ReschedulePage> {
       _error = null;
     });
     try {
-      final saved = await widget.reservations.reschedule(r.id, startUtc: start);
+      final saved = await widget.reservations.reschedule(
+        r.id,
+        startUtc: start,
+        employeeId: _employeeId == r.employeeId ? null : _employeeId,
+      );
       messenger.showSnackBar(
         SnackBar(
           key: const Key('rescheduled_snack'),
@@ -114,9 +148,35 @@ class _ReschedulePageState extends State<ReschedulePage> {
                     key: const Key('current_time'),
                   ),
                   const SizedBox(height: 8),
+                  if (_barbers.length > 1) ...[
+                    DropdownButtonFormField<String>(
+                      key: const Key('reschedule_barber'),
+                      initialValue: _employeeId,
+                      decoration: InputDecoration(
+                        labelText: t.rescheduleBarber,
+                      ),
+                      items: [
+                        for (final b in _barbers)
+                          DropdownMenuItem(
+                            value: b.id,
+                            child: Text('${b.firstName} ${b.lastName}'),
+                          ),
+                      ],
+                      onChanged: _busy
+                          ? null
+                          : (v) => setState(() {
+                              _employeeId = v ?? _employeeId;
+                              _start = null;
+                              _availability = null;
+                              _error = null;
+                            }),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   SlotSelector(
+                    key: ValueKey(_employeeId),
                     catalog: widget.catalog,
-                    employeeId: r.employeeId,
+                    employeeId: _employeeId,
                     serviceIds: r.items.map((i) => i.serviceId).toList(),
                     excludeReservationId: r.id,
                     controller: _controller,

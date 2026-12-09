@@ -1979,6 +1979,9 @@ class AppLocalizationsBs extends AppLocalizations {
   }
 
   @override
+  String get rescheduleBarber => 'Frizer';
+
+  @override
   String currentBookingTime(String when) {
     return 'Sadašnji termin: $when';
   }

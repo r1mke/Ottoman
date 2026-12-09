@@ -741,6 +741,7 @@
   "@rescheduledTo": {"placeholders": {"when": {"type": "String"}}},
   "rescheduledPending": "The appointment was moved to {when}. The new time waits for the salon to confirm it.",
   "@rescheduledPending": {"placeholders": {"when": {"type": "String"}}},
+  "rescheduleBarber": "Barber",
   "currentBookingTime": "Current time: {when}",
   "@currentBookingTime": {"placeholders": {"when": {"type": "String"}}},
   "affectedBookingsTitle": "Affected appointments",

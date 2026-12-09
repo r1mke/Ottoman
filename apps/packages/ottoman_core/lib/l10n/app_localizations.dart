@@ -3788,6 +3788,12 @@ abstract class AppLocalizations {
   /// **'Termin je promijenjen na {when}. Novi termin čeka potvrdu salona.'**
   String rescheduledPending(String when);
 
+  /// No description provided for @rescheduleBarber.
+  ///
+  /// In bs, this message translates to:
+  /// **'Frizer'**
+  String get rescheduleBarber;
+
   /// No description provided for @currentBookingTime.
   ///
   /// In bs, this message translates to:

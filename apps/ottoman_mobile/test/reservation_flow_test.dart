@@ -17,6 +17,7 @@ class _Api implements HttpClientAdapter {
   int createStatus = 201;
   int cancelStatus = 200;
   int rescheduleStatus = 200;
+  bool secondBarber = false;
   List<Map<String, dynamic>> reservations = [];
 
   RequestOptions? last(String method, String pathPart) => requests.reversed
@@ -129,6 +130,20 @@ class _Api implements HttpClientAdapter {
           'email': null,
           'phone': null,
         },
+        if (secondBarber)
+          {
+            'id': 'e2',
+            'firstName': 'Tarik',
+            'lastName': 'Mujkić',
+            'fullName': 'Tarik Mujkić',
+            'title': 'Barber',
+            'bio': null,
+            'photoUrl': null,
+            'isActive': true,
+            'serviceIds': [1],
+            'email': null,
+            'phone': null,
+          },
       ];
     } else if (p.endsWith('/services')) {
       body = [
@@ -401,6 +416,38 @@ void main() {
         ),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'a client can give the appointment to another barber who does the same services',
+    (tester) async {
+      final api = _Api()
+        ..secondBarber = true
+        ..reservations = [_Api.reservation(canReschedule: true)];
+      await _start(tester, api);
+      await tester.tap(find.text('Termini').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('reschedule_1')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('reschedule_barber')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarik Mujkić').last);
+      await tester.pumpAndSettle();
+      expect(
+        api.requests.lastWhere((r) => r.path.endsWith('/availability')).path,
+        contains('/employees/e2/'),
+      );
+
+      await tester.tap(find.byKey(const Key('slot_09:15')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('reschedule_save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_action')));
+      await tester.pumpAndSettle();
+
+      expect((api.last('PUT', '/reschedule')!.data as Map)['employeeId'], 'e2');
     },
   );
 

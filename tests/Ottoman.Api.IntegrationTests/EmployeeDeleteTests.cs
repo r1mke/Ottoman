@@ -199,9 +199,6 @@ public class EmployeeDeleteTests(ApiFixture api)
         // The colleague already has somebody at that time.
         (await admin.PutAsJsonAsync(move, new RescheduleReservationRequest(ten, colleague.Id)))
             .StatusCode.Should().Be(HttpStatusCode.Conflict);
-        // The client may not choose another barber.
-        (await client.PutAsJsonAsync(move, new RescheduleReservationRequest(eleven, colleague.Id)))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
         // Somebody who does not do the service cannot take it over.
         var (idle, _, _) = await NewBarber(admin);
         (await admin.PutAsJsonAsync($"/api/v1/employees/{idle.Id}/services", new SetEmployeeServicesRequest([])))
@@ -220,6 +217,35 @@ public class EmployeeDeleteTests(ApiFixture api)
         (await db.Set<Ottoman.Domain.Entities.OutboxMessage>().AsNoTracking()
                 .Where(o => o.Type == "ReservationRescheduled").Select(o => o.PayloadJson).ToListAsync())
             .Should().Contain(payload => payload.Contains(leaving.Id) && payload.Contains(colleague.Id));
+    }
+
+    [Fact]
+    public async Task A_client_may_move_the_booking_to_another_barber_who_does_the_service_and_is_free()
+    {
+        var admin = await Admin();
+        var (first, _, serviceId) = await NewBarber(admin);
+        var (second, _, _) = await NewBarber(admin);
+        var (idle, _, _) = await NewBarber(admin);
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{idle.Id}/services", new SetEmployeeServicesRequest([]))).EnsureSuccessStatusCode();
+        var client = api.CreateClient().As((await api.CreateClient().NewClient()).Auth);
+        var stranger = api.CreateClient().As((await api.CreateClient().NewClient()).Auth);
+        var other = api.CreateClient().As((await api.CreateClient().NewClient()).Auth);
+        var ten = Ottoman.Domain.Scheduling.LocalTime.ToUtc(Monday, new TimeOnly(10, 0), Zone);
+        var booked = await client.PostAsJsonAsync("/api/v1/reservations", new CreateReservationRequest(first.Id, [serviceId], ten, null));
+        booked.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await booked.Content.ReadFromJsonAsync<ReservationDto>())!.Id;
+        var move = $"/api/v1/reservations/{id}/reschedule";
+        (await other.PostAsJsonAsync("/api/v1/reservations", new CreateReservationRequest(second.Id, [serviceId], ten, null)))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // Not a barber who does not do the service, not one who is busy then, and never somebody else's booking.
+        (await client.PutAsJsonAsync(move, new RescheduleReservationRequest(ten.AddHours(1), idle.Id))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.PutAsJsonAsync(move, new RescheduleReservationRequest(ten, second.Id))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await stranger.PutAsJsonAsync(move, new RescheduleReservationRequest(ten.AddHours(1), second.Id))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var moved = await client.PutAsJsonAsync(move, new RescheduleReservationRequest(ten.AddHours(1), second.Id));
+        moved.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await moved.Content.ReadFromJsonAsync<ReservationDto>())!.EmployeeId.Should().Be(second.Id);
     }
 
     [Fact]

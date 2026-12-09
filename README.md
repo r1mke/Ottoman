@@ -93,7 +93,7 @@ Svaka usluga pripada jednoj ili više kategorija (demo podaci: Šišanje, Brada,
 
 ### Prebacivanje termina na drugog frizera
 
-Administrator pri pomjeranju termina bira i frizera. Nude se samo aktivni frizeri koji rade sve usluge iz termina i samo njihova slobodna vremena (server to ponovo provjerava), uz prečicu „Zadrži isti termin” kada je novi frizer tada slobodan. Isti prozor koristi se kada deaktivaciju ili brisanje uposlenika blokiraju budući termini. Klijent, novi i dosadašnji frizer dobijaju obavijest. Klijent sam ne može mijenjati frizera.
+Administrator pri pomjeranju termina bira i frizera. Nude se samo aktivni frizeri koji rade sve usluge iz termina i samo njihova slobodna vremena (server to ponovo provjerava), uz prečicu „Zadrži isti termin” kada je novi frizer tada slobodan. Isti prozor koristi se kada deaktivaciju ili brisanje uposlenika blokiraju budući termini. Klijent, novi i dosadašnji frizer dobijaju obavijest. Klijent pri pomjeranju svog termina može odabrati i drugog frizera (isti uslovi: aktivan, radi sve usluge iz termina, slobodno vrijeme), ali ne može mijenjati usluge; obavijest dobijaju klijent te novi i raniji frizer.
 
 ### Promjena emaila i obavijesti o računu
 

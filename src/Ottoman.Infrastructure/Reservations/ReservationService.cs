@@ -355,10 +355,8 @@ public class ReservationService(
         var decision = ReservationStateMachine.CanReschedule(res.Status, actor.Kind, now, res.StartUtc, settings.CancelWindowMinutes);
         if (!decision.Allowed) return Result<ReservationDto>.Conflict(decision.Reason!);
 
-        // A client moves the time, not the barber: the services were chosen among that barber's.
-        if (actor.IsClient && r.EmployeeId is not null && r.EmployeeId != res.EmployeeId)
-            return Result<ReservationDto>.Invalid("Uposlenika ne možete promijeniti. Otkažite termin i rezervišite novi.");
-
+        // A client may move the booking to another barber who does all the booked services (the loader below checks that
+        // and the barber's free time); the services themselves cannot be changed here.
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZoneId);
         var employeeId = r.EmployeeId ?? res.EmployeeId;
         var localDate = DateOnly.FromDateTime(LocalTime.ToLocal(r.StartUtc, zone));

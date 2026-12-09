@@ -145,6 +145,18 @@ public class MessageComposerTests
     }
 
     [Fact]
+    public void A_client_who_picks_another_barber_is_not_told_the_salon_did_it()
+    {
+        var previous = new Party("e0", "Tarik Mujkić", "tarik@x.ba");
+        var m = MessageComposer.ReservationRescheduled(Res, "06.01.2030. u 09:00", "Client", false, previous);
+
+        m.Select(x => x.UserId).Should().BeEquivalentTo("c1", "e1", "e0");
+        m.Single(x => x.UserId == "c1").Body.Should().Contain("Promijenili ste").And.Contain("Kerim Begić").And.NotContain("umjesto");
+        m.Single(x => x.UserId == "e1").Body.Should().Contain("Ana Anić");
+        m.Single(x => x.UserId == "e0").Body.Should().Contain("Ana Anić").And.Contain("drugog frizera");
+    }
+
+    [Fact]
     public void The_email_change_code_goes_only_to_the_new_address_and_never_into_the_app_inbox()
     {
         var m = MessageComposer.EmailChangeCode(new EmailChangeRequested("c1", "Ana Anić", "nova@x.ba", "sealed"), "KOD-123").Single();

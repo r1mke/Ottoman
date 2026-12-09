@@ -1981,6 +1981,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get rescheduleBarber => 'Barber';
+
+  @override
   String currentBookingTime(String when) {
     return 'Current time: $when';
   }
