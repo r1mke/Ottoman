@@ -23,11 +23,8 @@ public class MeController(IAuthService auth, IEmployeeService employees, IImageA
     }
 
     [HttpPut]
-    public async Task<ActionResult<UserDto>> Update(UpdateProfileRequest request, CancellationToken ct)
-    {
-        var me = await auth.UpdateProfileAsync(User.UserId(), request, ct);
-        return me is null ? NotFound() : me;
-    }
+    public async Task<ActionResult<UserDto>> Update(UpdateProfileRequest request, CancellationToken ct) =>
+        this.ToActionResult(await auth.UpdateProfileAsync(User.UserId(), request, ct));
 
     // ----- own picture (every account: client, barber, admin) and a barber's own profile. The id is always the
     // caller's; nobody can touch another account's picture here.

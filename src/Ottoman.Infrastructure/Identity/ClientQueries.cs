@@ -60,7 +60,7 @@ public class ClientQueries(
         if (!await IsClientAsync(id, ct)) return Result<ClientDetail>.NotFound();
 
         var u = await db.Users.AsNoTracking().Where(x => x.Id == id)
-            .Select(x => new { x.Id, x.FirstName, x.LastName, x.Email, x.PhoneNumber, x.RegisteredAtUtc, x.IsBlocked, x.PhotoKey, x.PhotoZoom, x.LockoutEnabled, x.LockoutEnd })
+            .Select(x => new { x.Id, x.FirstName, x.LastName, x.Email, x.PhoneNumber, x.RegisteredAtUtc, x.IsBlocked, x.PhotoKey, x.PhotoZoom, x.LockoutEnabled, x.LockoutEnd, x.Address, x.CityId })
             .FirstAsync(ct);
 
         var now = clock.GetUtcNow().UtcDateTime;
@@ -113,7 +113,9 @@ public class ClientQueries(
                 o.Id, o.CreatedAtUtc, o.Status.ToString(), o.TotalPrice,
                 string.Join(", ", o.Items.Select(i => $"{i.Quantity}x {i.ProductName}")))).ToList(),
             images.AvatarUrl(u.PhotoKey, u.PhotoZoom), u.PhotoZoom,
-            AccountLock.LockedUntil(u.LockoutEnabled, u.LockoutEnd, now)));
+            AccountLock.LockedUntil(u.LockoutEnabled, u.LockoutEnd, now),
+            u.Address,
+            await db.Cities.AsNoTracking().Where(c => c.Id == u.CityId).Select(c => c.Name).FirstOrDefaultAsync(ct)));
     }
 
     private const string BlockedReason = "Vaš nalog je blokiran.";

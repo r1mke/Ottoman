@@ -1,6 +1,8 @@
 namespace Ottoman.Application.Auth;
 
-public record RegisterRequest(string FirstName, string LastName, string Email, string? Phone, string Password);
+public record RegisterRequest(
+    string FirstName, string LastName, string Email, string? Phone, string Password,
+    string? Address = null, int? CityId = null);
 
 public record LoginRequest(string Email, string Password);
 
@@ -16,7 +18,8 @@ public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public record ChangeEmailRequest(string NewEmail, string CurrentPassword);
 
-public record UpdateProfileRequest(string FirstName, string LastName, string? Phone);
+public record UpdateProfileRequest(
+    string FirstName, string LastName, string? Phone, string? Address = null, int? CityId = null);
 
 /// <summary>How close the caller's current picture crops around the face, 1 (Cloudinary's default) to 2.</summary>
 public record UpdatePhotoZoomRequest(double? PhotoZoom);
@@ -31,7 +34,10 @@ public record UserDto(
     string? PhotoUrl = null,
     string? Gender = null,
     string? Bio = null,
-    double? PhotoZoom = null);
+    double? PhotoZoom = null,
+    string? Address = null,
+    int? CityId = null,
+    string? CityName = null);
 
 public record AuthResponse(
     string AccessToken,

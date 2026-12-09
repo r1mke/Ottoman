@@ -149,7 +149,11 @@ class _ClientDetailDialogState extends State<ClientDetailDialog> {
                           Text(
                             [
                               c.email,
-                              if (c.phone != null) c.phone!,
+                              if (c.phone?.isNotEmpty ?? false) c.phone!,
+                              if (c.address?.isNotEmpty ?? false)
+                                [c.address, c.cityName]
+                                    .whereType<String>()
+                                    .join(', '),
                               '${t.clientRegistered} ${formatWhen(c.registeredAtUtc)}',
                             ].join('  ·  '),
                             style: const TextStyle(

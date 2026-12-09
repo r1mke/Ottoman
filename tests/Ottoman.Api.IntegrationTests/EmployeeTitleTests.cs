@@ -94,21 +94,21 @@ public class EmployeeTitleTests(ApiFixture api)
 
         // Unknown: refused with a reason, and nothing is added to the list (by name, by id, or neither).
         var unknown = await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Nov", "Frizer", TestClient.UniqueEmail(), null, "Emp_Pass123!", Unique("Izmišljena"), null, null));
+            "Nov", "Frizer", TestClient.UniqueEmail(), "061 123 456", "Emp_Pass123!", Unique("Izmišljena"), null, null, Address: "Testna 1", CityId: 1));
         unknown.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await unknown.Content.ReadAsStringAsync()).Should().Contain("Titula ne postoji.");
         (await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Nov", "Frizer", TestClient.UniqueEmail(), null, "Emp_Pass123!", null, null, null, TitleId: 999999)))
+            "Nov", "Frizer", TestClient.UniqueEmail(), "061 123 456", "Emp_Pass123!", null, null, null, TitleId: 999999, Address: "Testna 1", CityId: 1)))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var none = await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Nov", "Frizer", TestClient.UniqueEmail(), null, "Emp_Pass123!", null, null, null));
+            "Nov", "Frizer", TestClient.UniqueEmail(), "061 123 456", "Emp_Pass123!", null, null, null, Address: "Testna 1", CityId: 1));
         none.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await none.Content.ReadAsStringAsync()).Should().Contain("Odaberite titulu.");
         (await List(admin)).Should().HaveCount(before);
 
         // By id.
         var created = await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Nov", "Frizer", TestClient.UniqueEmail(), null, "Emp_Pass123!", null, null, null, TitleId: title.Id));
+            "Nov", "Frizer", TestClient.UniqueEmail(), "061 123 456", "Emp_Pass123!", null, null, null, TitleId: title.Id, Address: "Testna 1", CityId: 1));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         var barber = (await created.Content.ReadFromJsonAsync<EmployeeDto>())!;
         barber.TitleId.Should().Be(title.Id, "the barber points at the list entry");
@@ -135,7 +135,7 @@ public class EmployeeTitleTests(ApiFixture api)
         var title = Unique("Stara");
         (await Add(admin, title)).StatusCode.Should().Be(HttpStatusCode.Created);
         var created = await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Preimenovan", "Frizer", TestClient.UniqueEmail(), null, "Emp_Pass123!", title, null, null));
+            "Preimenovan", "Frizer", TestClient.UniqueEmail(), "061 123 456", "Emp_Pass123!", title, null, null, Address: "Testna 1", CityId: 1));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         var barber = (await created.Content.ReadFromJsonAsync<EmployeeDto>())!;
         var entry = (await List(admin)).Single(t => t.Name == title);

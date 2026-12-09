@@ -33,7 +33,9 @@ class _Server implements HttpClientAdapter {
     'email': 'selma@ottoman.local',
     'firstName': 'Selma',
     'lastName': 'Brijač',
-    'phone': null,
+    'phone': '061 111 222',
+    'address': 'Titova 1',
+    'cityId': 1,
     'roles': [role],
     'photoUrl': hasPhoto ? _avatar(zoom) : null,
     'gender': gender,
@@ -43,6 +45,9 @@ class _Server implements HttpClientAdapter {
 
   Map<String, dynamic> get _employee => {
     'id': 'b1',
+    'phone': '061 111 222',
+    'address': 'Titova 1',
+    'cityId': 1,
     'email': 'selma@ottoman.local',
     'firstName': 'Selma',
     'lastName': 'Brijač',
@@ -95,6 +100,11 @@ class _Server implements HttpClientAdapter {
       hasPhoto = false;
       zoom = 1.0;
       body = _user;
+    } else if (p.endsWith('/cities')) {
+      body = [
+        {'id': 1, 'name': 'Sarajevo', 'inUse': 0},
+        {'id': 2, 'name': 'Mostar', 'inUse': 0},
+      ];
     } else if (p.endsWith('/employee-titles')) {
       body = <Object>[
         {'id': 1, 'name': 'Barber', 'inUse': 1},

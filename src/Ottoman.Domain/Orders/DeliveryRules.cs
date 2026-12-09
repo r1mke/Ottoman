@@ -15,7 +15,7 @@ public static class DeliveryRules
     public static string? AddressProblem(string? address)
     {
         var a = address?.Trim() ?? "";
-        if (a.Length < MinAddressLength) return "Unesite adresu za dostavu (ulica i broj).";
+        if (a.Length < MinAddressLength) return "Unesite adresu (ulica i broj).";
         return a.Length > MaxAddressLength ? $"Adresa može imati najviše {MaxAddressLength} znakova." : null;
     }
 

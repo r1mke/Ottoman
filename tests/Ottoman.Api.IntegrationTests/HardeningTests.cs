@@ -87,7 +87,7 @@ public class HardeningTests(ApiFixture api)
 
         open.Should().BeEquivalentTo(new[]
         {
-            "api/v1/auth/register", "api/v1/auth/login", "api/v1/auth/refresh", "api/v1/auth/logout",
+            "api/v1/auth/register", "api/v1/auth/register/cities", "api/v1/auth/login", "api/v1/auth/refresh", "api/v1/auth/logout",
             "api/v1/auth/forgot-password", "api/v1/auth/reset-password", "api/v1/payments/webhook",
             "/health/live", "/health/ready",
             // API docs: only mapped in Development
@@ -105,7 +105,9 @@ public class HardeningTests(ApiFixture api)
         {
             firstName = "Ana",
             lastName = "Anić",
-            phone = (string?)null,
+            phone = "061 123 456",
+            address = "Testna 1",
+            cityId = 1,
             roles = new[] { "Admin" },
             isBlocked = false,
             id = "someone-else",

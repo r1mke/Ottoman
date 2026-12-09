@@ -8,7 +8,7 @@ public class AuthValidatorTests
     private readonly RegisterRequestValidator _register = new();
 
     private static RegisterRequest Valid() =>
-        new("Kerim", "Begić", "kerim@example.com", "+387 61 123 456", "Str0ng_Pass!");
+        new("Kerim", "Begić", "kerim@example.com", "+387 61 123 456", "Str0ng_Pass!", "Testna 1", 1);
 
     [Fact]
     public void Valid_registration_passes() => _register.Validate(Valid()).IsValid.Should().BeTrue();
@@ -42,8 +42,13 @@ public class AuthValidatorTests
         _register.Validate(Valid() with { Phone = phone }).IsValid.Should().BeFalse();
 
     [Fact]
-    public void Phone_is_optional() =>
-        _register.Validate(Valid() with { Phone = null }).IsValid.Should().BeTrue();
+    public void Phone_address_and_city_are_required()
+    {
+        _register.Validate(Valid() with { Phone = null }).IsValid.Should().BeFalse();
+        _register.Validate(Valid() with { Phone = "  " }).IsValid.Should().BeFalse();
+        _register.Validate(Valid() with { Address = "" }).IsValid.Should().BeFalse();
+        _register.Validate(Valid() with { CityId = null }).IsValid.Should().BeFalse();
+    }
 
     [Fact]
     public void Reset_password_requires_strong_new_password() =>

@@ -49,7 +49,7 @@ public class AdminSetPasswordTests(ApiFixture api)
         var admin = await Admin();
         var email = TestClient.UniqueEmail("barber");
         var created = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Reset", "Brijač", email, null, "Emp_Pass123!", "Barber", null, null));
+            new CreateEmployeeRequest("Reset", "Brijač", email, "061 123 456", "Emp_Pass123!", "Barber", null, null, Address: "Testna 1", CityId: 1));
         var barber = (await created.Content.ReadFromJsonAsync<EmployeeDto>())!;
         for (var i = 0; i < 5; i++) await api.CreateClient().Login(email, "Wrong_Pass9!");
 

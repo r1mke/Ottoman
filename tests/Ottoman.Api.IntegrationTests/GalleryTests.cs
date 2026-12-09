@@ -49,7 +49,7 @@ public class GalleryTests(ApiFixture api)
     private async Task<EmployeeDto> NewBarber(HttpClient admin)
     {
         var res = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Selma", "Brijač", TestClient.UniqueEmail(), null, "Emp_Pass123!", "Barber", null, null, "Female"));
+            new CreateEmployeeRequest("Selma", "Brijač", TestClient.UniqueEmail(), "061 123 456", "Emp_Pass123!", "Barber", null, null, "Female", Address: "Testna 1", CityId: 1));
         res.StatusCode.Should().Be(HttpStatusCode.Created);
         return (await res.Content.ReadFromJsonAsync<EmployeeDto>())!;
     }

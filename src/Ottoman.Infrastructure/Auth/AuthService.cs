@@ -38,6 +38,10 @@ public class AuthService(
         var email = EmailAddresses.Normalize(request.Email);
         var fullName = $"{request.FirstName.Trim()} {request.LastName.Trim()}"; // trimmed parts: the greeting must not get a double space
 
+        // Checked before the address is looked at, so the answer says nothing about existing accounts.
+        if (!await db.Cities.AnyAsync(c => c.Id == request.CityId, ct))
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, PhoneRules.UnknownCity);
+
         var existing = await users.FindByEmailAsync(email);
         if (existing is not null)
         {
@@ -55,7 +59,9 @@ public class AuthService(
             Email = email,
             FirstName = request.FirstName.Trim(),
             LastName = request.LastName.Trim(),
-            PhoneNumber = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
+            PhoneNumber = request.Phone!.Trim(),
+            Address = request.Address!.Trim(),
+            CityId = request.CityId!.Value,
             RegisteredAtUtc = Now,
         };
 
@@ -99,7 +105,9 @@ public class AuthService(
             Email = decoyEmail,
             FirstName = request.FirstName.Trim(),
             LastName = request.LastName.Trim(),
-            PhoneNumber = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
+            PhoneNumber = request.Phone!.Trim(),
+            Address = request.Address!.Trim(),
+            CityId = request.CityId!.Value,
             RegisteredAtUtc = Now,
         };
         var strategy = db.Database.CreateExecutionStrategy();
@@ -342,16 +350,19 @@ public class AuthService(
         return user is null ? null : await ToDtoAsync(user);
     }
 
-    public async Task<UserDto?> UpdateProfileAsync(string userId, UpdateProfileRequest request, CancellationToken ct)
+    public async Task<Result<UserDto>> UpdateProfileAsync(string userId, UpdateProfileRequest request, CancellationToken ct)
     {
         var user = await users.FindByIdAsync(userId);
-        if (user is null) return null;
+        if (user is null) return Result<UserDto>.NotFound();
+        if (!await db.Cities.AnyAsync(c => c.Id == request.CityId, ct)) return Result<UserDto>.Invalid(PhoneRules.UnknownCity);
 
         user.FirstName = request.FirstName.Trim();
         user.LastName = request.LastName.Trim();
-        user.PhoneNumber = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        user.PhoneNumber = request.Phone!.Trim();
+        user.Address = request.Address!.Trim();
+        user.CityId = request.CityId!.Value;
         await users.UpdateAsync(user);
-        return await ToDtoAsync(user);
+        return Result<UserDto>.Ok(await ToDtoAsync(user));
     }
 
     // ----------------------------------------------------------------- helpers
@@ -401,11 +412,13 @@ public class AuthService(
         // admin's (picture with its zoom, gender, bio) are kept on the account.
         var profile = await db.EmployeeProfiles.AsNoTracking().Where(p => p.UserId == user.Id)
             .Select(p => new { p.PhotoKey, p.PhotoZoom, p.Gender, p.Bio }).FirstOrDefaultAsync();
+        var city = await db.Cities.AsNoTracking().Where(c => c.Id == user.CityId).Select(c => c.Name).FirstOrDefaultAsync();
         return new UserDto(
             user.Id, user.Email!, user.FirstName, user.LastName, user.PhoneNumber,
             (await users.GetRolesAsync(user)).ToList(),
             profile is null ? images.AvatarUrl(user.PhotoKey, user.PhotoZoom) : images.AvatarUrl(profile.PhotoKey, profile.PhotoZoom),
             (profile?.Gender ?? user.Gender)?.ToString(),
-            profile is null ? user.Bio : profile.Bio, profile?.PhotoZoom ?? user.PhotoZoom);
+            profile is null ? user.Bio : profile.Bio, profile?.PhotoZoom ?? user.PhotoZoom,
+            user.Address, user.CityId, city);
     }
 }

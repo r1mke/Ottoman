@@ -550,8 +550,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get citiesNotLoaded => 'The list of cities did not load.';
 
   @override
-  String get noDeliveryCities =>
-      'Delivery is not possible now: the salon has no city listed.';
+  String get city => 'City';
+
+  @override
+  String get addressRequired => 'Enter the address (street and number).';
+
+  @override
+  String get cityRequired => 'Choose a city.';
+
+  @override
+  String get noCities => 'There is no city on the list yet.';
+
+  @override
+  String get deliveryUseProfile => 'Details from my profile';
+
+  @override
+  String get deliveryUseOther => 'Other details';
 
   @override
   String get manageServiceCategories => 'Edit categories';
@@ -2024,13 +2038,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deliveryPhone => 'Phone for the courier';
-
-  @override
-  String get deliveryAddressRequired =>
-      'Enter the delivery address (street and number).';
-
-  @override
-  String get deliveryCityRequired => 'Choose the delivery city.';
 
   @override
   String get deliveryPhoneRequired => 'Enter a phone number for the delivery.';

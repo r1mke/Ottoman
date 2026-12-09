@@ -30,7 +30,7 @@ public class AccountUnlockTests(ApiFixture api)
     private async Task<EmployeeDto> NewBarber(HttpClient admin, string email)
     {
         var created = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Zaključani", "Brijač", email, null, BarberPassword, "Barber", null, null));
+            new CreateEmployeeRequest("Zaključani", "Brijač", email, "061 123 456", BarberPassword, "Barber", null, null, Address: "Testna 1", CityId: 1));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         return (await created.Content.ReadFromJsonAsync<EmployeeDto>())!;
     }

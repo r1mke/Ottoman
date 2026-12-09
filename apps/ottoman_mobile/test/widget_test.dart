@@ -37,6 +37,12 @@ class _Adapter implements HttpClientAdapter {
           'roles': roles,
         },
       };
+    } else if (o.path.endsWith('/register/cities')) {
+      status = 200;
+      body = [
+        {'id': 1, 'name': 'Sarajevo', 'inUse': 0},
+        {'id': 2, 'name': 'Mostar', 'inUse': 0},
+      ];
     } else if (o.path.endsWith('/register')) {
       status = registerStatus;
       if (status == 400) {
@@ -58,6 +64,16 @@ class _Adapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+Future<void> _fillContact(WidgetTester tester) async {
+  await tester.enterText(find.byKey(const Key('reg_phone')), '061 123 456');
+  await tester.enterText(find.byKey(const Key('reg_address')), 'Titova 1');
+  await tester.ensureVisible(find.byKey(const Key('reg_city')));
+  await tester.tap(find.byKey(const Key('reg_city')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Mostar').last);
+  await tester.pumpAndSettle();
 }
 
 AuthController _auth(_Adapter adapter) {
@@ -129,6 +145,7 @@ void main() {
       find.byKey(const Key('reg_password')),
       'Str0ng_Pass!',
     );
+    await _fillContact(tester);
     await tester.ensureVisible(find.byKey(const Key('reg_submit')));
     await tester.tap(find.byKey(const Key('reg_submit')));
     await tester.pumpAndSettle();
@@ -197,6 +214,7 @@ void main() {
       find.byKey(const Key('reg_password')),
       'Str0ng_Pass!',
     );
+    await _fillContact(tester);
     await tester.ensureVisible(find.byKey(const Key('reg_submit')));
     await tester.tap(find.byKey(const Key('reg_submit')));
     await tester.pumpAndSettle();

@@ -95,7 +95,7 @@ public class ReviewTypedTargetsMigrationTests(ApiFixture api)
 
         await using var db = new OttomanDbContext(options);
         await db.GetService<IMigrator>().MigrateAsync();
-        await InsertAsync(db, "AspNetUsers", ("Id", "N'u-client'"));
+        await InsertAsync(db, "AspNetUsers", ("Id", "N'u-client'"), ("CityId", "(SELECT MIN(Id) FROM Cities)"));
         await InsertAsync(db, "Products", ("Name", "N'Vosak'"), ("Price", "10"));
         var product = await db.Database.SqlQueryRaw<int>("SELECT Id AS Value FROM Products").SingleAsync();
         await db.Database.ExecuteSqlRawAsync(
@@ -136,6 +136,12 @@ public class ReviewTypedTargetsMigrationTests(ApiFixture api)
                 "uniqueidentifier" => "NEWID()",
                 _ => $"N'{Guid.NewGuid():N}'"[..12] + "'",
             }));
+        }
+        // A column with a default is not "required", but one that was asked for is still written.
+        foreach (var (column, sql) in overrides.Where(o => required.All(r => r.Name != o.Column)))
+        {
+            columns.Add($"[{column}]");
+            values.Add(sql);
         }
         await using var insert = conn.CreateCommand();
         insert.CommandText = $"INSERT INTO {table} ({string.Join(", ", columns)}) VALUES ({string.Join(", ", values)})";

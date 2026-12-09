@@ -41,6 +41,12 @@ abstract final class Validators {
 
   /// Optional unless [required]. A Bosnian number (mobile 06x or landline), as 061 123 456 or +387 61 123 456;
   /// spaces, dashes, slashes and brackets are allowed as separators.
+  /// Street and number, as the server's DeliveryRules.AddressProblem asks.
+  static String? address(AppLocalizations t, String? v) =>
+      (v ?? '').trim().length < FieldLimits.deliveryAddressMin
+      ? t.addressRequired
+      : text(t, v, max: FieldLimits.deliveryAddressMax);
+
   static String? phone(AppLocalizations t, String? v, {bool required = false}) {
     final s = (v ?? '').trim();
     if (s.isEmpty) return required ? t.requiredField : null;

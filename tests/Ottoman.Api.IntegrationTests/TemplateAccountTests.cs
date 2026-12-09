@@ -34,7 +34,7 @@ public class TemplateAccountTests(ApiFixture api)
 
         // Registering or changing a password with "test" is refused as before.
         (await api.CreateClient().PostAsJsonAsync("/api/v1/auth/register",
-            new RegisterRequest("Ana", "Anić", TestClient.UniqueEmail(), null, "test"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            new RegisterRequest("Ana", "Anić", TestClient.UniqueEmail(), "061 123 456", "test", Address: "Testna 1", CityId: 1))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var mobile = api.CreateClient().As(await api.CreateClient().LoginOk("mobile", "test"));
         (await mobile.PostAsJsonAsync("/api/v1/me/change-password", new ChangePasswordRequest("test", "test")))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);

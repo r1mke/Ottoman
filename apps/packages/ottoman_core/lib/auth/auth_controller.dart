@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../catalog/reference_list.dart';
 import '../network/api_client.dart';
 import '../network/app_exception.dart';
 import 'auth_models.dart';
@@ -67,7 +68,9 @@ class AuthController extends ChangeNotifier {
     required String lastName,
     required String email,
     required String password,
-    String? phone,
+    required String phone,
+    required String address,
+    required int cityId,
   }) async {
     await api.post<dynamic>(
       '/api/v1/auth/register',
@@ -77,9 +80,19 @@ class AuthController extends ChangeNotifier {
         'email': email,
         'phone': phone,
         'password': password,
+        'address': address,
+        'cityId': cityId,
       },
     );
   }
+
+  /// The cities the registration form offers (readable before there is an account).
+  Future<List<ReferenceEntry>> registrationCities() =>
+      ReferenceListApi(api, '/api/v1/auth/register/cities').all();
+
+  /// The same list for someone signed in.
+  Future<List<ReferenceEntry>> cities() =>
+      ReferenceListApi(api, '/api/v1/cities').all();
 
   Future<void> forgotPassword(String email) =>
       api.post<dynamic>('/api/v1/auth/forgot-password', body: {'email': email});

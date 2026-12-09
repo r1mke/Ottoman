@@ -138,7 +138,7 @@ public class SchedulingTests(ApiFixture api)
         var serviceId = await ServiceId(admin, "Šišanje");
 
         var res = await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Novi", "Frizer", email, "061 111 222", "Emp_Pass123!", "Junior Barber", "Bio", [serviceId]));
+            "Novi", "Frizer", email, "061 111 222", "Emp_Pass123!", "Junior Barber", "Bio", [serviceId], Address: "Testna 1", CityId: 1));
         res.StatusCode.Should().Be(HttpStatusCode.Created);
         var created = (await res.Content.ReadFromJsonAsync<EmployeeDto>())!;
         created.ServiceIds.Should().Equal(serviceId);
@@ -148,7 +148,7 @@ public class SchedulingTests(ApiFixture api)
         (await api.CreateClient().As(login).GetAsync("/api/v1/clients")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         (await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Isti", "Email", email, null, "Emp_Pass123!", "Barber", null, null)))
+            "Isti", "Email", email, "061 123 456", "Emp_Pass123!", "Barber", null, null, Address: "Testna 1", CityId: 1)))
             .StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
@@ -157,7 +157,7 @@ public class SchedulingTests(ApiFixture api)
     {
         var client = await Client();
         var (_, kerim) = await Kerim();
-        var request = new CreateEmployeeRequest("A", "B", TestClient.UniqueEmail(), null, "Emp_Pass123!", "Barber", null, null);
+        var request = new CreateEmployeeRequest("A", "B", TestClient.UniqueEmail(), "061 123 456", "Emp_Pass123!", "Barber", null, null, Address: "Testna 1", CityId: 1);
 
         (await client.PostAsJsonAsync("/api/v1/employees", request)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await kerim.PostAsJsonAsync("/api/v1/employees", request)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -167,7 +167,7 @@ public class SchedulingTests(ApiFixture api)
     public async Task Weak_employee_password_is_rejected()
     {
         var res = await (await Admin()).PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "A", "B", TestClient.UniqueEmail(), null, "weak", "Barber", null, null));
+            "A", "B", TestClient.UniqueEmail(), "061 123 456", "weak", "Barber", null, null, Address: "Testna 1", CityId: 1));
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -177,7 +177,7 @@ public class SchedulingTests(ApiFixture api)
         var admin = await Admin();
         var email = TestClient.UniqueEmail("svc");
         var created = (await (await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "S", "Rvc", email, null, "Emp_Pass123!", "Barber", null, null))).Content.ReadFromJsonAsync<EmployeeDto>())!;
+            "S", "Rvc", email, "061 123 456", "Emp_Pass123!", "Barber", null, null, Address: "Testna 1", CityId: 1))).Content.ReadFromJsonAsync<EmployeeDto>())!;
         var a = await ServiceId(admin, "Šišanje");
         var b = await ServiceId(admin, "Masaža glave");
 
@@ -198,7 +198,7 @@ public class SchedulingTests(ApiFixture api)
         var email = TestClient.UniqueEmail("gone");
         var serviceId = await ServiceId(admin, "Šišanje");
         var created = (await (await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Odlazi", "Frizer", email, null, "Emp_Pass123!", "Barber", null, [serviceId]))).Content.ReadFromJsonAsync<EmployeeDto>())!;
+            "Odlazi", "Frizer", email, "061 123 456", "Emp_Pass123!", "Barber", null, [serviceId], Address: "Testna 1", CityId: 1))).Content.ReadFromJsonAsync<EmployeeDto>())!;
         await admin.PutAsJsonAsync($"/api/v1/employees/{created.Id}/working-hours", new SetWorkingHoursRequest(
             [new(DayOfWeek.Monday, "09:00", "17:00", null, null)]));
 
@@ -217,7 +217,7 @@ public class SchedulingTests(ApiFixture api)
         var admin = await Admin();
         var serviceId = await ServiceId(admin, "Šišanje");
         var barber = (await (await admin.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Raspored", "Frizer", TestClient.UniqueEmail("hours"), null, "Emp_Pass123!", "Barber", null, [serviceId])))
+            "Raspored", "Frizer", TestClient.UniqueEmail("hours"), "061 123 456", "Emp_Pass123!", "Barber", null, [serviceId], Address: "Testna 1", CityId: 1)))
             .Content.ReadFromJsonAsync<EmployeeDto>())!;
         (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours", new SetWorkingHoursRequest(
             [new(DayOfWeek.Monday, "09:00", "17:00", null, null)]))).EnsureSuccessStatusCode();

@@ -42,6 +42,7 @@ export 'widgets/ottoman_logo.dart';
 export 'widgets/dialog_actions.dart';
 export 'widgets/dialog_header.dart';
 export 'widgets/confirm_action.dart';
+export 'widgets/contact_fields.dart';
 export 'widgets/cancel_reason_dialog.dart';
 export 'widgets/set_password_dialog.dart';
 export 'widgets/sign_in_section.dart';

@@ -104,12 +104,16 @@ class ClientDetail {
     this.photoUrl,
     this.photoZoom = 1.0,
     this.lockedUntilUtc,
+    this.address,
+    this.cityName,
   });
 
   final String id;
   final String fullName;
   final String email;
   final String? phone;
+  final String? address;
+  final String? cityName;
   final DateTime registeredAtUtc;
   final bool isBlocked;
   final ClientStats stats;
@@ -128,6 +132,8 @@ class ClientDetail {
     fullName: j['fullName'] as String,
     email: j['email'] as String,
     phone: j['phone'] as String?,
+    address: j['address'] as String?,
+    cityName: j['cityName'] as String?,
     registeredAtUtc: DateTime.parse(j['registeredAtUtc'] as String),
     isBlocked: j['isBlocked'] as bool,
     stats: ClientStats.fromJson(j['stats'] as Map<String, dynamic>),

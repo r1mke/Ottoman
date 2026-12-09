@@ -17,7 +17,7 @@ public class EmployeeEmailTests(ApiFixture api)
     {
         var email = TestClient.UniqueEmail();
         var created = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Selma", "Brijač", email, null, Password, "Barber", null, null, "Female"));
+            new CreateEmployeeRequest("Selma", "Brijač", email, "061 123 456", Password, "Barber", null, null, "Female", Address: "Testna 1", CityId: 1));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         return ((await created.Content.ReadFromJsonAsync<EmployeeDto>())!, email);
     }

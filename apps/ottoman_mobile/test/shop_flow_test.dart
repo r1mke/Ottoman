@@ -54,6 +54,7 @@ Map<String, dynamic> _order({
 };
 
 class _Api implements HttpClientAdapter {
+  Map<String, dynamic> profile = {};
   final requests = <RequestOptions>[];
   int createStatus = 201;
   Map<String, dynamic>? createError;
@@ -191,6 +192,16 @@ class _Api implements HttpClientAdapter {
       final size = o.queryParameters['pageSize'] as int? ?? 20;
       body = found.skip((page - 1) * size).take(size).toList();
       totalHeader = '${found.length}';
+    } else if (path.endsWith('/api/v1/me')) {
+      body = {
+        'id': 'u1',
+        'email': 'ana@x.ba',
+        'firstName': 'Ana',
+        'lastName': 'Anić',
+        'roles': ['Client'],
+        // Empty unless a test fills it: an account from before these were required.
+        ...profile,
+      };
     } else if (path.endsWith('/cities')) {
       body = [
         {'id': 1, 'name': 'Sarajevo', 'inUse': 0},
@@ -440,7 +451,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('confirm_order')), findsNothing);
       expect(
-        find.text('Unesite adresu za dostavu (ulica i broj).'),
+        find.text('Unesite adresu (ulica i broj).'),
         findsOneWidget,
       );
 
@@ -512,7 +523,7 @@ void main() {
         find.text(t.tooLong(FieldLimits.deliveryAddressMax)),
         findsOneWidget,
       );
-      expect(find.text(t.deliveryCityRequired), findsOneWidget);
+      expect(find.text(t.cityRequired), findsOneWidget);
       expect(find.text(t.invalidPhone), findsOneWidget);
       expect(find.byKey(const Key('confirm_order')), findsNothing);
       expect(api.last('POST', '/orders'), isNull);
@@ -530,6 +541,51 @@ void main() {
         ),
       );
       expect(phone.controller.text.length, FieldLimits.phone);
+    },
+  );
+
+  testWidgets(
+    'delivery offers the details from the profile or other ones, and sends the chosen ones',
+    (tester) async {
+      final api = await _openShop(tester);
+      api.profile = {
+        'phone': '062 222 333',
+        'address': 'Titova 7',
+        'cityId': 2,
+        'cityName': 'Mostar',
+      };
+      await tester.tap(find.byKey(const Key('add_1')));
+      await tester.tap(find.byKey(const Key('open_cart')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('go_checkout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fulfil_delivery')));
+      await tester.pumpAndSettle();
+
+      // The profile is the default and there is nothing to type.
+      expect(find.textContaining('Titova 7, Mostar'), findsOneWidget);
+      expect(find.byKey(const Key('delivery_address')), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const Key('delivery_use_other')));
+      await tester.tap(find.byKey(const Key('delivery_use_other')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('delivery_address')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('delivery_use_profile')));
+      await tester.tap(find.byKey(const Key('delivery_use_profile')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('place_order')));
+      await tester.tap(find.byKey(const Key('place_order')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_order')));
+      await tester.pumpAndSettle();
+
+      final sent = api.last('POST', '/orders')!.data as Map<String, dynamic>;
+      expect(sent['delivery'], {
+        'address': 'Titova 7',
+        'cityId': 2,
+        'phone': '062 222 333',
+      });
     },
   );
 

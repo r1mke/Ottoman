@@ -143,10 +143,33 @@ public partial class DatabaseSeeder
         db.Orders.AddRange(orders);
         await db.SaveChangesAsync(ct);
 
+        await SeedTimeOffAsync(employees, today, zone, ct);
         await SeedReviewsAsync(rnd, reservations, orders, now, ct);
         await SeedMessagesAsync(clients, now, ct);
         log.LogInformation(
             "Seeded demo activity: {Reservations} reservations, {Orders} orders", reservations.Count, orders.Count);
+    }
+
+    /// <summary>
+    /// Announced absences, so the schedule screens show some. Far enough ahead to leave the coming weeks free to book.
+    /// </summary>
+    private async Task SeedTimeOffAsync(IReadOnlyList<AppUser> employees, DateOnly today, TimeZoneInfo zone, CancellationToken ct)
+    {
+        (int Barber, int FromDay, int Days, string Reason)[] absences =
+        [
+            (0, 82, 1, "Edukacija"),
+            (1, 75, 3, "Godišnji odmor"),
+            (2, 86, 2, "Privatne obaveze"),
+        ];
+        foreach (var (barber, fromDay, days, reason) in absences.Where(a => a.Barber < employees.Count))
+            db.TimeOff.Add(new TimeOff
+            {
+                EmployeeId = employees[barber].Id,
+                StartUtc = LocalTime.ToUtc(today.AddDays(fromDay), TimeOnly.MinValue, zone),
+                EndUtc = LocalTime.ToUtc(today.AddDays(fromDay + days), TimeOnly.MinValue, zone),
+                Reason = reason,
+            });
+        await db.SaveChangesAsync(ct);
     }
 
     private static List<Service> Pick(Random rnd, List<Service> offer)
@@ -243,11 +266,19 @@ public partial class DatabaseSeeder
                 .ToList();
             var total = lines.Sum(l => l.UnitPrice * l.Quantity);
 
+            // The first few belong to the first client (the account people sign in with); every fourth one is delivered
+            // to the client's own address.
+            var client = i < 4 ? clients[0] : clients[rnd.Next(clients.Count)];
+            var delivered = i % 4 == 1;
+
             var order = new Order
             {
-                ClientId = clients[rnd.Next(clients.Count)].Id,
+                ClientId = client.Id,
                 Status = status,
-                Fulfilment = FulfilmentType.Pickup,
+                Fulfilment = delivered ? FulfilmentType.Delivery : FulfilmentType.Pickup,
+                DeliveryAddress = delivered ? client.Address : null,
+                DeliveryCityId = delivered ? client.CityId : null,
+                DeliveryPhone = delivered ? client.PhoneNumber : null,
                 PaymentMethod = card ? PaymentMethod.Card : PaymentMethod.OnReceipt,
                 TotalPrice = total,
                 CreatedAtUtc = createdAt,

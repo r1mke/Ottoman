@@ -85,8 +85,8 @@ public class FieldLimitsParityTests
 
     private static readonly Dictionary<string, Case> Cases = new()
     {
-        ["Register.FirstName"] = new(new RegisterRequestValidator(), n => new RegisterRequest(S(n), "B", "a@b.ba", null, "Str0ng_Pass!"), FieldLimits.PersonName),
-        ["Profile.LastName"] = new(new UpdateProfileRequestValidator(), n => new UpdateProfileRequest("A", S(n), null), FieldLimits.PersonName),
+        ["Register.FirstName"] = new(new RegisterRequestValidator(), n => new RegisterRequest(S(n), "B", "a@b.ba", "061 123 456", "Str0ng_Pass!", Address: "Testna 1", CityId: 1), FieldLimits.PersonName),
+        ["Profile.LastName"] = new(new UpdateProfileRequestValidator(), n => new UpdateProfileRequest("A", S(n), "061 123 456", Address: "Testna 1", CityId: 1), FieldLimits.PersonName),
         ["OwnEmployee.Bio"] = new(new UpdateOwnEmployeeProfileRequestValidator(), n => new UpdateOwnEmployeeProfileRequest(null, S(n), null), FieldLimits.Bio),
         ["Salon.Name"] = new(new UpdateSalonProfileRequestValidator(), n => Salon(name: S(n)), FieldLimits.SalonName),
         ["Salon.Description"] = new(new UpdateSalonProfileRequestValidator(), n => Salon(description: S(n)), FieldLimits.SalonDescription),

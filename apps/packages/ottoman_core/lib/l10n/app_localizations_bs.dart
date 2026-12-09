@@ -549,8 +549,22 @@ class AppLocalizationsBs extends AppLocalizations {
   String get citiesNotLoaded => 'Lista gradova nije učitana.';
 
   @override
-  String get noDeliveryCities =>
-      'Dostava trenutno nije moguća: salon nema nijedan grad na listi.';
+  String get city => 'Grad';
+
+  @override
+  String get addressRequired => 'Unesite adresu (ulica i broj).';
+
+  @override
+  String get cityRequired => 'Odaberite grad.';
+
+  @override
+  String get noCities => 'Na listi još nema nijednog grada.';
+
+  @override
+  String get deliveryUseProfile => 'Podaci s profila';
+
+  @override
+  String get deliveryUseOther => 'Drugi podaci';
 
   @override
   String get manageServiceCategories => 'Uredi kategorije';
@@ -2021,13 +2035,6 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get deliveryPhone => 'Telefon za dostavu';
-
-  @override
-  String get deliveryAddressRequired =>
-      'Unesite adresu za dostavu (ulica i broj).';
-
-  @override
-  String get deliveryCityRequired => 'Odaberite grad za dostavu.';
 
   @override
   String get deliveryPhoneRequired => 'Unesite broj telefona za dostavu.';

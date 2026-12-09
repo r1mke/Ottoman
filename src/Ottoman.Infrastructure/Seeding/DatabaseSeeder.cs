@@ -45,6 +45,9 @@ public partial class DatabaseSeeder(
         {
             await SeedDemoAsync(ct);
             await SeedTemplateAccountsAsync(ct);
+            // Demo accounts made before a phone, an address and a city became required get them here.
+            foreach (var demo in await db.Users.Where(u => u.Email!.EndsWith("@ottoman.local") && u.Address == "").ToListAsync(ct))
+                await EnsureContactAsync(demo);
         }
     }
 
@@ -79,9 +82,31 @@ public partial class DatabaseSeeder(
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task EnsureTemplateUserAsync(string userName, string email, string first, string last, string role)
+    /// <summary>
+    /// Gives a seeded account a phone, a street and a city when it has none (a new one, or one made before these
+    /// became required). What somebody has entered is left alone.
+    /// </summary>
+    private async Task EnsureContactAsync(AppUser user)
     {
-        if (await users.FindByNameAsync(userName) is not null) return;
+        if (!string.IsNullOrWhiteSpace(user.Address) && !string.IsNullOrWhiteSpace(user.PhoneNumber) && user.CityId > 0) return;
+        var n = Math.Abs(user.Email!.Aggregate(0, (sum, ch) => sum + ch));
+        var cities = await db.Cities.OrderBy(c => c.Id).Select(c => c.Id).Take(3).ToListAsync();
+        if (string.IsNullOrWhiteSpace(user.Address)) user.Address = $"{DemoStreets[n % DemoStreets.Length]} {1 + n % 40}";
+        if (string.IsNullOrWhiteSpace(user.PhoneNumber)) user.PhoneNumber = $"061 {100 + n % 900} {100 + n * 7 % 900}";
+        if (user.CityId <= 0) user.CityId = cities[n % cities.Count];
+        await users.UpdateAsync(user);
+    }
+
+    private static readonly string[] DemoStreets = ["Ferhadija", "Maršala Tita", "Zmaja od Bosne", "Braće Fejića", "Titova"];
+
+    private async Task EnsureTemplateUserAsync(
+        string userName, string email, string first, string last, string role, DateTime? registeredAtUtc = null)
+    {
+        if (await users.FindByNameAsync(userName) is { } existing)
+        {
+            await EnsureContactAsync(existing);
+            return;
+        }
         var user = new AppUser
         {
             UserName = userName,
@@ -89,7 +114,10 @@ public partial class DatabaseSeeder(
             EmailConfirmed = true,
             FirstName = first,
             LastName = last,
-            RegisteredAtUtc = DateTime.UtcNow,
+            RegisteredAtUtc = registeredAtUtc ?? DateTime.UtcNow,
+            // Filled in by EnsureContactAsync right after the account exists.
+            PhoneNumber = "",
+            CityId = await db.Cities.OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(),
         };
         user.PasswordHash = users.PasswordHasher.HashPassword(user, TemplatePassword);
         var created = await users.CreateAsync(user); // no password argument: the hash above is kept as it is
@@ -97,6 +125,7 @@ public partial class DatabaseSeeder(
             throw new InvalidOperationException(
                 $"Seeding user {userName} failed: {string.Join("; ", created.Errors.Select(e => e.Description))}");
         await users.AddToRoleAsync(user, role);
+        await EnsureContactAsync(user);
         log.LogInformation("Seeded template account {UserName} ({Role})", userName, role);
     }
 
@@ -150,7 +179,11 @@ public partial class DatabaseSeeder(
         string email, string password, string first, string last, string role, DateTime? registeredAtUtc = null)
     {
         var user = await users.FindByEmailAsync(email);
-        if (user is not null) return user;
+        if (user is not null)
+        {
+            await EnsureContactAsync(user);
+            return user;
+        }
 
         user = new AppUser
         {
@@ -160,12 +193,15 @@ public partial class DatabaseSeeder(
             FirstName = first,
             LastName = last,
             RegisteredAtUtc = registeredAtUtc ?? DateTime.UtcNow,
+            PhoneNumber = "",
+            CityId = await db.Cities.OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(),
         };
         var created = await users.CreateAsync(user, password);
         if (!created.Succeeded)
             throw new InvalidOperationException(
                 $"Seeding user {email} failed: {string.Join("; ", created.Errors.Select(e => e.Description))}");
         await users.AddToRoleAsync(user, role);
+        await EnsureContactAsync(user);
         log.LogInformation("Seeded {Role} {Email}", role, email);
         return user;
     }
@@ -197,6 +233,11 @@ public partial class DatabaseSeeder(
             var (first, last, email) = DemoClients[i];
             clients.Add(await EnsureUserAsync(email, pw, first, last, Roles.Client, DateTime.UtcNow.AddDays(-110 + i * 13)));
         }
+
+        // The "mobile" account of the credentials template is the one people sign in with, so it comes first and gets
+        // its share of the history (appointments, orders, ratings, messages).
+        await EnsureTemplateUserAsync("mobile", "mobile@ottoman.local", "Mobile", "Klijent", Roles.Client, DateTime.UtcNow.AddDays(-115));
+        if (await users.FindByNameAsync("mobile") is { } mobile) clients.Insert(0, mobile);
 
         var products = await db.Products.AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.Id).ToListAsync(ct);
         await SeedActivityAsync([kerim, tarik, adin], clients, services, products, ct);

@@ -98,7 +98,7 @@ public class ExceptionHandlingTests(ApiFixture api)
         var admin = api.CreateClient().As(await api.CreateClient().LoginOk(ApiFixture.AdminEmail, ApiFixture.AdminPassword));
         var email = TestClient.UniqueEmail();
         var created = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Selma", "Brijač", email, null, "Emp_Pass123!", "Barber", "Opis", null, "Female"));
+            new CreateEmployeeRequest("Selma", "Brijač", email, "061 123 456", "Emp_Pass123!", "Barber", "Opis", null, "Female", Address: "Testna 1", CityId: 1));
         var other = (await admin.GetFromJsonAsync<List<EmployeeDto>>("/api/v1/employees"))!.First(e => e.Email != email);
         var barber = api.CreateClient().As(await api.CreateClient().LoginOk(email, "Emp_Pass123!"));
         created.StatusCode.Should().Be(HttpStatusCode.Created);

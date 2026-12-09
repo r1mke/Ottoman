@@ -7,7 +7,7 @@ namespace Ottoman.Application.Tests;
 public class PersonNameRulesTests
 {
     private static RegisterRequest Register(string first, string last) =>
-        new(first, last, "ana@example.ba", null, "Str0ng_Pass!");
+        new(first, last, "ana@example.ba", "061 123 456", "Str0ng_Pass!", "Testna 1", 1);
 
     [Theory]
     [InlineData("Am\nar")]
@@ -20,7 +20,7 @@ public class PersonNameRulesTests
     {
         new RegisterRequestValidator().Validate(Register(name, "Hodžić")).IsValid.Should().BeFalse();
         new RegisterRequestValidator().Validate(Register("Amar", name)).IsValid.Should().BeFalse();
-        new UpdateProfileRequestValidator().Validate(new UpdateProfileRequest(name, "Hodžić", null)).IsValid.Should().BeFalse();
+        new UpdateProfileRequestValidator().Validate(new UpdateProfileRequest(name, "Hodžić", "061 123 456", Address: "Testna 1", CityId: 1)).IsValid.Should().BeFalse();
     }
 
     [Theory]

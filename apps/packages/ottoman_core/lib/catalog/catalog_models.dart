@@ -95,6 +95,8 @@ class Employee {
     this.photoZoom = 1.0,
     this.titleId,
     this.lockedUntilUtc,
+    this.address,
+    this.cityId,
   });
 
   final String id;
@@ -116,6 +118,10 @@ class Employee {
   final List<int> serviceIds;
   final String? email;
   final String? phone;
+
+  /// Admin only, like the e-mail and the phone.
+  final String? address;
+  final int? cityId;
 
   /// Admin only: set while too many wrong passwords keep the barber from signing in.
   final DateTime? lockedUntilUtc;
@@ -140,6 +146,8 @@ class Employee {
     gender: j['gender'] as String?,
     photoZoom: (j['photoZoom'] as num?)?.toDouble() ?? 1.0,
     titleId: j['titleId'] as int?,
+    address: j['address'] as String?,
+    cityId: j['cityId'] as int?,
     lockedUntilUtc: j['lockedUntilUtc'] == null
         ? null
         : DateTime.parse(j['lockedUntilUtc'] as String),

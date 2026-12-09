@@ -201,7 +201,7 @@ public class NotificationTests(ApiFixture api)
             email,
             password = "Test123!x",
             firstName = "<img src=x onerror=alert(1)>",
-            lastName = "Test",
+            lastName = "Test", phone = "061 123 456", address = "Testna 1", cityId = 1
         })).StatusCode.Should().BeOneOf(HttpStatusCode.Accepted, HttpStatusCode.BadRequest);
 
         // Some validators may reject markup in names outright; either way no raw markup may reach an e-mail.
@@ -401,7 +401,7 @@ public class NotificationTests(ApiFixture api)
     {
         var (_, email, _) = await NewClient();
         // registering again with the same address is silent for the caller...
-        (await api.CreateClient().PostAsJsonAsync("/api/v1/auth/register", new { email, password = "Test123!x", firstName = "A", lastName = "B" }))
+        (await api.CreateClient().PostAsJsonAsync("/api/v1/auth/register", new { email, password = "Test123!x", firstName = "A", lastName = "B", phone = "061 123 456", address = "Testna 1", cityId = 1 }))
             .StatusCode.Should().Be(HttpStatusCode.Accepted);
 
         // ...but the real owner is warned

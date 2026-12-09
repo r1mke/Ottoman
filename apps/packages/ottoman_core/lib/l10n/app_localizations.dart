@@ -1124,11 +1124,41 @@ abstract class AppLocalizations {
   /// **'Lista gradova nije učitana.'**
   String get citiesNotLoaded;
 
-  /// No description provided for @noDeliveryCities.
+  /// No description provided for @city.
   ///
   /// In bs, this message translates to:
-  /// **'Dostava trenutno nije moguća: salon nema nijedan grad na listi.'**
-  String get noDeliveryCities;
+  /// **'Grad'**
+  String get city;
+
+  /// No description provided for @addressRequired.
+  ///
+  /// In bs, this message translates to:
+  /// **'Unesite adresu (ulica i broj).'**
+  String get addressRequired;
+
+  /// No description provided for @cityRequired.
+  ///
+  /// In bs, this message translates to:
+  /// **'Odaberite grad.'**
+  String get cityRequired;
+
+  /// No description provided for @noCities.
+  ///
+  /// In bs, this message translates to:
+  /// **'Na listi još nema nijednog grada.'**
+  String get noCities;
+
+  /// No description provided for @deliveryUseProfile.
+  ///
+  /// In bs, this message translates to:
+  /// **'Podaci s profila'**
+  String get deliveryUseProfile;
+
+  /// No description provided for @deliveryUseOther.
+  ///
+  /// In bs, this message translates to:
+  /// **'Drugi podaci'**
+  String get deliveryUseOther;
 
   /// No description provided for @manageServiceCategories.
   ///
@@ -3853,18 +3883,6 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Telefon za dostavu'**
   String get deliveryPhone;
-
-  /// No description provided for @deliveryAddressRequired.
-  ///
-  /// In bs, this message translates to:
-  /// **'Unesite adresu za dostavu (ulica i broj).'**
-  String get deliveryAddressRequired;
-
-  /// No description provided for @deliveryCityRequired.
-  ///
-  /// In bs, this message translates to:
-  /// **'Odaberite grad za dostavu.'**
-  String get deliveryCityRequired;
 
   /// No description provided for @deliveryPhoneRequired.
   ///

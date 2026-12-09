@@ -29,7 +29,12 @@ class _Server implements HttpClientAdapter {
     requests.add(o);
     Object? body;
     var status = 200;
-    if (o.path.endsWith('/employee-titles') && o.method == 'GET') {
+    if (o.path.endsWith('/cities')) {
+      body = [
+        {'id': 1, 'name': 'Sarajevo', 'inUse': 0},
+        {'id': 2, 'name': 'Mostar', 'inUse': 0},
+      ];
+    } else if (o.path.endsWith('/employee-titles') && o.method == 'GET') {
       body = titles;
     } else if (o.path.endsWith('/employee-titles') && o.method == 'POST') {
       if (refuse != null) {
@@ -101,6 +106,9 @@ Future<_Server> _open(
     'firstName': 'Kerim',
     'lastName': 'Begić',
     'email': 'kerim@ottoman.local',
+    'phone': '061 111 222',
+    'address': 'Titova 1',
+    'cityId': 1,
     'title': title,
     'titleId': titleId,
     'isActive': true,

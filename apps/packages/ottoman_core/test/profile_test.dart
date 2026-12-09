@@ -7,12 +7,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ottoman_core/ottoman_core.dart';
 
-Map<String, dynamic> _user({String first = 'Ana', String? phone}) => {
+Map<String, dynamic> _user({String first = 'Ana'}) => {
   'id': 'u1',
   'email': 'ana@x.ba',
   'firstName': first,
   'lastName': 'Anić',
-  'phone': phone,
+  'phone': '061 111 222',
+  'address': 'Titova 1',
+  'cityId': 1,
   'roles': ['Client'],
 };
 
@@ -52,6 +54,11 @@ class _Api implements HttpClientAdapter {
           },
         };
       }
+    } else if (p.endsWith('/cities')) {
+      body = [
+        {'id': 1, 'name': 'Sarajevo', 'inUse': 0},
+        {'id': 2, 'name': 'Mostar', 'inUse': 0},
+      ];
     } else if (p.endsWith('/logout')) {
       status = 204;
     } else if (p.endsWith('/api/v1/me') && o.method == 'PUT') {
@@ -129,11 +136,9 @@ void main() {
 
       final put = api.to('PUT', '/api/v1/me').single;
       expect((put.data as Map)['firstName'], 'Anita');
-      expect(
-        (put.data as Map)['phone'],
-        isNull,
-        reason: 'an empty phone is not sent as an empty string',
-      );
+      expect((put.data as Map)['phone'], '061 111 222');
+      expect((put.data as Map)['address'], 'Titova 1');
+      expect((put.data as Map)['cityId'], 1);
       expect(find.text('Profil je spremljen.'), findsOneWidget);
     },
   );

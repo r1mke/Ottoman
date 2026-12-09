@@ -20,7 +20,7 @@ public class EmployeeSelfProfileTests(ApiFixture api)
     {
         var email = TestClient.UniqueEmail();
         var created = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Selma", "Brijač", email, null, Password, "Barber", "Stari opis", null, "Female"));
+            new CreateEmployeeRequest("Selma", "Brijač", email, "061 123 456", Password, "Barber", "Stari opis", null, "Female", Address: "Testna 1", CityId: 1));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         var barber = (await created.Content.ReadFromJsonAsync<EmployeeDto>())!;
         var http = api.CreateClient().As(await api.CreateClient().LoginOk(email, Password));

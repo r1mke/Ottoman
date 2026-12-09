@@ -55,11 +55,15 @@ public class EmployeeManagement(
             .Select(s => new { s.EmployeeId, s.ServiceId }).ToListAsync(ct);
         var byEmployee = services.ToLookup(s => s.EmployeeId, s => s.ServiceId);
 
+        var cityNames = await CityNamesAsync(rows.Select(x => x.User.CityId), ct);
+
         var items = rows.Select(x => new EmployeeDto(
             x.Profile.UserId, x.User.FirstName, x.User.LastName, x.User.FullName, x.TitleName, x.Profile.Bio,
             images.AvatarUrl(x.Profile.PhotoKey, x.Profile.PhotoZoom), x.Profile.IsActive, byEmployee[x.Profile.UserId].OrderBy(s => s).ToList(),
             includePrivate ? x.User.Email : null, includePrivate ? x.User.PhoneNumber : null,
-            x.Profile.Gender?.ToString(), x.Profile.PhotoZoom, x.Profile.TitleId, LockedUntil(x.User, includePrivate))).ToList();
+            x.Profile.Gender?.ToString(), x.Profile.PhotoZoom, x.Profile.TitleId, LockedUntil(x.User, includePrivate),
+            includePrivate ? x.User.Address : null, includePrivate ? x.User.CityId : null,
+            includePrivate ? cityNames.GetValueOrDefault(x.User.CityId) : null)).ToList();
         return new PagedResult<EmployeeDto>(items, total);
     }
 
@@ -68,7 +72,8 @@ public class EmployeeManagement(
         var rows = await LoadAsync(p => p.UserId == id && (includePrivate || p.IsActive), ct);
         return rows.Count == 0
             ? Result<EmployeeDto>.NotFound()
-            : Result<EmployeeDto>.Ok(ToDto(rows[0].Profile, rows[0].User, includePrivate));
+            : Result<EmployeeDto>.Ok(ToDto(rows[0].Profile, rows[0].User, includePrivate,
+                includePrivate ? (await CityNamesAsync([rows[0].User.CityId], ct)).GetValueOrDefault(rows[0].User.CityId) : null));
     }
 
     private async Task<List<(EmployeeProfile Profile, AppUser User)>> LoadAsync(
@@ -85,7 +90,13 @@ public class EmployeeManagement(
             .ToList();
     }
 
-    private EmployeeDto ToDto(EmployeeProfile p, AppUser u, bool includePrivate) => new(
+    private async Task<Dictionary<int, string>> CityNamesAsync(IEnumerable<int> ids, CancellationToken ct)
+    {
+        var wanted = ids.Distinct().ToList();
+        return await db.Cities.AsNoTracking().Where(c => wanted.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+    }
+
+    private EmployeeDto ToDto(EmployeeProfile p, AppUser u, bool includePrivate, string? cityName = null) => new(
         p.UserId, u.FirstName, u.LastName, u.FullName, p.Title.Name, p.Bio, images.AvatarUrl(p.PhotoKey, p.PhotoZoom), p.IsActive,
         p.Services.Select(s => s.ServiceId).OrderBy(x => x).ToList(),
         includePrivate ? u.Email : null,
@@ -93,7 +104,10 @@ public class EmployeeManagement(
         p.Gender?.ToString(),
         p.PhotoZoom,
         p.TitleId,
-        LockedUntil(u, includePrivate));
+        LockedUntil(u, includePrivate),
+        includePrivate ? u.Address : null,
+        includePrivate ? u.CityId : null,
+        includePrivate ? cityName : null);
 
     /// <summary>Only the admin sees whether a barber is locked out of signing in.</summary>
     private DateTime? LockedUntil(AppUser u, bool includePrivate) =>
@@ -110,6 +124,7 @@ public class EmployeeManagement(
         var serviceIds = r.ServiceIds?.Distinct().ToList() ?? [];
         if (!await ServicesExist(serviceIds, ct))
             return Result<EmployeeDto>.Invalid("Jedna ili više odabranih usluga ne postoji.");
+        if (!await db.Cities.AnyAsync(c => c.Id == r.CityId, ct)) return Result<EmployeeDto>.Invalid(Ottoman.Application.Auth.PhoneRules.UnknownCity);
 
         var user = new AppUser
         {
@@ -118,7 +133,9 @@ public class EmployeeManagement(
             EmailConfirmed = true,
             FirstName = r.FirstName.Trim(),
             LastName = r.LastName.Trim(),
-            PhoneNumber = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim(),
+            PhoneNumber = r.Phone!.Trim(),
+            Address = r.Address!.Trim(),
+            CityId = r.CityId!.Value,
             RegisteredAtUtc = clock.GetUtcNow().UtcDateTime,
         };
 
@@ -167,6 +184,9 @@ public class EmployeeManagement(
         if (emailChanged && await users.FindByEmailAsync(email!) is { } other && other.Id != id)
             return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.Conflict("Račun s tom email adresom već postoji."));
 
+        if (r.CityId is { } cityId && !await db.Cities.AnyAsync(c => c.Id == cityId, ct))
+            return ScheduleChangeOutcome<EmployeeDto>.Of(Result<EmployeeDto>.Invalid(Ottoman.Application.Auth.PhoneRules.UnknownCity));
+
         // Deactivating hides the barber from booking; their future bookings would be left with nobody to do them.
         if (profile.IsActive && !r.IsActive)
         {
@@ -186,7 +206,9 @@ public class EmployeeManagement(
         }
         user.FirstName = r.FirstName.Trim();
         user.LastName = r.LastName.Trim();
-        user.PhoneNumber = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
+        if (r.Phone is not null) user.PhoneNumber = r.Phone.Trim();
+        if (r.Address is not null) user.Address = r.Address.Trim();
+        if (r.CityId is { } city) user.CityId = city;
         profile.TitleId = titleId;
         if (r.Gender is not null) profile.Gender = GenderNames.Parse(r.Gender);
         if (r.PhotoZoom is { } zoom) profile.PhotoZoom = zoom;

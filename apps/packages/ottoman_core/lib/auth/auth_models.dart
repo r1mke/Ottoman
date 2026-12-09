@@ -10,6 +10,9 @@ class AppUser {
     this.gender,
     this.bio,
     this.photoZoom,
+    this.address,
+    this.cityId,
+    this.cityName,
   });
 
   final String id;
@@ -26,6 +29,11 @@ class AppUser {
   /// The own text about themselves (staff), and how close the picture crops around the face (1 to 2; any role).
   final String? bio;
   final double? photoZoom;
+
+  /// Street and city; with the phone they are required of every account (empty only on one made before that).
+  final String? address;
+  final int? cityId;
+  final String? cityName;
 
   String get fullName => '$firstName $lastName'.trim();
   bool hasRole(String role) => roles.contains(role);
@@ -45,6 +53,9 @@ class AppUser {
     gender: j['gender'] as String?,
     bio: j['bio'] as String?,
     photoZoom: (j['photoZoom'] as num?)?.toDouble(),
+    address: j['address'] as String?,
+    cityId: j['cityId'] as int?,
+    cityName: j['cityName'] as String?,
   );
 }
 

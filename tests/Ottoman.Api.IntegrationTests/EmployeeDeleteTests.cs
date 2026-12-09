@@ -35,7 +35,7 @@ public class EmployeeDeleteTests(ApiFixture api)
         var serviceId = (await admin.GetFromJsonAsync<List<ServiceDto>>("/api/v1/services"))!.Single(s => s.Name == "Šišanje").Id;
         var email = TestClient.UniqueEmail("del");
         var created = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Brisani", "Frizer", email, null, Password, "Barber", null, [serviceId]));
+            new CreateEmployeeRequest("Brisani", "Frizer", email, "061 123 456", Password, "Barber", null, [serviceId], Address: "Testna 1", CityId: 1));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         var barber = (await created.Content.ReadFromJsonAsync<EmployeeDto>())!;
         (await admin.PutAsJsonAsync($"/api/v1/employees/{barber.Id}/working-hours",
@@ -102,7 +102,7 @@ public class EmployeeDeleteTests(ApiFixture api)
         (await admin.DeleteAsync($"/api/v1/employees/{barber.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var again = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Brisani", "Frizer", email, null, "Druga_Lozinka1!", "Barber", null, null));
+            new CreateEmployeeRequest("Brisani", "Frizer", email, "061 123 456", "Druga_Lozinka1!", "Barber", null, null, Address: "Testna 1", CityId: 1));
 
         again.StatusCode.Should().Be(HttpStatusCode.Created);
         (await again.Content.ReadFromJsonAsync<EmployeeDto>())!.Id.Should().NotBe(barber.Id);

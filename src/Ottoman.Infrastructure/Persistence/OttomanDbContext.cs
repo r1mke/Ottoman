@@ -67,6 +67,10 @@ public class OttomanDbContext(DbContextOptions<OttomanDbContext> options)
         {
             e.Property(x => x.FirstName).HasMaxLength(FieldLimits.PersonName);
             e.Property(x => x.LastName).HasMaxLength(FieldLimits.PersonName);
+            e.Property(x => x.Address).HasMaxLength(Ottoman.Domain.Orders.DeliveryRules.MaxAddressLength);
+            e.Property(x => x.PhoneNumber).IsRequired().HasMaxLength(FieldLimits.Phone);
+            // A city people live in cannot be removed.
+            e.HasOne(x => x.City).WithMany().HasForeignKey(x => x.CityId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Bio).HasMaxLength(FieldLimits.Bio);
             e.Property(x => x.PhotoZoom).HasDefaultValue(1.0);

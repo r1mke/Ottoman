@@ -27,7 +27,7 @@ public class InputHygieneTests(ApiFixture api)
         var mixed = $"Ana.{local}@Ottoman.TEST";
         var anon = api.CreateClient();
         (await anon.PostAsJsonAsync("/api/v1/auth/register",
-            new RegisterRequest("Ana", "Anić", "  " + mixed + " ", null, TestClient.StrongPassword))).EnsureSuccessStatusCode();
+            new RegisterRequest("Ana", "Anić", "  " + mixed + " ", "061 123 456", TestClient.StrongPassword, Address: "Testna 1", CityId: 1))).EnsureSuccessStatusCode();
 
         var auth = await api.CreateClient().LoginOk(mixed.ToUpperInvariant(), TestClient.StrongPassword);
         auth.User.Email.Should().Be(mixed.ToLowerInvariant());
@@ -35,13 +35,13 @@ public class InputHygieneTests(ApiFixture api)
 
         // Registering again in another case is the same account (no second one).
         (await anon.PostAsJsonAsync("/api/v1/auth/register",
-            new RegisterRequest("Ana", "Anić", mixed.ToUpperInvariant(), null, TestClient.StrongPassword))).EnsureSuccessStatusCode();
+            new RegisterRequest("Ana", "Anić", mixed.ToUpperInvariant(), "061 123 456", TestClient.StrongPassword, Address: "Testna 1", CityId: 1))).EnsureSuccessStatusCode();
         await using var scope = api.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
         (await db.Users.CountAsync(u => u.NormalizedEmail == mixed.ToUpperInvariant())).Should().Be(1);
 
         var barber = await (await Admin()).PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
-            "Edin", "Brijač", $"Edin.{local}@Ottoman.Test", null, "Emp_Pass123!", "Barber", null, null));
+            "Edin", "Brijač", $"Edin.{local}@Ottoman.Test", "061 123 456", "Emp_Pass123!", "Barber", null, null, Address: "Testna 1", CityId: 1));
         barber.StatusCode.Should().Be(HttpStatusCode.Created);
         (await barber.Content.ReadFromJsonAsync<EmployeeDto>())!.Email.Should().Be($"edin.{local}@ottoman.test");
     }
@@ -74,7 +74,7 @@ public class InputHygieneTests(ApiFixture api)
         (await brand.Content.ReadAsStringAsync()).Should().Contain("Tekst sadrži nedozvoljene znakove.");
 
         (await api.CreateClient().PostAsJsonAsync("/api/v1/auth/register",
-            new RegisterRequest(bad, "Anić", TestClient.UniqueEmail(), null, TestClient.StrongPassword)))
+            new RegisterRequest(bad, "Anić", TestClient.UniqueEmail(), "061 123 456", TestClient.StrongPassword, Address: "Testna 1", CityId: 1)))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.GetAsync($"/api/v1/products?search={Uri.EscapeDataString(bad)}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }

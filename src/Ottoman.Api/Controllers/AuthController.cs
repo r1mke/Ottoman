@@ -8,8 +8,15 @@ namespace Ottoman.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/auth")]
-public class AuthController(IAuthService auth) : ControllerBase
+public class AuthController(IAuthService auth, Ottoman.Application.Catalog.ICities cities) : ControllerBase
 {
+    /// <summary>Part of registration: the cities the form offers, before the person has an account. Names only.</summary>
+    [HttpGet("register/cities")]
+    [AllowAnonymous]
+    public async Task<IReadOnlyList<Ottoman.Application.Catalog.ReferenceDto>> RegisterCities(CancellationToken ct) =>
+        (await cities.ListAsync(new Ottoman.Application.Common.PageQuery(1, Ottoman.Application.Common.PageQuery.MaxPageSize), ct))
+            .Items.Select(c => c with { InUse = 0 }).ToList();
+
     /// <summary>Creates a client account. Always 202 for valid input so existing accounts are not revealed; log in afterwards.</summary>
     [HttpPost("register")]
     [AllowAnonymous]

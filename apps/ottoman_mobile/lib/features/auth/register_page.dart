@@ -17,19 +17,21 @@ class _RegisterPageState extends State<RegisterPage> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  final _address = TextEditingController();
+  int? _cityId;
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_first, _last, _email, _phone, _password]) {
+    for (final c in [_first, _last, _email, _phone, _address, _password]) {
       c.dispose();
     }
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate() || _cityId == null) return;
     final t = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -42,7 +44,9 @@ class _RegisterPageState extends State<RegisterPage> {
         firstName: _first.text.trim(),
         lastName: _last.text.trim(),
         email: _email.text.trim(),
-        phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+        phone: _phone.text.trim(),
+        address: _address.text.trim(),
+        cityId: _cityId!,
         password: _password.text,
       );
       messenger.showSnackBar(SnackBar(content: Text(t.registrationDone)));
@@ -111,7 +115,19 @@ class _RegisterPageState extends State<RegisterPage> {
                     labelText: t.phone,
                     counterText: '',
                   ),
-                  validator: (v) => Validators.phone(t, v),
+                  validator: (v) => Validators.phone(t, v, required: true),
+                ),
+                const SizedBox(height: 16),
+                AddressField(
+                  fieldKey: const Key('reg_address'),
+                  controller: _address,
+                ),
+                const SizedBox(height: 16),
+                CityField(
+                  fieldKey: const Key('reg_city'),
+                  load: widget.auth.registrationCities,
+                  value: _cityId,
+                  onChanged: (c) => _cityId = c.id,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

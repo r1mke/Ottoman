@@ -157,19 +157,15 @@ public class EdgeCaseFixTests(ApiFixture api)
     // ---- B8 / B9: phone
 
     [Fact]
-    public async Task A_phone_with_a_line_break_is_refused_and_a_blank_one_means_no_phone()
+    public async Task A_phone_with_a_line_break_or_a_blank_one_is_refused()
     {
         var (_, http, _) = await NewClient();
+        Task<HttpResponseMessage> Save(string phone) => http.PutAsJsonAsync("/api/v1/me",
+            new { firstName = "A", lastName = "B", phone, address = "Testna 1", cityId = 1 });
 
-        (await http.PutAsJsonAsync("/api/v1/me", new { firstName = "A", lastName = "B", phone = "061\n123456" }))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
-
-        var blank = await http.PutAsJsonAsync("/api/v1/me", new { firstName = "A", lastName = "B", phone = "   " });
-        blank.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await blank.Content.ReadAsStringAsync()).Should().Contain("\"phone\":null");
-
-        (await http.PutAsJsonAsync("/api/v1/me", new { firstName = "A", lastName = "B", phone = "061 123 456" }))
-            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Save("061\n123456")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Save("   ")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Save("061 123 456")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     // ---- B10: names
@@ -190,12 +186,12 @@ public class EdgeCaseFixTests(ApiFixture api)
         var admin = await Admin();
         var (_, service) = await KerimAndService(admin);
         var res = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Dupli", "Servis", TestClient.UniqueEmail("dup"), null, "Emp_Pass123!", "Barber", null, [service, service]));
+            new CreateEmployeeRequest("Dupli", "Servis", TestClient.UniqueEmail("dup"), "061 123 456", "Emp_Pass123!", "Barber", null, [service, service], Address: "Testna 1", CityId: 1));
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         // The same request with each service once is fine, so the duplicate is what was refused.
         (await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Dupli", "Servis", TestClient.UniqueEmail("dup"), null, "Emp_Pass123!", "Barber", null, [service])))
+            new CreateEmployeeRequest("Dupli", "Servis", TestClient.UniqueEmail("dup"), "061 123 456", "Emp_Pass123!", "Barber", null, [service], Address: "Testna 1", CityId: 1)))
             .StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
@@ -247,7 +243,7 @@ public class EdgeCaseFixTests(ApiFixture api)
     private async Task<string> NewBarber(HttpClient admin, int service)
     {
         var res = await admin.PostAsJsonAsync("/api/v1/employees",
-            new CreateEmployeeRequest("Radno", "Vrijeme", TestClient.UniqueEmail("rv"), null, "Emp_Pass123!", "Barber", null, [service]));
+            new CreateEmployeeRequest("Radno", "Vrijeme", TestClient.UniqueEmail("rv"), "061 123 456", "Emp_Pass123!", "Barber", null, [service], Address: "Testna 1", CityId: 1));
         res.StatusCode.Should().Be(HttpStatusCode.Created);
         return (await res.Content.ReadFromJsonAsync<EmployeeDto>())!.Id;
     }

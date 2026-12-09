@@ -1,3 +1,4 @@
+import '../auth/auth_models.dart';
 import '../catalog/reference_list.dart';
 import '../network/api_client.dart';
 import '../reservations/reservation_models.dart';
@@ -19,6 +20,11 @@ class ShopApi {
 
   /// The cities orders are delivered to; the checkout reads them, the admin keeps them.
   ReferenceListApi get cities => ReferenceListApi(_api, '/api/v1/cities');
+
+  /// The signed-in client's own contact details, offered as the delivery address.
+  Future<AppUser> me() async => AppUser.fromJson(
+    await _api.get<Map<String, dynamic>>('/api/v1/me'),
+  );
 
   // ---- products
 

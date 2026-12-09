@@ -36,6 +36,8 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
   late final _email = TextEditingController(text: widget.employee?.email);
   late final _phone = TextEditingController(text: widget.employee?.phone);
   late int? _titleId = widget.employee?.titleId;
+  late final _address = TextEditingController(text: widget.employee?.address);
+  late int? _cityId = widget.employee?.cityId;
   late String? _gender = widget.employee?.gender;
   late String? _photoUrl = widget.employee?.photoUrl;
   late final _bio = TextEditingController(text: widget.employee?.bio);
@@ -53,7 +55,15 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
 
   @override
   void dispose() {
-    for (final c in [_first, _last, _email, _phone, _bio, _password]) {
+    for (final c in [
+      _first,
+      _last,
+      _email,
+      _phone,
+      _address,
+      _bio,
+      _password,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -92,6 +102,8 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
           titleId: _titleId!,
           gender: _gender,
           bio: nullIfEmpty(_bio.text),
+          address: _address.text.trim(),
+          cityId: _cityId,
         );
       } else {
         await widget.catalog.updateEmployee(
@@ -104,6 +116,8 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
           gender: _gender,
           bio: nullIfEmpty(_bio.text),
           isActive: _active,
+          address: _address.text.trim(),
+          cityId: _cityId,
         );
       }
       if (mounted) Navigator.pop(context, true);
@@ -198,7 +212,19 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                     labelText: t.phone,
                     counterText: '',
                   ),
-                  validator: (v) => Validators.phone(t, v),
+                  validator: (v) => Validators.phone(t, v, required: true),
+                ),
+                const SizedBox(height: 12),
+                AddressField(
+                  fieldKey: const Key('emp_address'),
+                  controller: _address,
+                ),
+                const SizedBox(height: 12),
+                CityField(
+                  fieldKey: const Key('emp_city'),
+                  load: ReferenceListApi(widget.catalog.api, '/api/v1/cities').all,
+                  value: _cityId,
+                  onChanged: (c) => _cityId = c.id,
                 ),
                 const SizedBox(height: 12),
                 _TitleField(

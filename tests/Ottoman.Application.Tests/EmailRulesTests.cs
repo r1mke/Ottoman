@@ -38,13 +38,13 @@ public class EmailRulesTests
     [Fact]
     public void Registration_and_a_new_barber_use_the_rule_with_the_apps_message()
     {
-        var register = new RegisterRequestValidator().Validate(new RegisterRequest("Ana", "Anić", "ana@x", null, "Str0ng_Pass!"));
+        var register = new RegisterRequestValidator().Validate(new RegisterRequest("Ana", "Anić", "ana@x", "061 123 456", "Str0ng_Pass!", Address: "Testna 1", CityId: 1));
         register.Errors.Should().ContainSingle(e => e.ErrorMessage == EmailRules.Message);
 
         var forgot = new ForgotPasswordRequestValidator().Validate(new ForgotPasswordRequest("ana@x"));
         forgot.Errors.Should().ContainSingle(e => e.ErrorMessage == EmailRules.Message);
 
-        new RegisterRequestValidator().Validate(new RegisterRequest("Ana", "Anić", " ana@x.ba ", null, "Str0ng_Pass!"))
+        new RegisterRequestValidator().Validate(new RegisterRequest("Ana", "Anić", " ana@x.ba ", "061 123 456", "Str0ng_Pass!", Address: "Testna 1", CityId: 1))
             .IsValid.Should().BeTrue();
     }
 }

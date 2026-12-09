@@ -6,6 +6,11 @@ public class AppUser : IdentityUser
 {
     public string FirstName { get; set; } = "";
     public string LastName { get; set; } = "";
+
+    /// <summary>Street and number; with the city and the phone it is how the salon reaches the person.</summary>
+    public string Address { get; set; } = "";
+    public int CityId { get; set; }
+    public Ottoman.Domain.Entities.City? City { get; set; }
     public string? PhotoKey { get; set; }
 
     /// <summary>

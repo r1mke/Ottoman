@@ -13,7 +13,8 @@ public class EmployeeGenderTests(ApiFixture api)
         api.CreateClient().As(await api.CreateClient().LoginOk(ApiFixture.AdminEmail, ApiFixture.AdminPassword));
 
     private static CreateEmployeeRequest NewBarber(string email, string? gender) =>
-        new("Ana", "Frizerka", email, null, "Emp_Pass123!", "Barber", null, null, gender);
+        new("Ana", "Frizerka", email, "061 123 456", "Emp_Pass123!", "Barber", null, null, gender,
+            Address: "Testna 1", CityId: 1);
 
     [Fact]
     public async Task A_barber_is_created_with_a_gender_and_it_comes_back()

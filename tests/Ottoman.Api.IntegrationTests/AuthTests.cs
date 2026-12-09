@@ -46,6 +46,9 @@ public class AuthTests(ApiFixture api)
             lastName = "Er",
             email,
             password = TestClient.StrongPassword,
+            phone = "061 123 456",
+            address = "Testna 1",
+            cityId = 1,
             roles = new[] { "Admin" },
             role = "Admin",
         });
@@ -209,7 +212,7 @@ public class AuthTests(ApiFixture api)
         var (_, b) = await Anon().NewClient();
 
         var res = await api.CreateClient().As(a).PutAsJsonAsync("/api/v1/me",
-            new UpdateProfileRequest("Nova", "Imena", "061 123 456"));
+            new UpdateProfileRequest("Nova", "Imena", "061 123 456", Address: "Testna 1", CityId: 1));
         res.EnsureSuccessStatusCode();
 
         (await api.CreateClient().As(a).GetFromJsonAsync<UserDto>("/api/v1/me"))!.FirstName.Should().Be("Nova");

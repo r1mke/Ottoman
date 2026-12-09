@@ -315,6 +315,44 @@ public class SeedTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_mobile_account_of_the_readme_has_a_history_to_look_at()
+    {
+        var seen = await Query(async db =>
+        {
+            var id = await db.Users.Where(u => u.UserName == "mobile").Select(u => u.Id).SingleAsync();
+            return new
+            {
+                Visits = await db.Reservations.CountAsync(r => r.ClientId == id && r.Status == ReservationStatus.Completed),
+                Orders = await db.Orders.CountAsync(o => o.ClientId == id),
+                Messages = await db.UserNotifications.CountAsync(n => n.UserId == id),
+            };
+        });
+
+        seen.Visits.Should().BeGreaterThan(0);
+        seen.Orders.Should().BeGreaterThanOrEqualTo(4);
+        seen.Messages.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task There_are_deliveries_with_a_full_address_absences_and_contact_details_on_every_demo_account()
+    {
+        var seen = await Query(async db => new
+        {
+            Deliveries = await db.Orders.CountAsync(o => o.Fulfilment == FulfilmentType.Delivery
+                && o.DeliveryAddress != null && o.DeliveryCityId != null && o.DeliveryPhone != null),
+            TimeOff = await db.TimeOff.CountAsync(),
+            Cities = await db.Cities.CountAsync(),
+            // Only the seeded accounts: other classes add theirs to the shared database.
+            Incomplete = await db.Users.CountAsync(u => u.Email!.EndsWith("@ottoman.local") && (u.Address == "" || u.PhoneNumber == "")),
+        });
+
+        seen.Deliveries.Should().BeGreaterThanOrEqualTo(8);
+        seen.TimeOff.Should().BeGreaterThanOrEqualTo(3);
+        seen.Cities.Should().BeGreaterThanOrEqualTo(20);
+        seen.Incomplete.Should().Be(0);
+    }
+
+    [Fact]
     public async Task The_demo_accounts_documented_in_the_readme_can_all_sign_in()
     {
         foreach (var email in new[] { "kerim@ottoman.local", "tarik@ottoman.local", "klijent@ottoman.local", "elmir@ottoman.local" })

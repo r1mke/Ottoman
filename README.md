@@ -52,6 +52,10 @@ To su razvojne vrijednosti (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`); u prod
 
 Stvarne vrijednosti `.env` datoteke isporučuju se odvojeno, u arhivi `.env-tajne.zip` (lozinka arhive se šalje zasebno); u repozitoriju je samo `deploy/.env.example`. Probna kartica za Stripe sandbox: `4242 4242 4242 4242`, bilo koji budući datum i CVC.
 
+### Testni podaci
+
+Pri prvom pokretanju na praznoj bazi (uz `SEED_DEMO_DATA=true`) migracije i seed sami pripreme sve što treba za testiranje, bez ručnih koraka: katalog (preko 300 proizvoda sa slikama, brendovi, kategorije, usluge, galerija), 20 gradova, 3 uposlenika s radnim vremenom i najavljenim odsustvima, 10 klijenata, tri mjeseca termina, 40 narudžbi (dio s dostavom), ocjene, novosti i obavijesti. Račun `mobile` ima vlastite termine, narudžbe i obavijesti. Datumi se računaju u odnosu na dan pokretanja. Postojeća baza se ne dopunjava; za svježe podatke: `docker compose -f deploy/docker-compose.yml --env-file deploy/.env down -v` pa ponovo `up`.
+
 ### Konfiguracija (`deploy/.env`)
 
 Sve postavke su u jednoj datoteci, `deploy/.env` (nije u gitu; uz predaju stiže u `.env-tajne.zip`, predložak je `deploy/.env.example`). Nijedna tajna nije u kodu ni u `appsettings.json`.
@@ -73,9 +77,13 @@ Putanja do API-ja ulazi u aplikacije pri buildu (`--dart-define=API_BASE_URL=...
 
 U `deploy/.env` postavite `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` i `STRIPE_WEBHOOK_SECRET`. Lokalno se webhook secret dobije s `stripe listen --api-key <sk_test_...> --print-secret`, a događaji se proslijede s `stripe listen --forward-to localhost:5080/api/v1/payments/webhook`. Bez ključeva narudžba karticom se ne može platiti (ostaje plaćanje pri preuzimanju). Aplikacije dobijaju publishable ključ od API-ja (`GET /api/v1/payments/config`), nije ugrađen u build. Nakon uspješnog plaćanja mobilna aplikacija poziva `POST /api/v1/orders/{id}/confirm-payment`: server sam pita Stripe za PaymentIntent (status, iznos, valuta, narudžba) i zaključuje narudžbu istim idempotentnim putem kao webhook, pa plaćanje radi i bez `stripe listen`; webhook ostaje kao drugi, nezavisni put (i za povrat novca).
 
+### Kontakt podaci korisnika
+
+Svaki nalog (klijent, uposlenik, administrator) ima obavezan broj telefona, adresu i grad; grad se bira iz iste liste kao za dostavu i vezan je stranim ključem. Traže se pri registraciji, u profilu i pri dodavanju uposlenika. Pri dostavi klijent bira „Podaci s profila” ili „Drugi podaci”. Registraciona forma dobija listu gradova preko `GET /api/v1/auth/register/cities` (samo nazivi, bez prijave). Nalozi napravljeni prije ovog pravila dobijaju prvi grad sa liste, a adresu dopunjavaju pri sljedećoj izmjeni profila.
+
 ### Narudžbe: preuzimanje ili dostava
 
-Klijent pri narudžbi bira preuzimanje u salonu (`"fulfilment": "Pickup"`) ili dostavu (`"Delivery"`). Za dostavu su obavezni adresa, grad i broj telefona; čuvaju se uz narudžbu i administrator ih vidi u pregledu narudžbi. Grad se bira iz liste (tabela `Cities`, strani ključ na narudžbi); administrator listu uređuje na desktopu (Narudžbe → „Gradovi za dostavu”), a grad u koji postoje narudžbe ne može se obrisati. Plaća se karticom unaprijed ili pri preuzimanju odnosno dostavi.
+Klijent pri narudžbi bira preuzimanje u salonu (`"fulfilment": "Pickup"`) ili dostavu (`"Delivery"`). Za dostavu su obavezni adresa, grad i broj telefona; čuvaju se uz narudžbu i administrator ih vidi u pregledu narudžbi. Grad se bira iz liste (tabela `Cities`, strani ključ na narudžbi); administrator listu uređuje na desktopu (Narudžbe → „Gradovi za dostavu”), a grad koji koriste korisnici ili narudžbe ne može se obrisati. Plaća se karticom unaprijed ili pri preuzimanju odnosno dostavi.
 
 ### Kategorije usluga
 

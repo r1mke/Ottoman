@@ -25,9 +25,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final _note = TextEditingController();
   final _deliveryForm = GlobalKey<FormState>();
   final _address = TextEditingController();
-  /// Loaded when delivery is first chosen.
-  Future<List<ReferenceEntry>>? _cities;
   ReferenceEntry? _city;
+
+  /// The client's profile, read when delivery is first chosen; [_useProfile] sends its address.
+  AppUser? _profile;
+  bool _profileAsked = false;
+  bool _useProfile = false;
   final _phone = TextEditingController();
   String _fulfilment = FulfilmentType.pickup;
   late String _payment = widget.cardPayment.isAvailable
@@ -50,47 +53,53 @@ class _CheckoutPageState extends State<CheckoutPage> {
     super.dispose();
   }
 
-  /// The city is picked from the salon's list, never typed.
-  Widget _cityField(AppLocalizations t) => FutureBuilder<List<ReferenceEntry>>(
-    future: _cities ??= widget.shop.cities.all(),
-    builder: (context, snap) {
-      if (snap.hasError) {
-        return ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(t.citiesNotLoaded),
-          trailing: TextButton(
-            key: const Key('delivery_city_retry'),
-            onPressed: () => setState(() => _cities = null),
-            child: Text(t.retry),
-          ),
+  /// Whether the profile has everything a delivery needs.
+  static bool _complete(AppUser u) =>
+      (u.address?.isNotEmpty ?? false) &&
+      (u.phone?.isNotEmpty ?? false) &&
+      u.cityId != null;
+
+  Future<void> _loadProfile() async {
+    if (_profileAsked) return;
+    _profileAsked = true;
+    try {
+      final me = await widget.shop.me();
+      if (!mounted || !_complete(me)) return;
+      setState(() {
+        _profile = me;
+        // Somebody who has already started typing is not switched away from it.
+        _useProfile = _address.text.isEmpty && _phone.text.isEmpty;
+      });
+    } on AppException {
+      // The fields are there to be filled in by hand.
+    }
+  }
+
+  DeliveryDetails _delivery() => _useProfile
+      ? DeliveryDetails(
+          address: _profile!.address!,
+          cityId: _profile!.cityId!,
+          phone: _profile!.phone!,
+        )
+      : DeliveryDetails(
+          address: _address.text,
+          cityId: _city!.id,
+          phone: _phone.text,
         );
-      }
-      final cities = snap.data;
-      if (cities == null) return const LinearProgressIndicator();
-      if (cities.isEmpty) return Text(t.noDeliveryCities);
-      return DropdownButtonFormField<int>(
-        key: const Key('delivery_city'),
-        initialValue: _city?.id,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: t.deliveryCity),
-        items: [
-          for (final c in cities)
-            DropdownMenuItem(value: c.id, child: Text(c.name)),
-        ],
-        onChanged: (id) => setState(() {
-          _city = cities.firstWhere((c) => c.id == id);
-          _attempt = newIdempotencyKey();
-        }),
-        validator: (id) => id == null ? t.deliveryCityRequired : null,
-      );
-    },
-  );
+
+  String _deliveryProfileLine() =>
+      '${_profile!.address}, ${_profile!.cityName}';
+
+  String _deliveryLine() => _useProfile
+      ? _deliveryProfileLine()
+      : '${_address.text.trim()}, ${_city!.name}';
 
   /// Sending an order cannot be taken back, so the customer confirms it first.
   Future<void> _confirmAndSubmit() async {
     final t = AppLocalizations.of(context);
     // The address is checked here for quick feedback; the server checks it again.
     if (_fulfilment == FulfilmentType.delivery &&
+        !_useProfile &&
         (!(_deliveryForm.currentState?.validate() ?? false) || _city == null)) {
       return;
     }
@@ -105,7 +114,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
             money(t, widget.cart.total),
             paymentMethodLabel(t, _payment, fulfilment: _fulfilment),
             _fulfilment == FulfilmentType.delivery
-                ? t.deliveryTo('${_address.text.trim()}, ${_city!.name}')
+                ? t.deliveryTo(_deliveryLine())
                 : t.pickup,
           ),
           key: const Key('confirm_order_text'),
@@ -136,13 +145,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       final order = await widget.shop.createOrder(
         quantities: widget.cart.toQuantities(),
         fulfilment: _fulfilment,
-        delivery: _fulfilment == FulfilmentType.delivery
-            ? DeliveryDetails(
-                address: _address.text,
-                cityId: _city!.id,
-                phone: _phone.text,
-              )
-            : null,
+        delivery: _fulfilment == FulfilmentType.delivery ? _delivery() : null,
         paymentMethod: _payment,
         idempotencyKey: _attempt,
         note: _note.text.trim().isEmpty ? null : _note.text.trim(),
@@ -250,6 +253,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               onChanged: (v) => setState(() {
                 _fulfilment = v!;
                 _attempt = newIdempotencyKey();
+                if (v == FulfilmentType.delivery) _loadProfile();
               }),
               child: Column(
                 children: [
@@ -268,29 +272,52 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ],
               ),
             ),
-            if (_fulfilment == FulfilmentType.delivery)
+            if (_fulfilment == FulfilmentType.delivery && _profile != null)
+              RadioGroup<bool>(
+                groupValue: _useProfile,
+                onChanged: (v) => setState(() {
+                  _useProfile = v!;
+                  _attempt = newIdempotencyKey();
+                }),
+                child: Column(
+                  children: [
+                    RadioListTile<bool>(
+                      key: const Key('delivery_use_profile'),
+                      value: true,
+                      title: Text(t.deliveryUseProfile),
+                      subtitle: Text(
+                        '${_deliveryProfileLine()}\n${_profile!.phone}',
+                      ),
+                    ),
+                    RadioListTile<bool>(
+                      key: const Key('delivery_use_other'),
+                      value: false,
+                      title: Text(t.deliveryUseOther),
+                    ),
+                  ],
+                ),
+              ),
+            if (_fulfilment == FulfilmentType.delivery && !_useProfile)
               Form(
                 key: _deliveryForm,
                 child: Column(
                   children: [
-                    TextFormField(
-                      key: const Key('delivery_address'),
+                    AddressField(
+                      fieldKey: const Key('delivery_address'),
                       controller: _address,
-                      maxLength: FieldLimits.deliveryAddressMax,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(labelText: t.deliveryAddress),
+                      label: t.deliveryAddress,
                       onChanged: (_) => _attempt = newIdempotencyKey(),
-                      validator: (v) =>
-                          (v ?? '').trim().length <
-                              FieldLimits.deliveryAddressMin
-                          ? t.deliveryAddressRequired
-                          : Validators.text(
-                              t,
-                              v,
-                              max: FieldLimits.deliveryAddressMax,
-                            ),
                     ),
-                    _cityField(t),
+                    CityField(
+                      fieldKey: const Key('delivery_city'),
+                      load: widget.shop.cities.all,
+                      value: _city?.id,
+                      label: t.deliveryCity,
+                      onChanged: (c) => setState(() {
+                        _city = c;
+                        _attempt = newIdempotencyKey();
+                      }),
+                    ),
                     TextFormField(
                       key: const Key('delivery_phone'),
                       controller: _phone,

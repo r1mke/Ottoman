@@ -11,6 +11,19 @@ public static partial class PhoneRules
     [GeneratedRegex(@"^(?:\+387|00387|0)(?:6[0-7]\d{6,7}|(?:3\d|49|5\d)\d{6})$")]
     private static partial Regex Bosnian();
 
+    public const string UnknownCity = "Odabrani grad više nije na listi. Odaberite drugi.";
+
+    public static IRuleBuilderOptions<T, string?> RequiredPhone<T>(this IRuleBuilder<T, string?> rule) => rule
+        .NotEmpty().WithMessage("Unesite broj telefona.")
+        .BosnianPhone();
+
+    public static IRuleBuilderOptions<T, string?> StreetAddress<T>(this IRuleBuilder<T, string?> rule) => rule
+        .Must(a => Ottoman.Domain.Orders.DeliveryRules.AddressProblem(a) is null)
+        .WithMessage((_, a) => Ottoman.Domain.Orders.DeliveryRules.AddressProblem(a)!);
+
+    public static IRuleBuilderOptions<T, int?> ChosenCity<T>(this IRuleBuilder<T, int?> rule) => rule
+        .Must(id => id is > 0).WithMessage("Odaberite grad.");
+
     /// <summary>Optional phone in the Bosnian format; spaces, dashes, slashes and brackets are allowed as separators.</summary>
     public static IRuleBuilderOptions<T, string?> BosnianPhone<T>(this IRuleBuilder<T, string?> rule) => rule
         .MaximumLength(Ottoman.Domain.FieldLimits.Phone)
@@ -61,7 +74,9 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
         RuleFor(x => x.FirstName).PersonName().WithName("Ime");
         RuleFor(x => x.LastName).PersonName().WithName("Prezime");
         RuleFor(x => x.Email).ValidEmail().WithName("Email");
-        RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
+        RuleFor(x => x.Phone).RequiredPhone().WithName("Telefon");
+        RuleFor(x => x.Address).StreetAddress().WithName("Adresa");
+        RuleFor(x => x.CityId).ChosenCity().WithName("Grad");
         RuleFor(x => x.Password).Strong();
     }
 }
@@ -124,7 +139,9 @@ public class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequ
     {
         RuleFor(x => x.FirstName).PersonName().WithName("Ime");
         RuleFor(x => x.LastName).PersonName().WithName("Prezime");
-        RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
+        RuleFor(x => x.Phone).RequiredPhone().WithName("Telefon");
+        RuleFor(x => x.Address).StreetAddress().WithName("Adresa");
+        RuleFor(x => x.CityId).ChosenCity().WithName("Grad");
     }
 }
 

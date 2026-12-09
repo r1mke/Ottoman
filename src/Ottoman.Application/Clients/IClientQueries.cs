@@ -41,7 +41,9 @@ public record ClientDetail(
     IReadOnlyList<ClientOrderRow> Orders,
     string? PhotoUrl = null,
     double PhotoZoom = 1.0,
-    DateTime? LockedUntilUtc = null);
+    DateTime? LockedUntilUtc = null,
+    string? Address = null,
+    string? CityName = null);
 
 public interface IClientQueries
 {

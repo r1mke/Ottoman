@@ -37,6 +37,9 @@ class CatalogApi {
   Future<void> deleteEmployeeTitle(int id) =>
       _api.delete<dynamic>('/api/v1/employee-titles/$id');
 
+  /// For widgets that read a list this class does not wrap.
+  ApiClient get api => _api;
+
   // ---- service categories
 
   ReferenceListApi get serviceCategories =>
@@ -161,6 +164,8 @@ class CatalogApi {
     String? gender,
     String? bio,
     List<int> serviceIds = const [],
+    String? address,
+    int? cityId,
   }) async => Employee.fromJson(
     await _api.post<Map<String, dynamic>>(
       '/api/v1/employees',
@@ -174,6 +179,8 @@ class CatalogApi {
         'gender': gender,
         'bio': bio,
         'serviceIds': serviceIds,
+        'address': address,
+        'cityId': cityId,
       },
     ),
   );
@@ -189,6 +196,8 @@ class CatalogApi {
     double? photoZoom,
     String? bio,
     required bool isActive,
+    String? address,
+    int? cityId,
   }) async => Employee.fromJson(
     await _api.put<Map<String, dynamic>>(
       '/api/v1/employees/$id',
@@ -202,6 +211,9 @@ class CatalogApi {
         'photoZoom': photoZoom,
         'bio': bio,
         'isActive': isActive,
+        // Left out when not given: the server keeps what it has.
+        'address': ?address,
+        'cityId': ?cityId,
       },
     ),
   );

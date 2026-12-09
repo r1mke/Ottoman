@@ -72,11 +72,15 @@ public class ServiceCategories(OttomanDbContext db) : ReferenceList<ServiceCateg
 }
 
 public class Cities(OttomanDbContext db) : ReferenceList<City>(db, new ReferenceMessages(
-    "Taj grad već postoji.", "Grad nije pronađen.", "Grad se ne može obrisati jer postoje narudžbe za dostavu u njega.")),
+    "Taj grad već postoji.", "Grad nije pronađen.", "Grad se ne može obrisati jer ga koriste korisnici ili narudžbe.")),
     ICities
 {
-    protected override Task<Dictionary<int, int>> UsedAsync(IReadOnlyList<int> ids, CancellationToken ct) =>
-        Db.Orders.Where(x => x.DeliveryCityId != null && ids.Contains(x.DeliveryCityId.Value))
-            .GroupBy(x => x.DeliveryCityId!.Value).Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+    protected override async Task<Dictionary<int, int>> UsedAsync(IReadOnlyList<int> ids, CancellationToken ct)
+    {
+        var orders = await Db.Orders.Where(x => x.DeliveryCityId != null && ids.Contains(x.DeliveryCityId.Value))
+            .GroupBy(x => x.DeliveryCityId!.Value).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        var people = await Db.Users.Where(x => ids.Contains(x.CityId))
+            .GroupBy(x => x.CityId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        return orders.Concat(people).GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
+    }
 }

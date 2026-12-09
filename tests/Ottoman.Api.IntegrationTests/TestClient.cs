@@ -17,8 +17,7 @@ public static class TestClient
             firstName = "Test",
             lastName = "Korisnik",
             email,
-            phone = (string?)null,
-            password,
+            password, phone = "061 123 456", address = "Testna 1", cityId = 1
         });
 
     public static Task<HttpResponseMessage> Login(this HttpClient c, string email, string password) =>

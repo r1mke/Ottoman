@@ -6,6 +6,7 @@ import '../network/app_exception.dart';
 import '../validation/field_limits.dart';
 import '../validation/phone_input_formatter.dart';
 import '../validation/validators.dart';
+import 'contact_fields.dart';
 import 'dialog_actions.dart';
 import 'dialog_header.dart';
 import 'sign_in_section.dart';
@@ -30,6 +31,10 @@ class _ProfileFormState extends State<ProfileForm> {
   late final _phone = TextEditingController(
     text: widget.auth.user!.phone ?? '',
   );
+  late final _address = TextEditingController(
+    text: widget.auth.user!.address ?? '',
+  );
+  late int? _cityId = widget.auth.user!.cityId;
   // Not lazy on purpose: after a sign-out the user is gone, and dispose must not need it.
   final _bio = TextEditingController();
   String? _gender;
@@ -48,6 +53,7 @@ class _ProfileFormState extends State<ProfileForm> {
     _first.dispose();
     _last.dispose();
     _phone.dispose();
+    _address.dispose();
     _bio.dispose();
     super.dispose();
   }
@@ -63,7 +69,9 @@ class _ProfileFormState extends State<ProfileForm> {
         body: {
           'firstName': _first.text.trim(),
           'lastName': _last.text.trim(),
-          'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+          'phone': _phone.text.trim(),
+          'address': _address.text.trim(),
+          'cityId': _cityId,
         },
       );
       if (widget.auth.user!.isStaff) {
@@ -139,7 +147,19 @@ class _ProfileFormState extends State<ProfileForm> {
                 inputFormatters: const [PhoneInputFormatter()],
                 maxLength: FieldLimits.phone,
                 decoration: InputDecoration(labelText: t.phone),
-                validator: (v) => Validators.phone(t, v),
+                validator: (v) => Validators.phone(t, v, required: true),
+              ),
+              const SizedBox(height: 16),
+              AddressField(
+                fieldKey: const Key('profile_address'),
+                controller: _address,
+              ),
+              const SizedBox(height: 16),
+              CityField(
+                fieldKey: const Key('profile_city'),
+                load: widget.auth.cities,
+                value: _cityId,
+                onChanged: (c) => _cityId = c.id,
               ),
               if (user.isStaff) ...[
                 const SizedBox(height: 16),

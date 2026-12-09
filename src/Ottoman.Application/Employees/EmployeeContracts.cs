@@ -21,7 +21,10 @@ public record EmployeeDto(
     string? Gender = null,
     double PhotoZoom = 1.0,
     int TitleId = 0,
-    DateTime? LockedUntilUtc = null);
+    DateTime? LockedUntilUtc = null,
+    string? Address = null,
+    int? CityId = null,
+    string? CityName = null);
 
 public record CreateEmployeeRequest(
     string FirstName,
@@ -33,7 +36,9 @@ public record CreateEmployeeRequest(
     string? Bio,
     IReadOnlyList<int>? ServiceIds,
     string? Gender = null,
-    int? TitleId = null);
+    int? TitleId = null,
+    string? Address = null,
+    int? CityId = null);
 
 public record UpdateEmployeeRequest(
     string FirstName,
@@ -45,7 +50,9 @@ public record UpdateEmployeeRequest(
     string? Gender = null,
     double? PhotoZoom = null,
     int? TitleId = null,
-    string? Email = null);
+    string? Email = null,
+    string? Address = null,
+    int? CityId = null);
 
 /// <summary>What a barber may change about themselves. Title, services, working hours and status stay with the admin.</summary>
 public record UpdateOwnEmployeeProfileRequest(string? Gender, string? Bio, double? PhotoZoom);
@@ -162,7 +169,9 @@ public class CreateEmployeeRequestValidator : AbstractValidator<CreateEmployeeRe
         RuleFor(x => x.FirstName).PersonName().WithName("Ime");
         RuleFor(x => x.LastName).PersonName().WithName("Prezime");
         RuleFor(x => x.Email).ValidEmail().WithName("Email");
-        RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
+        RuleFor(x => x.Phone).RequiredPhone().WithName("Telefon");
+        RuleFor(x => x.Address).StreetAddress().WithName("Adresa");
+        RuleFor(x => x.CityId).ChosenCity().WithName("Grad");
         RuleFor(x => x.Password).Strong();
         RuleFor(x => x).Must(x => EmployeeTitleChoice.Given(x.TitleId, x.Title)).WithName("Titula").WithMessage(EmployeeTitleChoice.Missing);
         RuleFor(x => x.Title).MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
@@ -186,7 +195,10 @@ public class UpdateEmployeeRequestValidator : AbstractValidator<UpdateEmployeeRe
         RuleFor(x => x.LastName).PersonName().WithName("Prezime");
         // Absent means the address stays as it is.
         RuleFor(x => x.Email!).ValidEmail().When(x => x.Email is not null).WithName("Email");
-        RuleFor(x => x.Phone).BosnianPhone().WithName("Telefon");
+        // Absent means unchanged; a barber can no longer be left without any of the three.
+        RuleFor(x => x.Phone).RequiredPhone().When(x => x.Phone is not null).WithName("Telefon");
+        RuleFor(x => x.Address).StreetAddress().When(x => x.Address is not null).WithName("Adresa");
+        RuleFor(x => x.CityId).ChosenCity().When(x => x.CityId is not null).WithName("Grad");
         RuleFor(x => x).Must(x => EmployeeTitleChoice.Given(x.TitleId, x.Title)).WithName("Titula").WithMessage(EmployeeTitleChoice.Missing);
         RuleFor(x => x.Title).MaximumLength(Ottoman.Domain.FieldLimits.ShortName).WithName("Titula");
         RuleFor(x => x.Gender).Must(GenderNames.IsValid).WithMessage("Spol mora biti Male ili Female.");

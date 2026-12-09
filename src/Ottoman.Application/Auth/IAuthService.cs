@@ -27,5 +27,5 @@ public interface IAuthService
 
     Task<UserDto?> GetProfileAsync(string userId, CancellationToken ct);
 
-    Task<UserDto?> UpdateProfileAsync(string userId, UpdateProfileRequest request, CancellationToken ct);
+    Task<Ottoman.Application.Common.Result<UserDto>> UpdateProfileAsync(string userId, UpdateProfileRequest request, CancellationToken ct);
 }

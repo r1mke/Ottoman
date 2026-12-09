@@ -48,7 +48,8 @@ class _EmployeesPageState extends State<EmployeesPage> {
       e.id,
       firstName: e.firstName,
       lastName: e.lastName,
-      phone: e.phone,
+      // An account made before the phone was required has none: sending nothing keeps it as it is.
+      phone: (e.phone?.isEmpty ?? true) ? null : e.phone,
       titleId: e.titleId!,
       bio: e.bio,
       isActive: !e.isActive,
