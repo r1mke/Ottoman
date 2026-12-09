@@ -19,7 +19,8 @@ public class SalonController(ISalonProfileService salon, IImageAttachments image
 
     [HttpPut]
     [Authorize(Policy = Policies.AdminOnly)]
-    public Task<SalonProfileDto> Update(UpdateSalonProfileRequest request, CancellationToken ct) => salon.UpdateAsync(request, ct);
+    public async Task<ActionResult<SalonProfileDto>> Update(UpdateSalonProfileRequest request, CancellationToken ct) =>
+        this.ToActionResult(await salon.UpdateAsync(request, ct));
 
     [HttpPut("logo")]
     [Authorize(Policy = Policies.AdminOnly)]

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Ottoman.Application.Common;
 using Ottoman.Application.Salon;
 using Ottoman.Domain.Entities;
+using Ottoman.Domain.Scheduling;
 using Ottoman.Infrastructure.Images;
 using Ottoman.Infrastructure.Persistence;
 
@@ -15,8 +17,9 @@ public class SalonProfileService(OttomanDbContext db, ImageUrlBuilder images) : 
         return ToDto(s, hours);
     }
 
-    public async Task<SalonProfileDto> UpdateAsync(UpdateSalonProfileRequest r, CancellationToken ct)
+    public async Task<Result<SalonProfileDto>> UpdateAsync(UpdateSalonProfileRequest r, CancellationToken ct)
     {
+        if (await BarbersOutsideAsync(r.Hours, ct) is { } problem) return Result<SalonProfileDto>.Invalid(problem);
         var s = await db.SalonSettings.SingleAsync(ct);
         s.Name = r.Name.Trim();
         s.Description = Blank(r.Description);
@@ -50,7 +53,33 @@ public class SalonProfileService(OttomanDbContext db, ImageUrlBuilder images) : 
             row.CloseMinutes = day.CloseMinutes;
         }
         await db.SaveChangesAsync(ct);
-        return ToDto(s, hours);
+        return Result<SalonProfileDto>.Ok(ToDto(s, hours));
+    }
+
+    /// <summary>
+    /// A barber works inside the salon's opening time (the barber's own hours are checked against it). Narrowing or closing a
+    /// day would strand barbers, and with them their bookings, so it is refused until their hours are changed first.
+    /// </summary>
+    private async Task<string?> BarbersOutsideAsync(IReadOnlyList<OpeningHoursDto> hours, CancellationToken ct)
+    {
+        var rows = await db.WorkingHours.AsNoTracking()
+            .Where(w => db.EmployeeProfiles.Any(p => p.UserId == w.EmployeeId && p.IsActive && p.DeletedAtUtc == null))
+            .Join(db.Users, w => w.EmployeeId, u => u.Id, (w, u) => new { w.DayOfWeek, w.Start, w.End, u.FirstName, u.LastName })
+            .ToListAsync(ct);
+        var found = new List<string>();
+        foreach (var w in rows.OrderBy(x => x.FirstName).ThenBy(x => x.LastName))
+        {
+            var day = hours.FirstOrDefault(h => h.Day == (int)w.DayOfWeek);
+            if (day is null) continue;
+            var window = OpeningWindow.FromMinutes(day.OpenMinutes, day.CloseMinutes);
+            if (window is null || !window.Value.Contains(new WorkingDay(w.Start, w.End)))
+                found.Add($"{w.FirstName} {w.LastName} ({OpeningWindow.DayName(w.DayOfWeek)})".Trim());
+        }
+        if (found.Count == 0) return null;
+        const int shown = 5;
+        var more = found.Count > shown ? $" i još {found.Count - shown}" : "";
+        return "Novo radno vrijeme salona ne pokriva radno vrijeme frizera: " + string.Join("; ", found.Take(shown)) + more +
+               ". Prvo promijenite njihovo radno vrijeme.";
     }
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();

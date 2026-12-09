@@ -154,6 +154,27 @@ public class EmployeeDeleteTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_service_with_future_bookings_cannot_be_taken_away_from_the_barber()
+    {
+        var admin = await Admin();
+        var (barber, _, serviceId) = await NewBarber(admin);
+        var client = api.CreateClient().As((await api.CreateClient().NewClient()).Auth);
+        var start = Ottoman.Domain.Scheduling.LocalTime.ToUtc(Monday, new TimeOnly(10, 0), Zone);
+        var booked = await client.PostAsJsonAsync("/api/v1/reservations", new CreateReservationRequest(barber.Id, [serviceId], start, null));
+        booked.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await booked.Content.ReadFromJsonAsync<ReservationDto>())!.Id;
+        var url = $"/api/v1/employees/{barber.Id}/services";
+
+        var refused = await admin.PutAsJsonAsync(url, new SetEmployeeServicesRequest([]));
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("buduće rezervacije (1)").And.Contain("Šišanje");
+        (await admin.GetFromJsonAsync<EmployeeDto>($"/api/v1/employees/{barber.Id}"))!.ServiceIds.Should().NotBeEmpty();
+
+        (await admin.PostAsJsonAsync($"/api/v1/reservations/{id}/cancel", new CancelReservationRequest("Usluga se više ne radi"))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync(url, new SetEmployeeServicesRequest([]))).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Bookings_are_handed_over_to_a_free_barber_and_then_the_delete_passes()
     {
         var admin = await Admin();

@@ -83,5 +83,6 @@ public class UpdateSalonProfileRequestValidator : AbstractValidator<UpdateSalonP
 public interface ISalonProfileService
 {
     Task<SalonProfileDto> GetAsync(CancellationToken ct);
-    Task<SalonProfileDto> UpdateAsync(UpdateSalonProfileRequest request, CancellationToken ct);
+    /// <summary>Refused (Invalid) when a barber's working hours would reach outside the new opening hours.</summary>
+    Task<Ottoman.Application.Common.Result<SalonProfileDto>> UpdateAsync(UpdateSalonProfileRequest request, CancellationToken ct);
 }

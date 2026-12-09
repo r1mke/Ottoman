@@ -85,7 +85,11 @@ public class AuthController(IAuthService auth, Ottoman.Application.Catalog.ICiti
                 Status = StatusCodes.Status400BadRequest,
             }),
             AuthFailure.ValidationFailed => new BadRequestObjectResult(new ValidationProblemDetails(
-                new Dictionary<string, string[]> { ["request"] = result.Errors.ToArray() })
+                new Dictionary<string, string[]>
+                {
+                    // The unknown city belongs to its own field, so a form can mark it.
+                    [result.Errors.Contains(PhoneRules.UnknownCity) ? "CityId" : "request"] = result.Errors.ToArray(),
+                })
             {
                 Title = "Podaci nisu ispravni.",
                 Status = StatusCodes.Status400BadRequest,

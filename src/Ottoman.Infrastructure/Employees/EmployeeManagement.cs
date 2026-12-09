@@ -301,7 +301,29 @@ public class EmployeeManagement(
         if (!await ServicesExist(wanted, ct))
             return Result<EmployeeDto>.Invalid("Jedna ili više odabranih usluga ne postoji.");
 
-        // Existing reservations keep their own snapshot, so un-assigning a service is always safe.
+        // The booking keeps its own snapshot, but a future one for a service the barber no longer does could not be moved
+        // or kept sensibly: the admin deals with those first (each client is told then).
+        var dropped = profile.Services.Where(s => !wanted.Contains(s.ServiceId)).Select(s => s.ServiceId).ToList();
+        if (dropped.Count > 0)
+        {
+            var now = clock.GetUtcNow().UtcDateTime;
+            var stranded = await db.ReservationItems.AsNoTracking()
+                .Where(i => dropped.Contains(i.ServiceId))
+                .Join(db.Reservations, i => i.ReservationId, x => x.Id, (i, x) => new { i.ServiceName, x })
+                .Where(j => j.x.EmployeeId == id && j.x.StartUtc > now
+                            && (j.x.Status == ReservationStatus.Pending || j.x.Status == ReservationStatus.Confirmed))
+                .Select(j => new { j.ServiceName, j.x.Id })
+                .ToListAsync(ct);
+            if (stranded.Count > 0)
+            {
+                var names = string.Join(", ", stranded.Select(x => x.ServiceName).Distinct().Take(5));
+                var count = stranded.Select(x => x.Id).Distinct().Count();
+                return Result<EmployeeDto>.Conflict(
+                    $"Uposlenik ima buduće rezervacije ({count}) za usluge koje uklanjate ({names}). " +
+                    "Pomjerite ili otkažite te termine (klijenti dobijaju obavijest), pa sačuvajte promjenu ponovo.");
+            }
+        }
+
         profile.Services.RemoveAll(s => !wanted.Contains(s.ServiceId));
         foreach (var sid in wanted.Where(w => profile.Services.All(s => s.ServiceId != w)))
             profile.Services.Add(new EmployeeService { EmployeeId = id, ServiceId = sid });

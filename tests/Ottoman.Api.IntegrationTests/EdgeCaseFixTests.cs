@@ -280,6 +280,38 @@ public class EdgeCaseFixTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_salon_cannot_shorten_or_close_a_day_a_barber_still_works()
+    {
+        var admin = await Admin();
+        var (_, service) = await KerimAndService(admin);
+        var id = await NewBarber(admin, service);
+
+        var salon = (await admin.GetFromJsonAsync<Ottoman.Application.Salon.SalonProfileDto>("/api/v1/salon"))!;
+        var open = salon.Hours.First(h => h.Day == (int)DayOfWeek.Monday && h.OpenMinutes is not null && h.CloseMinutes is not null);
+        static string Hhmm(int minutes) => $"{minutes / 60:00}:{minutes % 60:00}";
+        (await admin.PutAsJsonAsync($"/api/v1/employees/{id}/working-hours",
+            new { days = new[] { Day(DayOfWeek.Monday, Hhmm(open.OpenMinutes!.Value), Hhmm(open.CloseMinutes!.Value)) } }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        Ottoman.Application.Salon.UpdateSalonProfileRequest With(Ottoman.Application.Salon.OpeningHoursDto monday) => new(
+            salon.Name, salon.Description, salon.Address, salon.Phone, salon.MapsUrl, salon.Latitude, salon.Longitude,
+            salon.Hours.Select(h => h.Day == (int)DayOfWeek.Monday ? monday : h).ToList());
+
+        var closed = await admin.PutAsJsonAsync("/api/v1/salon", With(new((int)DayOfWeek.Monday, null, null)));
+        closed.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await closed.Content.ReadAsStringAsync()).Should().Contain("radno vrijeme frizera");
+
+        var shorter = await admin.PutAsJsonAsync("/api/v1/salon",
+            With(new((int)DayOfWeek.Monday, open.OpenMinutes, open.CloseMinutes!.Value - 60)));
+        shorter.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // Nothing was stored, and an unchanged or wider day is fine.
+        (await admin.GetFromJsonAsync<Ottoman.Application.Salon.SalonProfileDto>("/api/v1/salon"))!.Hours
+            .Single(h => h.Day == (int)DayOfWeek.Monday).CloseMinutes.Should().Be(open.CloseMinutes);
+        (await admin.PutAsJsonAsync("/api/v1/salon", With(open))).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Hours_that_already_reach_past_closing_time_are_not_offered_for_booking()
     {
         var admin = await Admin();
