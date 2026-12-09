@@ -3800,12 +3800,6 @@ abstract class AppLocalizations {
   /// **'Frizer'**
   String get rescheduleBarber;
 
-  /// No description provided for @oneServicePerCategory.
-  ///
-  /// In bs, this message translates to:
-  /// **'Iz svake kategorije možete odabrati jednu uslugu. Odabir druge iz iste kategorije mijenja prvu.'**
-  String get oneServicePerCategory;
-
   /// No description provided for @serviceSwapped.
   ///
   /// In bs, this message translates to:

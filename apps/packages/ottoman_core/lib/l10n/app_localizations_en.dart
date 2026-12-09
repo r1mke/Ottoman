@@ -1987,10 +1987,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rescheduleBarber => 'Barber';
 
   @override
-  String get oneServicePerCategory =>
-      'You can pick one service from each category. Picking another from the same category replaces the first.';
-
-  @override
   String serviceSwapped(String removed, String added) {
     return '\"$removed\" was replaced by \"$added\" (same category).';
   }

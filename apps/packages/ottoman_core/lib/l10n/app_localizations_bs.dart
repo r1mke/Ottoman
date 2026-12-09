@@ -1985,10 +1985,6 @@ class AppLocalizationsBs extends AppLocalizations {
   String get rescheduleBarber => 'Frizer';
 
   @override
-  String get oneServicePerCategory =>
-      'Iz svake kategorije možete odabrati jednu uslugu. Odabir druge iz iste kategorije mijenja prvu.';
-
-  @override
   String serviceSwapped(String removed, String added) {
     return '„$removed“ je zamijenjena uslugom „$added“ (ista kategorija).';
   }

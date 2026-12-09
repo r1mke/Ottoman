@@ -743,7 +743,6 @@
   "rescheduledPending": "The appointment was moved to {when}. The new time waits for the salon to confirm it.",
   "@rescheduledPending": {"placeholders": {"when": {"type": "String"}}},
   "rescheduleBarber": "Barber",
-  "oneServicePerCategory": "You can pick one service from each category. Picking another from the same category replaces the first.",
   "serviceSwapped": "\"{removed}\" was replaced by \"{added}\" (same category).",
   "@serviceSwapped": {"placeholders": {"removed": {"type": "String"}, "added": {"type": "String"}}},
   "currentBookingTime": "Current time: {when}",

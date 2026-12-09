@@ -762,7 +762,6 @@
   "rescheduledPending": "Termin je promijenjen na {when}. Novi termin čeka potvrdu salona.",
   "@rescheduledPending": {"placeholders": {"when": {"type": "String"}}},
   "rescheduleBarber": "Frizer",
-  "oneServicePerCategory": "Iz svake kategorije možete odabrati jednu uslugu. Odabir druge iz iste kategorije mijenja prvu.",
   "serviceSwapped": "„{removed}“ je zamijenjena uslugom „{added}“ (ista kategorija).",
   "@serviceSwapped": {"placeholders": {"removed": {"type": "String"}, "added": {"type": "String"}}},
   "currentBookingTime": "Sadašnji termin: {when}",

@@ -271,8 +271,9 @@ void main() {
       await _startBooking(tester);
       await _chooseBarber(tester, 'e1');
 
-      bool ticked(int id) =>
-          tester.widget<CheckboxListTile>(find.byKey(Key('service_$id'))).value!;
+      bool ticked(int id) => tester
+          .widget<CheckboxListTile>(find.byKey(Key('service_$id')))
+          .value!;
       Future<void> tap(int id) async {
         await tester.tap(find.byKey(Key('service_$id')));
         await tester.pump();
@@ -286,8 +287,6 @@ void main() {
         find.textContaining('Zamjenjuje „Šišanje, Uređivanje brade”'),
         findsOneWidget,
       );
-
-      expect(find.byKey(const Key('one_per_category_hint')), findsOneWidget);
 
       await tap(4);
       expect(ticked(4), isTrue);
