@@ -25,7 +25,7 @@ public class OutboxCleanup(OttomanDbContext db, TimeProvider clock)
 
         var removed = await db.OutboxMessages
             .Where(m => m.ProcessedAtUtc != null &&
-                        (m.ProcessedAtUtc < delivered || (m.Type == "PasswordResetRequested" && m.ProcessedAtUtc < secrets)))
+                        (m.ProcessedAtUtc < delivered || ((m.Type == "PasswordResetRequested" || m.Type == "EmailChangeRequested") && m.ProcessedAtUtc < secrets)))
             .ExecuteDeleteAsync(ct);
 
         // The duplicate-delivery markers only matter while a redelivery is still possible.

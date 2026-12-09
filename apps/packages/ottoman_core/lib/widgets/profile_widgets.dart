@@ -249,6 +249,10 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _code = TextEditingController();
+  // Step one asks for the address and password; step two for the code that came to the new address.
+  bool _codeSent = false;
+  String _sentTo = '';
   bool _busy = false;
   String? _error;
 
@@ -256,6 +260,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -268,12 +273,24 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
       _error = null;
     });
     try {
+      if (!_codeSent) {
+        await widget.auth.api.post<dynamic>(
+          '/api/v1/me/change-email',
+          body: {
+            'newEmail': _email.text.trim(),
+            'currentPassword': _password.text,
+          },
+        );
+        if (!mounted) return;
+        setState(() {
+          _codeSent = true;
+          _sentTo = _email.text.trim();
+        });
+        return;
+      }
       await widget.auth.api.post<dynamic>(
-        '/api/v1/me/change-email',
-        body: {
-          'newEmail': _email.text.trim(),
-          'currentPassword': _password.text,
-        },
+        '/api/v1/me/confirm-email',
+        body: {'newEmail': _sentTo, 'code': _code.text.trim()},
       );
       await widget.auth.reloadUser();
       if (!mounted) return;
@@ -299,26 +316,39 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextFormField(
-                  key: const Key('email_new'),
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  maxLength: FieldLimits.email,
-                  decoration: InputDecoration(
-                    labelText: t.newEmail,
-                    counterText: '',
+                if (!_codeSent) ...[
+                  TextFormField(
+                    key: const Key('email_new'),
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    maxLength: FieldLimits.email,
+                    decoration: InputDecoration(
+                      labelText: t.newEmail,
+                      counterText: '',
+                    ),
+                    validator: (v) => Validators.email(t, v),
                   ),
-                  validator: (v) => Validators.email(t, v),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  key: const Key('email_password'),
-                  controller: _password,
-                  obscureText: true,
-                  decoration: InputDecoration(labelText: t.currentPassword),
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? t.requiredField : null,
-                ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('email_password'),
+                    controller: _password,
+                    obscureText: true,
+                    decoration: InputDecoration(labelText: t.currentPassword),
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? t.requiredField : null,
+                  ),
+                ] else ...[
+                  Text(t.emailCodeSent(_sentTo), key: const Key('email_sent')),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('email_code'),
+                    controller: _code,
+                    decoration: InputDecoration(labelText: t.emailCode),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? t.requiredField
+                        : null,
+                  ),
+                ],
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -340,7 +370,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
         cancelLabel: t.cancel,
         onCancel: _busy ? null : () => Navigator.pop(context),
         confirmKey: const Key('email_submit'),
-        confirmLabel: t.save,
+        confirmLabel: _codeSent ? t.emailConfirm : t.save,
         onConfirm: _busy ? null : _submit,
       ),
     );

@@ -124,6 +124,15 @@ public class ChangeEmailRequestValidator : AbstractValidator<ChangeEmailRequest>
     }
 }
 
+public class ConfirmEmailChangeRequestValidator : AbstractValidator<ConfirmEmailChangeRequest>
+{
+    public ConfirmEmailChangeRequestValidator()
+    {
+        RuleFor(x => x.NewEmail).ValidEmail().WithName("Email");
+        RuleFor(x => x.Code).NotEmpty().MaximumLength(2048).WithName("Kod");
+    }
+}
+
 public class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
 {
     public ChangePasswordRequestValidator()

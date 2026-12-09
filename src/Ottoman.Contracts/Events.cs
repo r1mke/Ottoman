@@ -23,6 +23,9 @@ public record PasswordResetIgnored;
 /// <param name="By">"Self", "Reset" (with a code from e-mail) or "Admin".</param>
 public record PasswordChanged(string UserId, string FullName, string By);
 
+/// <summary>A client asked to move the account to a new address; the code goes to that address (sealed here, like a reset code).</summary>
+public record EmailChangeRequested(string UserId, string FullName, string NewEmail, string SealedToken);
+
 public record EmailChanged(string UserId, string FullName, string OldEmail, string NewEmail);
 
 /// <param name="Confirmed">False when the salon reviews bookings by hand: the booking waits for a barber to confirm it.</param>

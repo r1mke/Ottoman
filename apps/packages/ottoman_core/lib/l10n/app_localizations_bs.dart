@@ -1935,6 +1935,17 @@ class AppLocalizationsBs extends AppLocalizations {
       'Email adresa je promijenjena. Od sada se prijavljujete novom.';
 
   @override
+  String emailCodeSent(String email) {
+    return 'Poslali smo kod na $email. Otvorite poruku i zalijepite kod ovdje. Email se mijenja tek kad ga potvrdite.';
+  }
+
+  @override
+  String get emailCode => 'Kod iz poruke';
+
+  @override
+  String get emailConfirm => 'Potvrdi';
+
+  @override
   String get emailIsYourLogin => 'Ovom adresom ćete se prijavljivati.';
 
   @override

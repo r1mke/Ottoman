@@ -64,7 +64,7 @@ public interface IDeviceRegistry
 /// <summary>Which messages become a push, and how they look on the lock screen. Pure.</summary>
 public static class PushPolicy
 {
-    private static readonly string[] MailOnly = ["PasswordReset", "RegistrationAttempt"];
+    private static readonly string[] MailOnly = ["PasswordReset", "RegistrationAttempt", "EmailChangeCode"];
 
     /// <summary>Account-security messages carry codes and never go to a lock screen.</summary>
     public static bool ShouldPush(string kind) => !MailOnly.Contains(kind);

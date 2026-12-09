@@ -1937,6 +1937,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your e-mail address was changed. Sign in with the new one from now on.';
 
   @override
+  String emailCodeSent(String email) {
+    return 'We sent a code to $email. Open the message and paste the code here. The address changes only once you confirm it.';
+  }
+
+  @override
+  String get emailCode => 'Code from the message';
+
+  @override
+  String get emailConfirm => 'Confirm';
+
+  @override
   String get emailIsYourLogin => 'You will sign in with this address.';
 
   @override

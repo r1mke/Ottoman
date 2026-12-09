@@ -89,6 +89,21 @@ public class MeController(IAuthService auth, IEmployeeService employees, IImageA
         });
     }
 
+    [HttpPost("confirm-email")]
+    [EnableRateLimiting(Policies.EmailChangeLimit)]
+    public async Task<IActionResult> ConfirmEmail(ConfirmEmailChangeRequest request, CancellationToken ct)
+    {
+        var result = await auth.ConfirmEmailChangeAsync(User.UserId(), request, ct);
+        if (result.Succeeded) return NoContent();
+        return BadRequest(new ValidationProblemDetails(
+            new Dictionary<string, string[]> { ["request"] = result.Errors.ToArray() })
+        {
+            Title = "Podaci nisu ispravni.",
+            Detail = result.Errors.FirstOrDefault(),
+            Status = StatusCodes.Status400BadRequest,
+        });
+    }
+
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
     {

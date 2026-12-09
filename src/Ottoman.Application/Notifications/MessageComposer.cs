@@ -72,6 +72,14 @@ public static class MessageComposer
         ];
     }
 
+    public static IReadOnlyList<Message> EmailChangeCode(EmailChangeRequested e, string token) =>
+    [
+        new("Potvrda nove email adrese",
+            $"Zdravo {e.FullName},\nzatražena je promjena email adrese vašeg Ottoman računa na ovu adresu. U aplikaciji " +
+            $"(Račun → Promijeni email) zalijepite ovaj kod:\n\n{token}\n\nAko niste tražili promjenu, ignorišite ovu poruku.",
+            "EmailChangeCode", Email: e.NewEmail, InApp: false),
+    ];
+
     /// <summary>Both addresses are told: the old one is how the owner learns of a change they did not make.</summary>
     public static IReadOnlyList<Message> EmailWasChanged(EmailChanged e) =>
     [

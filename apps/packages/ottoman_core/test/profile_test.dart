@@ -54,6 +54,8 @@ class _Api implements HttpClientAdapter {
           },
         };
       }
+    } else if (p.endsWith('/change-email') || p.endsWith('/confirm-email')) {
+      status = 204;
     } else if (p.endsWith('/cities')) {
       body = [
         {'id': 1, 'name': 'Sarajevo', 'inUse': 0},
@@ -121,6 +123,46 @@ Future<void> _openDialog(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'a new e-mail address waits for the code from its mailbox before it is confirmed',
+    (tester) async {
+      final (api, _) = await _open(tester);
+      await tester.tap(find.byKey(const Key('change_email')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('email_new')), 'nova@x.ba');
+      await tester.enterText(
+        find.byKey(const Key('email_password')),
+        'Lozinka_1!',
+      );
+      await tester.tap(find.byKey(const Key('email_submit')));
+      await tester.pumpAndSettle();
+
+      expect(api.to('POST', '/change-email'), hasLength(1));
+      expect(api.to('POST', '/confirm-email'), isEmpty);
+      expect(find.byKey(const Key('email_sent')), findsOneWidget);
+      expect(find.textContaining('nova@x.ba'), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('email_submit')));
+      await tester.pumpAndSettle();
+      expect(
+        api.to('POST', '/confirm-email'),
+        isEmpty,
+        reason: 'the code is required',
+      );
+
+      await tester.enterText(find.byKey(const Key('email_code')), ' abc123 ');
+      await tester.tap(find.byKey(const Key('email_submit')));
+      await tester.pumpAndSettle();
+
+      expect(api.to('POST', '/confirm-email').single.data, {
+        'newEmail': 'nova@x.ba',
+        'code': 'abc123',
+      });
+      expect(find.byKey(const Key('email_code')), findsNothing);
+    },
+  );
+
   testWidgets(
     'shows the email and the current details; saving sends trimmed values',
     (tester) async {

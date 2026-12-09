@@ -722,6 +722,12 @@
   "changeEmail": "Change e-mail",
   "newEmail": "New e-mail address",
   "emailChanged": "Your e-mail address was changed. Sign in with the new one from now on.",
+  "emailCodeSent": "We sent a code to {email}. Open the message and paste the code here. The address changes only once you confirm it.",
+  "@emailCodeSent": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "emailCode": "Code from the message",
+  "emailConfirm": "Confirm",
   "emailIsYourLogin": "You will sign in with this address.",
   "emailOrUsername": "Email or user name",
   "noBarbers": "No barbers are available right now.",

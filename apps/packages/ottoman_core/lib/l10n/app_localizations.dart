@@ -3722,6 +3722,24 @@ abstract class AppLocalizations {
   /// **'Email adresa je promijenjena. Od sada se prijavljujete novom.'**
   String get emailChanged;
 
+  /// No description provided for @emailCodeSent.
+  ///
+  /// In bs, this message translates to:
+  /// **'Poslali smo kod na {email}. Otvorite poruku i zalijepite kod ovdje. Email se mijenja tek kad ga potvrdite.'**
+  String emailCodeSent(String email);
+
+  /// No description provided for @emailCode.
+  ///
+  /// In bs, this message translates to:
+  /// **'Kod iz poruke'**
+  String get emailCode;
+
+  /// No description provided for @emailConfirm.
+  ///
+  /// In bs, this message translates to:
+  /// **'Potvrdi'**
+  String get emailConfirm;
+
   /// No description provided for @emailIsYourLogin.
   ///
   /// In bs, this message translates to:

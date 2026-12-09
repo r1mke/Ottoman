@@ -325,14 +325,39 @@ public class AuthService(
         if (await users.FindByEmailAsync(email) is not null || await users.FindByNameAsync(email) is not null)
             return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, unusable);
 
+        // Nothing changes yet: the code goes to the NEW address, so only somebody who can read it can take it over.
+        var token = await users.GenerateChangeEmailTokenAsync(user, email);
+        outbox.Enqueue(new EmailChangeRequested(user.Id, user.FullName, email, vault.Seal(token)));
+        await db.SaveChangesAsync(ct);
+        return AuthResult<bool>.Ok(true);
+    }
+
+    public async Task<AuthResult<bool>> ConfirmEmailChangeAsync(string userId, ConfirmEmailChangeRequest request, CancellationToken ct)
+    {
+        const string invalid = "Kod nije važeći ili je istekao. Zatražite novi.";
+        var user = await users.FindByIdAsync(userId);
+        if (user is null)
+            return AuthResult<bool>.Fail(AuthFailure.InvalidToken, GenericTokenError);
+        if (!await users.IsInRoleAsync(user, Roles.Client))
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, "Email adresu uposlenika mijenja administrator.");
+
+        var email = EmailAddresses.Normalize(request.NewEmail);
+        var old = user.Email!;
+        if (await users.FindByEmailAsync(email) is not null || await users.FindByNameAsync(email) is not null)
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
+
+        // The code is bound to this account, this new address and its security stamp, which the change rotates: it works once.
+        var wasLoginName = string.Equals(user.UserName, old, StringComparison.OrdinalIgnoreCase);
+        var changed = await users.ChangeEmailAsync(user, email, request.Code.Trim());
+        if (!changed.Succeeded)
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
+
         // The user name follows the address only when it was the address; a separate user name stays.
-        if (string.Equals(user.UserName, old, StringComparison.OrdinalIgnoreCase)) user.UserName = email;
-        user.Email = email;
-        user.SecurityStamp = Guid.NewGuid().ToString(); // reset codes sent to the old address stop working
+        if (wasLoginName && !(await users.SetUserNameAsync(user, email)).Succeeded)
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
+        await users.UpdateSecurityStampAsync(user); // reset codes sent to the old address stop working
         outbox.Enqueue(new EmailChanged(user.Id, user.FullName, old, email));
-        // One save: the new address and the notice about it.
-        if (!(await users.UpdateAsync(user)).Succeeded)
-            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, unusable);
+        await db.SaveChangesAsync(ct);
         return AuthResult<bool>.Ok(true);
     }
 

@@ -144,6 +144,15 @@ public class MessageComposerTests
         m.Single(x => x.UserId == "e1").Body.Should().Contain("zbog vašeg odsustva");
     }
 
+    [Fact]
+    public void The_email_change_code_goes_only_to_the_new_address_and_never_into_the_app_inbox()
+    {
+        var m = MessageComposer.EmailChangeCode(new EmailChangeRequested("c1", "Ana Anić", "nova@x.ba", "sealed"), "KOD-123").Single();
+        m.Email.Should().Be("nova@x.ba");
+        m.InApp.Should().BeFalse();
+        m.Body.Should().Contain("KOD-123").And.Contain("Ana Anić");
+    }
+
     [Theory]
     [InlineData(ReminderKind.Day, "sutra")]
     [InlineData(ReminderKind.Hours, "uskoro")]

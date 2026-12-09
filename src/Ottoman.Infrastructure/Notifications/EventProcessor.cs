@@ -70,6 +70,17 @@ public class EventProcessor(
                 return MessageComposer.PasswordWasChanged(Read<PasswordChanged>(json));
             case nameof(EmailChanged):
                 return MessageComposer.EmailWasChanged(Read<EmailChanged>(json));
+            case nameof(EmailChangeRequested):
+                {
+                    var e = Read<EmailChangeRequested>(json);
+                    var token = vault.Open(e.SealedToken);
+                    if (token is null)
+                    {
+                        log.LogWarning("The sealed code of event {Type} has expired or is damaged; no mail is sent", type);
+                        return [];
+                    }
+                    return MessageComposer.EmailChangeCode(e, token);
+                }
             case nameof(PasswordResetIgnored):
                 return []; // timing cover for an unknown address: nothing to send
             case nameof(PasswordResetRequested):

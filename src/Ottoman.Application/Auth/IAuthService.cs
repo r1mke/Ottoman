@@ -22,8 +22,14 @@ public interface IAuthService
 
     Task<AuthResult<bool>> ChangePasswordAsync(string userId, ChangePasswordRequest request, CancellationToken ct);
 
-    /// <summary>A client changes their own sign-in address. Staff addresses are changed by the admin.</summary>
+    /// <summary>
+    /// A client asks to change their own sign-in address (password required). Nothing changes yet: a code goes to the new
+    /// address, and <see cref="ConfirmEmailChangeAsync"/> applies it. Staff addresses are changed by the admin.
+    /// </summary>
     Task<AuthResult<bool>> ChangeEmailAsync(string userId, ChangeEmailRequest request, CancellationToken ct);
+
+    /// <summary>Applies the change with the code from the new address; the old address is told.</summary>
+    Task<AuthResult<bool>> ConfirmEmailChangeAsync(string userId, ConfirmEmailChangeRequest request, CancellationToken ct);
 
     Task<UserDto?> GetProfileAsync(string userId, CancellationToken ct);
 

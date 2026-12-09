@@ -18,6 +18,9 @@ public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public record ChangeEmailRequest(string NewEmail, string CurrentPassword);
 
+/// <summary>The second step: the code that came to the new address proves it is the client's.</summary>
+public record ConfirmEmailChangeRequest(string NewEmail, string Code);
+
 public record UpdateProfileRequest(
     string FirstName, string LastName, string? Phone, string? Address = null, int? CityId = null);
 

@@ -742,6 +742,12 @@
   "changeEmail": "Promijeni email",
   "newEmail": "Nova email adresa",
   "emailChanged": "Email adresa je promijenjena. Od sada se prijavljujete novom.",
+  "emailCodeSent": "Poslali smo kod na {email}. Otvorite poruku i zalijepite kod ovdje. Email se mijenja tek kad ga potvrdite.",
+  "@emailCodeSent": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "emailCode": "Kod iz poruke",
+  "emailConfirm": "Potvrdi",
   "emailIsYourLogin": "Ovom adresom ćete se prijavljivati.",
   "noBarbers": "Trenutno nema dostupnih uposlenika.",
   "barberHasNoServices": "Ovaj uposlenik trenutno nema usluga za rezervaciju. Vratite se i odaberite drugog.",
