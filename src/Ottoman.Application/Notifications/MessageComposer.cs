@@ -106,18 +106,50 @@ public static class MessageComposer
                 "ReservationCreated", UserId: f.Employee.UserId),
         ];
 
-    public static IReadOnlyList<Message> ReservationConfirmed(ReservationFacts f) =>
-    [
-        new("Termin potvrđen",
-            $"Salon je potvrdio vaš termin: {f.LocalStart}, {f.Employee.Name} ({f.Services}). Ukupno {Money(f.TotalPrice)}.",
-            "ReservationConfirmed", UserId: f.Client.UserId),
-    ];
+    /// <summary>The reason written into bookings and orders cancelled because the client was blocked.</summary>
+    public const string BlockedClientReason = "Vaš nalog je blokiran.";
 
-    public static IReadOnlyList<Message> ReservationDeclined(ReservationFacts f, string? reason) =>
+    /// <param name="by">"Employee" when the barber did it; otherwise the admin did, and the barber is told too.</param>
+    public static IReadOnlyList<Message> ReservationConfirmed(ReservationFacts f, string by = "Employee")
+    {
+        var list = new List<Message>
+        {
+            new("Termin potvrđen",
+                $"Salon je potvrdio vaš termin: {f.LocalStart}, {f.Employee.Name} ({f.Services}). Ukupno {Money(f.TotalPrice)}.",
+                "ReservationConfirmed", UserId: f.Client.UserId),
+        };
+        if (by == "Admin")
+            list.Add(new("Termin potvrđen",
+                $"Administrator je potvrdio termin klijenta {f.Client.Name} ({f.LocalStart}).",
+                "ReservationConfirmed", UserId: f.Employee.UserId));
+        return list;
+    }
+
+    /// <param name="by">As for <see cref="ReservationConfirmed"/>.</param>
+    public static IReadOnlyList<Message> ReservationDeclined(ReservationFacts f, string? reason, string by = "Employee")
+    {
+        var list = new List<Message>
+        {
+            new("Termin nije prihvaćen",
+                $"Salon nije mogao prihvatiti vaš termin ({f.LocalStart}, {f.Employee.Name}). Razlog: {EndSentence(reason)} Odaberite drugi termin u aplikaciji.",
+                "ReservationCancelled", UserId: f.Client.UserId),
+        };
+        if (by == "Admin")
+            list.Add(new("Termin odbijen",
+                $"Administrator je odbio termin klijenta {f.Client.Name} ({f.LocalStart}). Razlog: {EndSentence(reason)}",
+                "ReservationCancelled", UserId: f.Employee.UserId));
+        return list;
+    }
+
+    public static IReadOnlyList<Message> ReservationClosed(ReservationFacts f, bool noShow) =>
     [
-        new("Termin nije prihvaćen",
-            $"Salon nije mogao prihvatiti vaš termin ({f.LocalStart}, {f.Employee.Name}). Razlog: {EndSentence(reason)} Odaberite drugi termin u aplikaciji.",
-            "ReservationCancelled", UserId: f.Client.UserId),
+        noShow
+            ? new("Propušten termin",
+                $"Vaš termin ({f.LocalStart}, {f.Employee.Name}) je evidentiran kao propušten.",
+                "ReservationNoShow", UserId: f.Client.UserId)
+            : new("Hvala na posjeti",
+                $"Vaš termin ({f.LocalStart}, {f.Employee.Name}) je završen. U aplikaciji možete ostaviti ocjenu.",
+                "ReservationCompleted", UserId: f.Client.UserId),
     ];
 
     public static IReadOnlyList<Message> ReservationCancelled(ReservationFacts f, string cancelledBy, string? reason)
@@ -133,6 +165,8 @@ public static class MessageComposer
                 $"Otkazali ste termin ({f.LocalStart}, {f.Employee.Name}).",
                 "ReservationCancelled", UserId: f.Client.UserId, SendEmail: false));
 
+        // The blocked client is addressed as "you" in the reason; the barber reads about somebody else.
+        if (reason == BlockedClientReason) why = " Razlog: nalog klijenta je blokiran.";
         if (cancelledBy != "Employee")
             list.Add(new("Termin otkazan",
                 $"Termin klijenta {f.Client.Name} ({f.LocalStart}) je otkazan.{why}",
@@ -242,6 +276,15 @@ public static class MessageComposer
         new("Narudžba plaćena",
             $"Narudžba klijenta {f.Client.Name} ({f.Date}) je plaćena karticom: {f.Items}.",
             "OrderPaid", ToAdmins: true, SendEmail: false),
+    ];
+
+    public static IReadOnlyList<Message> OrderFulfilled(OrderFacts f) =>
+    [
+        new(f.DeliverTo is null ? "Narudžba preuzeta" : "Narudžba dostavljena",
+            f.DeliverTo is null
+                ? $"Narudžbu od {f.Date} ({f.Items}) ste preuzeli u salonu. Hvala na kupovini."
+                : $"Narudžba od {f.Date} ({f.Items}) je dostavljena na adresu {f.DeliverTo}. Hvala na kupovini.",
+            "OrderFulfilled", UserId: f.Client.UserId),
     ];
 
     /// <summary>

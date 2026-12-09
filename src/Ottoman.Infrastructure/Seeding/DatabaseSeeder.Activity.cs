@@ -33,6 +33,18 @@ public partial class DatabaseSeeder
         ("Selma", "Begić", "selma@ottoman.local"),
         ("Adnan", "Ibrahimović", "adnan@ottoman.local"),
         ("Mirza", "Čaušević", "mirza@ottoman.local"),
+        ("Nedim", "Halilović", "nedim@ottoman.local"),
+        ("Amina", "Zukić", "amina@ottoman.local"),
+        ("Faris", "Alić", "faris@ottoman.local"),
+        ("Ajla", "Memić", "ajla@ottoman.local"),
+        ("Armin", "Hadžić", "armin@ottoman.local"),
+        ("Nejra", "Spahić", "nejra@ottoman.local"),
+        ("Dino", "Kurtić", "dino@ottoman.local"),
+        ("Lamija", "Šehić", "lamija@ottoman.local"),
+        ("Tarik", "Bešić", "tbesic@ottoman.local"),
+        ("Ena", "Omerović", "ena@ottoman.local"),
+        ("Sanjin", "Grbić", "sanjin@ottoman.local"),
+        ("Iman", "Hrustić", "iman@ottoman.local"),
     ];
 
     private static readonly string[] EmployeeComments =
@@ -82,6 +94,9 @@ public partial class DatabaseSeeder
             e => e.Id,
             e => services.Where(s => offered.Any(o => o.EmployeeId == e.Id && o.ServiceId == s.Id)).ToList());
 
+        var categoriesOf = (await db.ServiceCategoryLinks.AsNoTracking().ToListAsync(ct))
+            .ToLookup(l => l.ServiceId, l => l.CategoryId);
+
         var reservations = new List<Reservation>();
         var upcomingOf = clients.ToDictionary(c => c.Id, _ => 0);
         for (var offset = -HistoryDays; offset <= 7; offset++)
@@ -111,7 +126,7 @@ public partial class DatabaseSeeder
                         continue;
                     }
 
-                    var chosen = Pick(rnd, offer);
+                    var chosen = Pick(rnd, offer, categoriesOf);
                     var duration = chosen.Sum(s => s.DurationMinutes);
                     var breakClash = cursor < 12 * 60 + 30 && cursor + duration > 12 * 60 && date.DayOfWeek != DayOfWeek.Saturday;
                     if (breakClash) cursor = 12 * 60 + 30;
@@ -172,13 +187,14 @@ public partial class DatabaseSeeder
         await db.SaveChangesAsync(ct);
     }
 
-    private static List<Service> Pick(Random rnd, List<Service> offer)
+    private static List<Service> Pick(Random rnd, List<Service> offer, ILookup<int, int> categoriesOf)
     {
         var first = offer[rnd.Next(offer.Count)];
         if (rnd.NextDouble() < 0.18 && offer.Count > 1)
         {
             var second = offer[rnd.Next(offer.Count)];
-            if (second.Id != first.Id) return [first, second];
+            // The same rule as booking: one service of a category per appointment.
+            if (second.Id != first.Id && !categoriesOf[first.Id].Intersect(categoriesOf[second.Id]).Any()) return [first, second];
         }
         return [first];
     }
@@ -249,7 +265,7 @@ public partial class DatabaseSeeder
     private static List<(Order Order, Payment? Payment)> BuildOrders(Random rnd, IReadOnlyList<AppUser> clients, IReadOnlyList<Product> products, DateTime now)
     {
         var orders = new List<(Order, Payment?)>();
-        for (var i = 0; i < 40; i++)
+        for (var i = 0; i < 70; i++)
         {
             var createdAt = now.AddDays(-rnd.Next(0, HistoryDays)).AddMinutes(-rnd.Next(0, 600));
             // The first order is always a fresh one waiting for pickup, so every outcome exists whatever the dice say.

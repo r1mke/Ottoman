@@ -94,14 +94,14 @@ public class EventProcessor(
                 {
                     var e = Read<ReservationConfirmed>(json);
                     var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.StartUtc, null, ct);
-                    return MessageComposer.ReservationConfirmed(f);
+                    return MessageComposer.ReservationConfirmed(f, e.ConfirmedBy);
                 }
             case nameof(ReservationCancelled):
                 {
                     var e = Read<ReservationCancelled>(json);
                     var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.StartUtc, null, ct);
                     return e.Declined
-                        ? MessageComposer.ReservationDeclined(f, e.Reason)
+                        ? MessageComposer.ReservationDeclined(f, e.Reason, e.CancelledBy)
                         : MessageComposer.ReservationCancelled(f, e.CancelledBy, e.Reason);
                 }
             case nameof(ReservationRescheduled):
@@ -111,6 +111,12 @@ public class EventProcessor(
                     var previous = e.PreviousEmployeeId is null ? null : await PartyAsync(e.PreviousEmployeeId, ct);
                     return MessageComposer.ReservationRescheduled(
                         f, await LocalAsync(e.OldStartUtc, ct), e.RescheduledBy ?? "Admin", e.AwaitsConfirmation, previous);
+                }
+            case nameof(ReservationClosed):
+                {
+                    var e = Read<ReservationClosed>(json);
+                    var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.StartUtc, null, ct);
+                    return MessageComposer.ReservationClosed(f, e.NoShow);
                 }
             case nameof(ReservationAffectedByTimeOff):
                 {
@@ -137,6 +143,11 @@ public class EventProcessor(
                 {
                     var e = Read<OrderPaid>(json);
                     return MessageComposer.OrderPaid(await OrderFactsAsync(e.OrderId, e.ClientId, e.TotalPrice, ct));
+                }
+            case nameof(OrderFulfilled):
+                {
+                    var e = Read<OrderFulfilled>(json);
+                    return MessageComposer.OrderFulfilled(await OrderFactsAsync(e.OrderId, e.ClientId, e.TotalPrice, ct));
                 }
             case nameof(OrderCancelled):
                 {

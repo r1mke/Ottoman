@@ -353,11 +353,22 @@ public class OrderService(
         // An order paid on receipt is paid at handover: the same update records the handover and the money received.
         // A card order keeps the payment time it got when the processor confirmed it.
         var paidNow = OrderStateMachine.RecordsPaymentOnHandover(order.PaymentMethod);
-        var rows = await db.Orders.Where(o => o.Id == id && o.Status == OrderStatus.Placed)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(o => o.Status, OrderStatus.Fulfilled)
-                .SetProperty(o => o.FulfilledAtUtc, now)
-                .SetProperty(o => o.PaidAtUtc, o => paidNow ? now : o.PaidAtUtc), ct);
+        // The handover and the message about it are saved together or not at all.
+        var rows = 0;
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            rows = await db.Orders.Where(o => o.Id == id && o.Status == OrderStatus.Placed)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.Status, OrderStatus.Fulfilled)
+                    .SetProperty(o => o.FulfilledAtUtc, now)
+                    .SetProperty(o => o.PaidAtUtc, o => paidNow ? now : o.PaidAtUtc), ct);
+            if (rows == 0) return;
+            outbox.Enqueue(new OrderFulfilled(order.Id, order.ClientId, order.TotalPrice));
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        });
         if (rows == 0) return Result<OrderDto>.Conflict("Narudžba je u međuvremenu promijenjena. Osvježite prikaz.");
 
         return Result<OrderDto>.Ok((await LoadDtoAsync(actor, id, ct))!);

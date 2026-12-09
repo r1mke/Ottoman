@@ -328,7 +328,7 @@ public class ReportService(OttomanDbContext db, TimeProvider clock) : IReportSer
                 ["client"] = names.GetValueOrDefault(x.ClientId, "?"),
                 ["employee"] = names.GetValueOrDefault(x.EmployeeId, "?"),
                 ["services"] = string.Join(", ", x.Services),
-                ["status"] = x.Status.ToString(),
+                ["status"] = ReportLabels.Of(x.Status),
                 ["duration"] = x.TotalDurationMinutes,
                 ["price"] = x.TotalPrice,
             };
@@ -358,8 +358,8 @@ public class ReportService(OttomanDbContext db, TimeProvider clock) : IReportSer
             ["date"] = LocalTime.ToLocal(x.CreatedAtUtc, zone).ToString("yyyy-MM-dd"),
             ["client"] = names.GetValueOrDefault(x.ClientId, "?"),
             ["items"] = string.Join(", ", x.Items.Select(i => $"{i.Quantity}× {i.ProductName}")),
-            ["status"] = x.Status.ToString(),
-            ["payment"] = x.PaymentMethod.ToString(),
+            ["status"] = ReportLabels.Of(x.Status),
+            ["payment"] = ReportLabels.Of(x.PaymentMethod),
             ["total"] = x.TotalPrice,
         }).ToList();
     }

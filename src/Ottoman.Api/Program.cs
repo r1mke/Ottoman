@@ -70,7 +70,19 @@ try
     builder.Services.AddOpenApi();
     builder.Services.AddExceptionHandler<HttpExceptionHandler>();
     builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
-    builder.Services.AddProblemDetails();
+    // The apps show the title to the user, so "Unauthorized" and "Forbidden" are said in their language.
+    builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
+    {
+        var (title, detail) = ctx.ProblemDetails.Status switch
+        {
+            401 => ("Niste prijavljeni.", "Prijavite se ponovo."),
+            403 => ("Zabranjeno.", "Nemate ovlaštenje za ovu radnju."),
+            _ => (null, null),
+        };
+        if (title is null || ctx.ProblemDetails.Detail is not null) return;
+        ctx.ProblemDetails.Title = title;
+        ctx.ProblemDetails.Detail = detail;
+    });
 
     // Browsers are not a client of this API (the apps are native), so CORS is off unless exact origins are listed.
     var corsOrigins = CorsRules.Normalize(

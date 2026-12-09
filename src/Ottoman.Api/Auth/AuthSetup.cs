@@ -19,6 +19,7 @@ public static class Policies
     public const string LoginLimit = "login";
     public const string RegisterLimit = "register";
     public const string ForgotLimit = "forgot";
+    public const string EmailChangeLimit = "email-change";
     public const string RefreshLimit = "refresh";
     public const string OrderLimit = "orders";
 }
@@ -28,8 +29,10 @@ public class RateLimitOptions
     public const string Section = "RateLimiting";
     public bool Enabled { get; set; } = true;
     public int LoginPerMinute { get; set; } = 5;
-    public int RegisterPerHour { get; set; } = 5;
-    public int ForgotPerHour { get; set; } = 5;
+    // Per address: everything behind one router (or the Docker bridge) shares these.
+    public int RegisterPerHour { get; set; } = 20;
+    public int ForgotPerHour { get; set; } = 10;
+    public int EmailChangePerHour { get; set; } = 10;
     public int RefreshPerMinute { get; set; } = 30;
     public int OrdersPerHour { get; set; } = 30;
 
@@ -157,6 +160,7 @@ public static class AuthSetup
             Add(Policies.LoginLimit, o => (o.LoginPerMinute, TimeSpan.FromMinutes(1)));
             Add(Policies.RegisterLimit, o => (o.RegisterPerHour, TimeSpan.FromHours(1)));
             Add(Policies.ForgotLimit, o => (o.ForgotPerHour, TimeSpan.FromHours(1)));
+            Add(Policies.EmailChangeLimit, o => (o.EmailChangePerHour, TimeSpan.FromHours(1)));
             Add(Policies.RefreshLimit, o => (o.RefreshPerMinute, TimeSpan.FromMinutes(1)));
             Add(Policies.OrderLimit, o => (o.OrdersPerHour, TimeSpan.FromHours(1)));
         });

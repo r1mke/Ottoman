@@ -20,8 +20,8 @@ public class ReasonTextTests
     }
 
     [Theory]
-    [InlineData(RecommendedKind.Service, "Jer ste koristili uslugu „Fade“")]
-    [InlineData(RecommendedKind.Barber, "Jer ste bili kod frizera Fade")]
+    [InlineData(RecommendedKind.Service, "Jer ste rezervisali uslugu „Fade“")]
+    [InlineData(RecommendedKind.Barber, "Jer ste rezervisali kod frizera Fade")]
     [InlineData(RecommendedKind.Product, "Jer ste kupili „Fade“")]
     public void The_opening_fits_what_is_recommended(RecommendedKind kind, string expected) =>
         ReasonText.Compose(Similar(), "Fade", kind).Text.Should().Be(expected);
@@ -30,7 +30,7 @@ public class ReasonTextTests
     public void The_client_is_told_only_the_main_reason_never_the_comparison_details()
     {
         ReasonText.Compose(Similar(words: ["šišanje", "fade"]), "Fade šišanje", RecommendedKind.Service).Text
-            .Should().Be("Jer ste koristili uslugu „Fade šišanje“");
+            .Should().Be("Jer ste rezervisali uslugu „Fade šišanje“");
         ReasonText.Compose(Similar(band: true), "X", RecommendedKind.Product).Text
             .Should().Be("Jer ste kupili „X“");
     }

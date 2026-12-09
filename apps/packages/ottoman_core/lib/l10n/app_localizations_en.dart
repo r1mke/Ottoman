@@ -1745,6 +1745,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removePictureQuestion => 'Remove this picture?';
 
   @override
+  String deliverOrderQuestion(String date, String client) {
+    return 'Mark the order of $date ($client) as delivered? This cannot be undone.';
+  }
+
+  @override
+  String deliverAndPaymentQuestion(String date, String client, String total) {
+    return 'The order of $date ($client) is paid on delivery. Record the delivery and the payment of $total received? This cannot be undone.';
+  }
+
+  @override
   String fulfilOrderQuestion(String date, String client) {
     return 'Mark the order of $date ($client) as handed over? This cannot be undone.';
   }

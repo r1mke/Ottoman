@@ -64,6 +64,10 @@ services:
       Jwt__Issuer: ${JWT_ISSUER:-ottoman}
       Jwt__Audience: ${JWT_AUDIENCE:-ottoman-clients}
       Database__MigrateOnStartup: "true"
+      RateLimiting__LoginPerMinute: ${RATE_LOGIN_PER_MINUTE:-5}
+      RateLimiting__RegisterPerHour: ${RATE_REGISTER_PER_HOUR:-20}
+      RateLimiting__ForgotPerHour: ${RATE_FORGOT_PER_HOUR:-10}
+      RateLimiting__EmailChangePerHour: ${RATE_EMAIL_CHANGE_PER_HOUR:-10}
       Seed__DemoData: ${SEED_DEMO_DATA:-false}
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-}

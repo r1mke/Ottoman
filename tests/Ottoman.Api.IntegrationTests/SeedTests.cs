@@ -43,9 +43,9 @@ public class SeedTests(ApiFixture api)
         counts.Employees.Should().BeGreaterThanOrEqualTo(3);
         counts.Brands.Should().BeGreaterThanOrEqualTo(18);
         counts.Categories.Should().BeGreaterThanOrEqualTo(7);
-        counts.Clients.Should().BeGreaterThanOrEqualTo(9);
+        counts.Clients.Should().BeGreaterThanOrEqualTo(22);
         counts.Reservations.Should().BeGreaterThanOrEqualTo(150);
-        counts.Orders.Should().BeGreaterThanOrEqualTo(40);
+        counts.Orders.Should().BeGreaterThanOrEqualTo(70);
         counts.Reviews.Should().BeGreaterThanOrEqualTo(30);
         counts.Announcements.Should().BeGreaterThanOrEqualTo(4);
     }
@@ -77,6 +77,15 @@ public class SeedTests(ApiFixture api)
                 AdminCancelWithoutReason = reservations.Count(r => r.Status == ReservationStatus.Cancelled && r.CancelledBy == "Admin" && string.IsNullOrWhiteSpace(r.CancelReason)),
             };
         });
+
+        var sameCategory = await Query(async db =>
+        {
+            var links = (await db.ServiceCategoryLinks.AsNoTracking().ToListAsync()).ToLookup(l => l.ServiceId, l => l.CategoryId);
+            var seeded = await db.Reservations.AsNoTracking().Include(r => r.Items)
+                .Where(r => r.Items.Count > 1 && db.Users.Any(u => u.Id == r.ClientId && u.Email!.EndsWith("@ottoman.local"))).ToListAsync();
+            return seeded.Count(r => r.Items.SelectMany(i => links[i.ServiceId]).GroupBy(c => c).Any(g => g.Count() > 1));
+        });
+        sameCategory.Should().Be(0, "the demo history follows the one-service-per-category rule");
 
         bad.WrongTotal.Should().Be(0);
         bad.WrongDuration.Should().Be(0);

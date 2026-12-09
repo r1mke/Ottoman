@@ -313,6 +313,8 @@ public class ReservationService(
             res.CompletedAtUtc = now;
             res.CompletedBy = actor.Kind.ToString();
         }
+        if (target is ReservationStatus.Completed or ReservationStatus.NoShow)
+            outbox.Enqueue(new ReservationClosed(res.Id, res.ClientId, res.EmployeeId, res.StartUtc, target == ReservationStatus.NoShow));
         if (target == ReservationStatus.NoShow)
         {
             // Same rule as availability: the client did not come, so the rest of the time is free for others.

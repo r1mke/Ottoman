@@ -52,9 +52,11 @@ To su razvojne vrijednosti (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`); u prod
 
 Stvarne vrijednosti `.env` datoteke isporučuju se odvojeno, u arhivi `.env-tajne.zip` (lozinka arhive se šalje zasebno); u repozitoriju je samo `deploy/.env.example`. Probna kartica za Stripe sandbox: `4242 4242 4242 4242`, bilo koji budući datum i CVC.
 
+Nakon 5 pogrešnih lozinki nalog se zaključava na 15 minuta, a registracija, prijava i reset lozinke imaju ograničenja po IP adresi (`RATE_*` u `deploy/.env.example`). Ako se to desi pri testiranju, sačekajte ili ponovo pokrenite API (brojači po IP adresi se tada poništavaju).
+
 ### Testni podaci
 
-Pri prvom pokretanju na praznoj bazi (uz `SEED_DEMO_DATA=true`) migracije i seed sami pripreme sve što treba za testiranje, bez ručnih koraka: katalog (preko 300 proizvoda sa slikama, brendovi, kategorije, usluge, galerija), 20 gradova, 3 uposlenika s radnim vremenom i najavljenim odsustvima, 10 klijenata, tri mjeseca termina, 40 narudžbi (dio s dostavom), ocjene, novosti i obavijesti. Račun `mobile` ima vlastite termine, narudžbe i obavijesti. Datumi se računaju u odnosu na dan pokretanja. Postojeća baza se ne dopunjava; za svježe podatke: `docker compose -f deploy/docker-compose.yml --env-file deploy/.env down -v` pa ponovo `up`.
+Pri prvom pokretanju na praznoj bazi (uz `SEED_DEMO_DATA=true`) migracije i seed sami pripreme sve što treba za testiranje, bez ručnih koraka: katalog (preko 300 proizvoda sa slikama, brendovi, kategorije, usluge, galerija), 20 gradova, 3 uposlenika s radnim vremenom i najavljenim odsustvima, 22 klijenta, tri mjeseca termina, 70 narudžbi (dio s dostavom), ocjene, novosti i obavijesti. Račun `mobile` ima vlastite termine, narudžbe i obavijesti. Datumi se računaju u odnosu na dan pokretanja. Postojeća baza se ne dopunjava; za svježe podatke: `docker compose -f deploy/docker-compose.yml --env-file deploy/.env down -v` pa ponovo `up`.
 
 ### Konfiguracija (`deploy/.env`)
 

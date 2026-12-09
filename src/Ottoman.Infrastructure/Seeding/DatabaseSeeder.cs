@@ -231,7 +231,7 @@ public partial class DatabaseSeeder(
         for (var i = 0; i < DemoClients.Length; i++)
         {
             var (first, last, email) = DemoClients[i];
-            clients.Add(await EnsureUserAsync(email, pw, first, last, Roles.Client, DateTime.UtcNow.AddDays(-110 + i * 13)));
+            clients.Add(await EnsureUserAsync(email, pw, first, last, Roles.Client, DateTime.UtcNow.AddDays(-110 + i * 5)));
         }
 
         // The "mobile" account of the credentials template is the one people sign in with, so it comes first and gets

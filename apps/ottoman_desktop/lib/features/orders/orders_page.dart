@@ -47,22 +47,29 @@ class _OrdersPageState extends State<OrdersPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 
+  /// A delivered order is handed over at the door, a pickup at the counter; the question says which.
+  String _fulfilQuestion(AppLocalizations t, ShopOrder o) {
+    final date = formatDay(o.createdAtUtc);
+    final client = o.clientName ?? '-';
+    final delivered = o.fulfilment == FulfilmentType.delivery;
+    // Paid on receipt: the same step records the goods handed over and the money received.
+    if (o.paymentMethod == PaymentMethod.onReceipt) {
+      final total = money(t, o.totalPrice);
+      return delivered
+          ? t.deliverAndPaymentQuestion(date, client, total)
+          : t.fulfilAndPaymentQuestion(date, client, total);
+    }
+    return delivered
+        ? t.deliverOrderQuestion(date, client)
+        : t.fulfilOrderQuestion(date, client);
+  }
+
   Future<void> _fulfil(ShopOrder o) async {
     final t = AppLocalizations.of(context);
     final ok = await confirmAction(
       context,
       title: t.markFulfilled,
-      // Paid on receipt: the same step records the goods handed over and the money received.
-      message: o.paymentMethod == PaymentMethod.onReceipt
-          ? t.fulfilAndPaymentQuestion(
-              formatDay(o.createdAtUtc),
-              o.clientName ?? '-',
-              money(t, o.totalPrice),
-            )
-          : t.fulfilOrderQuestion(
-              formatDay(o.createdAtUtc),
-              o.clientName ?? '-',
-            ),
+      message: _fulfilQuestion(t, o),
       confirmLabel: t.markFulfilled,
     );
     if (!ok || !mounted) return;

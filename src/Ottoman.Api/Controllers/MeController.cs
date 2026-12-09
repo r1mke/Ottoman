@@ -75,7 +75,7 @@ public class MeController(IAuthService auth, IEmployeeService employees, IImageA
     });
 
     [HttpPost("change-email")]
-    [EnableRateLimiting(Policies.ForgotLimit)]
+    [EnableRateLimiting(Policies.EmailChangeLimit)]
     public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request, CancellationToken ct)
     {
         var result = await auth.ChangeEmailAsync(User.UserId(), request, ct);

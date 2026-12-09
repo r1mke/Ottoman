@@ -35,6 +35,9 @@ public record ReservationConfirmed(int ReservationId, string ClientId, string Em
 /// <param name="Declined">The salon turned down a booking it had not confirmed (the reason is always given).</param>
 public record ReservationCancelled(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc, string CancelledBy, string? Reason, bool Declined = false);
 
+/// <summary>An appointment was closed: the client came (completed) or did not (no-show).</summary>
+public record ReservationClosed(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc, bool NoShow);
+
 /// <summary>The admin added time off for the barber over this booking on purpose; the booking stays, the client is told.</summary>
 public record ReservationAffectedByTimeOff(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc);
 
@@ -51,6 +54,9 @@ public record OrderPaid(int OrderId, string ClientId, decimal TotalPrice);
 
 /// <param name="CancelledBy">"Client", "Admin" or "System" (unpaid order expired).</param>
 public record OrderCancelled(int OrderId, string ClientId, string CancelledBy, string? Reason = null);
+
+/// <summary>The order reached the client: collected in the salon or delivered.</summary>
+public record OrderFulfilled(int OrderId, string ClientId, decimal TotalPrice);
 
 public record ProductLowStock(int ProductId, string Name, int Stock, int Threshold);
 

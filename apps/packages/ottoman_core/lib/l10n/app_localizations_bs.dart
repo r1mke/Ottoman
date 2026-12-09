@@ -1743,6 +1743,16 @@ class AppLocalizationsBs extends AppLocalizations {
   String get removePictureQuestion => 'Ukloniti ovu sliku?';
 
   @override
+  String deliverOrderQuestion(String date, String client) {
+    return 'Označiti narudžbu od $date ($client) kao dostavljenu? Ovo se ne može poništiti.';
+  }
+
+  @override
+  String deliverAndPaymentQuestion(String date, String client, String total) {
+    return 'Narudžba od $date ($client) se plaća pri dostavi. Evidentirati isporuku i primljenu uplatu od $total? Ovo se ne može poništiti.';
+  }
+
+  @override
   String fulfilOrderQuestion(String date, String client) {
     return 'Označiti narudžbu od $date ($client) kao preuzetu? Ovo se ne može poništiti.';
   }

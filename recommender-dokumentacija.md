@@ -60,9 +60,9 @@ Uz svaku preporuku API vraća i rečenicu koja kaže zašto je stavka predložen
 
 1. **Domen** (`Recommender.ExplainFor`, `ItemIndex.Explain`): od svih stavki s kojima je korisnik imao pozitivan kontakt bira se ona koja najjače „vuče“ kandidata (težina događaja × opadanje u vremenu × kosinus prema kandidatu). Za taj par se zapisuje šta stvarno dijele: istu kategoriju, isti brend, isti cjenovni razred i zajedničke riječi. Ako takve stavke nema, razlog je *Popular*.
 2. **Tekst** (`ReasonText.Compose`, `src/Ottoman.Application/Recommendations/ReasonText.cs`) to pretvara u jednu rečenicu na bosanskom:
-   - lična preporuka: „Jer ste kupili „Dandy Beard Oil““ (klijentu se prikazuje samo glavni razlog, bez tehničkih detalja poređenja); za usluge „Jer ste koristili uslugu …“, za frizere „Jer ste bili kod frizera …“;
+   - lična preporuka: „Jer ste kupili „Dandy Beard Oil““ (klijentu se prikazuje samo glavni razlog, bez tehničkih detalja poređenja); za usluge „Jer ste rezervisali uslugu …“, za frizere „Jer ste rezervisali kod frizera …“;
    - „slično“ na detalju proizvoda: „Slično kao „…““;
-   - hladni start: „Popularno u salonu. Čim nešto kupite ili rezervišete, preporuke će biti lične.“
+   - hladni start: „Popularno u salonu“
 
 Izvor naveden u rečenici (šta ste kupili, koristili ili kod koga ste bili) dolazi iz istog poređenja koje je dalo skor, pa objašnjenje nikad ne tvrdi nešto što nije uticalo na izbor. Mobilna aplikacija tu rečenicu prikazuje uz preporuku.
 

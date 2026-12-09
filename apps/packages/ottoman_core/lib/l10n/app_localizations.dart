@@ -3380,6 +3380,18 @@ abstract class AppLocalizations {
   /// **'Ukloniti ovu sliku?'**
   String get removePictureQuestion;
 
+  /// No description provided for @deliverOrderQuestion.
+  ///
+  /// In bs, this message translates to:
+  /// **'Označiti narudžbu od {date} ({client}) kao dostavljenu? Ovo se ne može poništiti.'**
+  String deliverOrderQuestion(String date, String client);
+
+  /// No description provided for @deliverAndPaymentQuestion.
+  ///
+  /// In bs, this message translates to:
+  /// **'Narudžba od {date} ({client}) se plaća pri dostavi. Evidentirati isporuku i primljenu uplatu od {total}? Ovo se ne može poništiti.'**
+  String deliverAndPaymentQuestion(String date, String client, String total);
+
   /// No description provided for @fulfilOrderQuestion.
   ///
   /// In bs, this message translates to:

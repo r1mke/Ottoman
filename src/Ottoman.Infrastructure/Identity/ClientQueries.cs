@@ -118,7 +118,7 @@ public class ClientQueries(
             await db.Cities.AsNoTracking().Where(c => c.Id == u.CityId).Select(c => c.Name).FirstOrDefaultAsync(ct)));
     }
 
-    private const string BlockedReason = "Vaš nalog je blokiran.";
+    private const string BlockedReason = Ottoman.Application.Notifications.MessageComposer.BlockedClientReason;
 
     /// <summary>
     /// A blocked client cannot sign in to cancel anything, so their future bookings and the orders nobody paid for

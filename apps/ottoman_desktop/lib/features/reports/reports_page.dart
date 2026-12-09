@@ -489,7 +489,14 @@ class _CustomReportBuilderState extends State<CustomReportBuilder> {
                         child: Text(t.allStatusesOption),
                       ),
                       for (final s in _source!.statuses)
-                        DropdownMenuItem(value: s, child: Text(s)),
+                        DropdownMenuItem(
+                          value: s,
+                          child: Text(
+                            _source!.source == 'orders'
+                                ? orderStatusLabel(t, s)
+                                : reservationStatusLabel(t, s),
+                          ),
+                        ),
                     ],
                     onChanged: (v) => _status = v,
                   ),

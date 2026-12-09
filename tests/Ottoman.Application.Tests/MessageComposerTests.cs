@@ -52,6 +52,30 @@ public class MessageComposerTests
     }
 
     [Fact]
+    public void What_the_admin_decides_reaches_the_barber_too()
+    {
+        MessageComposer.ReservationConfirmed(Res, "Admin").Select(x => x.UserId).Should().BeEquivalentTo("c1", "e1");
+        MessageComposer.ReservationDeclined(Res, "zatvoreno", "Admin").Select(x => x.UserId).Should().BeEquivalentTo("c1", "e1");
+    }
+
+    [Fact]
+    public void A_blocked_client_is_not_addressed_in_the_message_to_the_barber()
+    {
+        var m = MessageComposer.ReservationCancelled(Res, "Admin", MessageComposer.BlockedClientReason);
+        m.Single(x => x.UserId == "e1").Body.Should().Contain("nalog klijenta je blokiran").And.NotContain("Vaš nalog");
+        m.Single(x => x.UserId == "c1").Body.Should().Contain("Vaš nalog je blokiran");
+    }
+
+    [Fact]
+    public void A_finished_or_missed_visit_and_a_handed_over_order_are_announced_to_the_client()
+    {
+        MessageComposer.ReservationClosed(Res, noShow: false).Single().Title.Should().Be("Hvala na posjeti");
+        MessageComposer.ReservationClosed(Res, noShow: true).Single().Title.Should().Be("Propušten termin");
+        MessageComposer.OrderFulfilled(Order).Single().Title.Should().Be("Narudžba preuzeta");
+        MessageComposer.OrderFulfilled(Order with { DeliverTo = "Titova 1, Mostar" }).Single().Body.Should().Contain("Titova 1, Mostar");
+    }
+
+    [Fact]
     public void When_the_client_cancels_the_barber_is_told_and_the_client_gets_no_email()
     {
         var m = MessageComposer.ReservationCancelled(Res, "Client", null);

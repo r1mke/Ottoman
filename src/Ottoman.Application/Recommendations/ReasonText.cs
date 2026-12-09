@@ -21,7 +21,7 @@ public static class ReasonText
     {
         var text = reason.Kind switch
         {
-            ReasonKind.Popular => "Popularno u salonu. Čim nešto kupite ili rezervišete, preporuke će biti lične.",
+            ReasonKind.Popular => "Popularno u salonu",
             ReasonKind.SimilarToItem => $"Slično kao „{sourceName}“",
             _ => Opening(kind, sourceName),
         };
@@ -32,7 +32,7 @@ public static class ReasonText
     {
         (_, null or "") => "Slično onome što ste već birali",
         (RecommendedKind.Product, _) => $"Jer ste kupili „{name}“",
-        (RecommendedKind.Service, _) => $"Jer ste koristili uslugu „{name}“",
-        _ => $"Jer ste bili kod frizera {name}",
+        (RecommendedKind.Service, _) => $"Jer ste rezervisali uslugu „{name}“",
+        _ => $"Jer ste rezervisali kod frizera {name}",
     };
 }
