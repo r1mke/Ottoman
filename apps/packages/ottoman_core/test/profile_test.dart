@@ -151,13 +151,13 @@ void main() {
         reason: 'the code is required',
       );
 
-      await tester.enterText(find.byKey(const Key('email_code')), ' abc123 ');
+      await tester.enterText(find.byKey(const Key('email_code')), '123456');
       await tester.tap(find.byKey(const Key('email_submit')));
       await tester.pumpAndSettle();
 
       expect(api.to('POST', '/confirm-email').single.data, {
         'newEmail': 'nova@x.ba',
-        'code': 'abc123',
+        'code': '123456',
       });
       expect(find.byKey(const Key('email_code')), findsNothing);
     },

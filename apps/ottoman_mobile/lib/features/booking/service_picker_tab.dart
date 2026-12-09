@@ -47,6 +47,17 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
       .then((picks) => {for (final p in picks) p.item.id: p.reason})
       .catchError((_) => <int, String>{});
 
+  /// True when at least two of the services share a category, so the one-per-category rule can matter.
+  static bool _sharesCategory(List<Service> services) {
+    final seen = <int>{};
+    for (final s in services) {
+      for (final c in s.categoryIds.toSet()) {
+        if (!seen.add(c)) return true;
+      }
+    }
+    return false;
+  }
+
   void _continue(List<Service> chosen) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -90,6 +101,21 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                 ),
               ),
             ),
+            if (_sharesCategory(services))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    t.oneServicePerCategory,
+                    key: const Key('one_per_category_hint'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: reload,
@@ -116,11 +142,31 @@ class _ServicePickerTabState extends State<ServicePickerTab> {
                         ),
                         value: _selected.contains(s.id),
                         // Same category as a chosen one: choosing this swaps them (the note below says so).
-                        onChanged: (v) => setState(
-                          () => v!
-                              ? picking.add(_selected, s.id)
-                              : _selected.remove(s.id),
-                        ),
+                        onChanged: (v) {
+                          if (v!) {
+                            final swapped = picking.replacedBy(s.id, _selected);
+                            if (swapped.isNotEmpty) {
+                              ScaffoldMessenger.of(context)
+                                ..clearSnackBars()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    key: const Key('service_swapped'),
+                                    content: Text(
+                                      t.serviceSwapped(
+                                        swapped.map((x) => x.name).join(', '),
+                                        s.name,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                            }
+                          }
+                          setState(
+                            () => v
+                                ? picking.add(_selected, s.id)
+                                : _selected.remove(s.id),
+                          );
+                        },
                         title: Text(
                           s.name,
                           style: const TextStyle(fontWeight: FontWeight.w700),

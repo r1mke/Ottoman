@@ -1936,11 +1936,14 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String emailCodeSent(String email) {
-    return 'Poslali smo kod na $email. Otvorite poruku i zalijepite kod ovdje. Email se mijenja tek kad ga potvrdite.';
+    return 'Poslali smo kod od 6 cifara na $email. Kod važi 5 minuta. Email se mijenja tek kad ga potvrdite.';
   }
 
   @override
-  String get emailCode => 'Kod iz poruke';
+  String get emailCode => 'Kod (6 cifara)';
+
+  @override
+  String get emailCodeInvalid => 'Kod ima 6 cifara.';
 
   @override
   String get emailConfirm => 'Potvrdi';
@@ -1980,6 +1983,15 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get rescheduleBarber => 'Frizer';
+
+  @override
+  String get oneServicePerCategory =>
+      'Iz svake kategorije možete odabrati jednu uslugu. Odabir druge iz iste kategorije mijenja prvu.';
+
+  @override
+  String serviceSwapped(String removed, String added) {
+    return '„$removed“ je zamijenjena uslugom „$added“ (ista kategorija).';
+  }
 
   @override
   String currentBookingTime(String when) {

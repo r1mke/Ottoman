@@ -97,7 +97,7 @@ Administrator pri pomjeranju termina bira i frizera. Nude se samo aktivni frizer
 
 ### Promjena emaila i obavijesti o računu
 
-Klijent sam mijenja email adresu (Profil → „Promijeni email”, uz trenutnu lozinku): kod za potvrdu stiže na NOVU adresu i tek kad se unese u aplikaciji adresa se mijenja (kod važi jednom i vezan je za tu adresu); adresu uposlenika mijenja samo administrator. O promjeni emaila obavijest ide na staru i novu adresu, a o promjeni lozinke (sam, kodom za resetovanje ili od strane administratora) na adresu računa.
+Klijent sam mijenja email adresu (Profil → „Promijeni email”, uz trenutnu lozinku): jednokratni kod od 6 cifara stiže na NOVU adresu i tek kad se unese u aplikaciji adresa se mijenja (kod važi 5 minuta, najviše 5 pogrešnih pokušaja, vezan je za tu adresu i iskoristi se jednom; u bazi se čuva samo hash); adresu uposlenika mijenja samo administrator. O promjeni emaila obavijest ide na staru i novu adresu, a o promjeni lozinke (sam, kodom za resetovanje ili od strane administratora) na adresu računa.
 
 ### Brisanje uposlenika
 

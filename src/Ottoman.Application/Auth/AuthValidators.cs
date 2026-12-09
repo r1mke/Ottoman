@@ -129,7 +129,7 @@ public class ConfirmEmailChangeRequestValidator : AbstractValidator<ConfirmEmail
     public ConfirmEmailChangeRequestValidator()
     {
         RuleFor(x => x.NewEmail).ValidEmail().WithName("Email");
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(2048).WithName("Kod");
+        RuleFor(x => x.Code).Must(c => EmailChangeCodes.LooksLikeCode(c?.Trim())).WithMessage("Kod ima 6 cifara.").WithName("Kod");
     }
 }
 

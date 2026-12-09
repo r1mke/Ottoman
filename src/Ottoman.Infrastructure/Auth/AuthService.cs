@@ -29,6 +29,9 @@ public class AuthService(
     private const string DeactivatedLoginError = "Vaš nalog je deaktiviran. Obratite se administratoru.";
     private const string GenericTokenError = "Sesija je istekla. Prijavite se ponovo.";
 
+    private const string EmailChangeProvider = "Ottoman";
+    private const string EmailChangeName = "EmailChange";
+
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     // ---------------------------------------------------------------- register
@@ -325,10 +328,12 @@ public class AuthService(
         if (await users.FindByEmailAsync(email) is not null || await users.FindByNameAsync(email) is not null)
             return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, unusable);
 
-        // Nothing changes yet: the code goes to the NEW address, so only somebody who can read it can take it over.
-        var token = await users.GenerateChangeEmailTokenAsync(user, email);
-        outbox.Enqueue(new EmailChangeRequested(user.Id, user.FullName, email, vault.Seal(token)));
-        await db.SaveChangesAsync(ct);
+        // Nothing changes yet: a short code goes to the NEW address, so only somebody who can read it can take it over.
+        // The state (a hash, never the code) and the mail's outbox row are saved together; asking again replaces the code.
+        var code = EmailChangeCodes.NewCode();
+        outbox.Enqueue(new EmailChangeRequested(user.Id, user.FullName, email, vault.Seal(code)));
+        await users.SetAuthenticationTokenAsync(user, EmailChangeProvider, EmailChangeName,
+            EmailChangeCodes.Issue(user.Id, email, code, Now).ToJson());
         return AuthResult<bool>.Ok(true);
     }
 
@@ -343,12 +348,41 @@ public class AuthService(
 
         var email = EmailAddresses.Normalize(request.NewEmail);
         var old = user.Email!;
+        var stored = await users.GetAuthenticationTokenAsync(user, EmailChangeProvider, EmailChangeName);
+        if (EmailChangeCodes.State.Parse(stored) is not { } state)
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
+
+        var verdict = EmailChangeCodes.Check(state, user.Id, email, request.Code.Trim(), Now);
+        if (verdict != EmailChangeCodes.Verdict.Accepted)
+        {
+            if (verdict == EmailChangeCodes.Verdict.Wrong)
+            {
+                // A wrong guess is counted; the last one spends the code, so it cannot be guessed at.
+                var next = state with { Attempts = state.Attempts + 1 };
+                if (EmailChangeCodes.Exhausted(next))
+                    await users.RemoveAuthenticationTokenAsync(user, EmailChangeProvider, EmailChangeName);
+                else
+                    await users.SetAuthenticationTokenAsync(user, EmailChangeProvider, EmailChangeName, next.ToJson());
+            }
+            else if (verdict is EmailChangeCodes.Verdict.Expired or EmailChangeCodes.Verdict.TooManyTries)
+                await users.RemoveAuthenticationTokenAsync(user, EmailChangeProvider, EmailChangeName);
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
+        }
+
+        // The code is spent first, atomically: of two requests with the same code only one gets to change the address.
+        var spent = await db.UserTokens
+            .Where(t => t.UserId == user.Id && t.LoginProvider == EmailChangeProvider && t.Name == EmailChangeName && t.Value == stored)
+            .ExecuteDeleteAsync(ct);
+        if (spent != 1)
+            return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
+
+        // Taken in the meantime (or by somebody else all along): the same answer, the person asks again with another address.
         if (await users.FindByEmailAsync(email) is not null || await users.FindByNameAsync(email) is not null)
             return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
 
-        // The code is bound to this account, this new address and its security stamp, which the change rotates: it works once.
         var wasLoginName = string.Equals(user.UserName, old, StringComparison.OrdinalIgnoreCase);
-        var changed = await users.ChangeEmailAsync(user, email, request.Code.Trim());
+        var identityToken = await users.GenerateChangeEmailTokenAsync(user, email);
+        var changed = await users.ChangeEmailAsync(user, email, identityToken);
         if (!changed.Succeeded)
             return AuthResult<bool>.Fail(AuthFailure.ValidationFailed, invalid);
 

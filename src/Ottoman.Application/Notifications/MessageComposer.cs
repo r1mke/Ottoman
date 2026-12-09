@@ -76,7 +76,7 @@ public static class MessageComposer
     [
         new("Potvrda nove email adrese",
             $"Zdravo {e.FullName},\nzatražena je promjena email adrese vašeg Ottoman računa na ovu adresu. U aplikaciji " +
-            $"(Račun → Promijeni email) zalijepite ovaj kod:\n\n{token}\n\nAko niste tražili promjenu, ignorišite ovu poruku.",
+            $"(Račun → Promijeni email) unesite ovaj kod:\n\n{token}\n\nKod važi 5 minuta i može se iskoristiti jednom. Ako niste tražili promjenu, ignorišite ovu poruku.",
             "EmailChangeCode", Email: e.NewEmail, InApp: false),
     ];
 

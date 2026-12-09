@@ -52,9 +52,10 @@ public class ChangeEmailTests(ApiFixture api)
         (await http.GetFromJsonAsync<UserDto>("/api/v1/me"))!.Email.Should().BeEquivalentTo(old);
         (await Events("EmailChanged", id)).Should().BeEmpty();
         var code = CodeOf((await Events("EmailChangeRequested", id)).Single());
+        code.Should().MatchRegex(@"^\d{6}$", "a short code is easier to type than a long link");
 
         // A wrong code, or the right code for a different address, does nothing.
-        (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, "pogresan-kod")))
+        (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, WrongCode(code))))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(TestClient.UniqueEmail("drugi"), code)))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -72,6 +73,63 @@ public class ChangeEmailTests(ApiFixture api)
         // The code works once.
         (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, code)))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private static string WrongCode(string code) => code == "000000" ? "000001" : "000000";
+
+    private async Task SetStoredState(string userId, Func<EmailChangeCodes.State, EmailChangeCodes.State> change)
+    {
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OttomanDbContext>();
+        var row = await db.UserTokens.SingleAsync(t => t.UserId == userId && t.Name == "EmailChange");
+        row.Value = change(EmailChangeCodes.State.Parse(row.Value)!).ToJson();
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task The_code_expires_after_five_minutes()
+    {
+        var (http, old, id) = await NewClient();
+        var next = TestClient.UniqueEmail("istekao");
+        (await http.PostAsJsonAsync(Url, new ChangeEmailRequest(next, TestClient.StrongPassword))).EnsureSuccessStatusCode();
+        var code = CodeOf((await Events("EmailChangeRequested", id)).Single());
+
+        await SetStoredState(id, s => s with { ExpiresUtc = DateTime.UtcNow.AddSeconds(-1) });
+
+        (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, code))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await http.GetFromJsonAsync<UserDto>("/api/v1/me"))!.Email.Should().BeEquivalentTo(old);
+    }
+
+    [Fact]
+    public async Task Five_wrong_guesses_spend_the_code_even_for_the_right_one()
+    {
+        var (http, old, id) = await NewClient();
+        var next = TestClient.UniqueEmail("pogadjanje");
+        (await http.PostAsJsonAsync(Url, new ChangeEmailRequest(next, TestClient.StrongPassword))).EnsureSuccessStatusCode();
+        var code = CodeOf((await Events("EmailChangeRequested", id)).Single());
+
+        for (var i = 0; i < EmailChangeCodes.MaxAttempts; i++)
+            (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, WrongCode(code)))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, code))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await http.GetFromJsonAsync<UserDto>("/api/v1/me"))!.Email.Should().BeEquivalentTo(old);
+    }
+
+    [Fact]
+    public async Task A_new_request_replaces_the_earlier_code_and_a_code_must_have_six_digits()
+    {
+        var (http, _, id) = await NewClient();
+        var next = TestClient.UniqueEmail("zamjena");
+        (await http.PostAsJsonAsync(Url, new ChangeEmailRequest(next, TestClient.StrongPassword))).EnsureSuccessStatusCode();
+        var first = CodeOf((await Events("EmailChangeRequested", id)).Single());
+        (await http.PostAsJsonAsync(Url, new ChangeEmailRequest(next, TestClient.StrongPassword))).EnsureSuccessStatusCode();
+        var codes = (await Events("EmailChangeRequested", id)).Select(CodeOf).ToList();
+        var second = codes.Single(c => c != first || codes.Count == 1);
+
+        (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, "12345"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, "abcdef"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        if (second != first)
+            (await http.PostAsJsonAsync(ConfirmUrl, new ConfirmEmailChangeRequest(next, first))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

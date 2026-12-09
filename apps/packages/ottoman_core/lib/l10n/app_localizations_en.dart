@@ -1938,11 +1938,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String emailCodeSent(String email) {
-    return 'We sent a code to $email. Open the message and paste the code here. The address changes only once you confirm it.';
+    return 'We sent a 6-digit code to $email. It is valid for 5 minutes. The address changes only once you confirm it.';
   }
 
   @override
-  String get emailCode => 'Code from the message';
+  String get emailCode => 'Code (6 digits)';
+
+  @override
+  String get emailCodeInvalid => 'The code has 6 digits.';
 
   @override
   String get emailConfirm => 'Confirm';
@@ -1982,6 +1985,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rescheduleBarber => 'Barber';
+
+  @override
+  String get oneServicePerCategory =>
+      'You can pick one service from each category. Picking another from the same category replaces the first.';
+
+  @override
+  String serviceSwapped(String removed, String added) {
+    return '\"$removed\" was replaced by \"$added\" (same category).';
+  }
 
   @override
   String currentBookingTime(String when) {

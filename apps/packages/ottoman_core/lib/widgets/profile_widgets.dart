@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../auth/auth_controller.dart';
 import '../l10n/app_localizations.dart';
@@ -343,10 +344,16 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
                   TextFormField(
                     key: const Key('email_code'),
                     controller: _code,
-                    decoration: InputDecoration(labelText: t.emailCode),
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(
+                      labelText: t.emailCode,
+                      counterText: '',
+                    ),
                     validator: (v) => (v == null || v.trim().isEmpty)
                         ? t.requiredField
-                        : null,
+                        : (v.trim().length == 6 ? null : t.emailCodeInvalid),
                   ),
                 ],
                 if (_error != null)

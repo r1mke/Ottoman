@@ -287,9 +287,13 @@ void main() {
         findsOneWidget,
       );
 
+      expect(find.byKey(const Key('one_per_category_hint')), findsOneWidget);
+
       await tap(4);
       expect(ticked(4), isTrue);
       expect(ticked(1) || ticked(2), isFalse);
+      expect(find.byKey(const Key('service_swapped')), findsOneWidget);
+      expect(find.textContaining('je zamijenjena uslugom'), findsOneWidget);
       expect(find.text('35.00 KM'), findsOneWidget);
       expect(find.text('Ukupno: 60 min'), findsOneWidget);
 

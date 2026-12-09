@@ -3725,14 +3725,20 @@ abstract class AppLocalizations {
   /// No description provided for @emailCodeSent.
   ///
   /// In bs, this message translates to:
-  /// **'Poslali smo kod na {email}. Otvorite poruku i zalijepite kod ovdje. Email se mijenja tek kad ga potvrdite.'**
+  /// **'Poslali smo kod od 6 cifara na {email}. Kod važi 5 minuta. Email se mijenja tek kad ga potvrdite.'**
   String emailCodeSent(String email);
 
   /// No description provided for @emailCode.
   ///
   /// In bs, this message translates to:
-  /// **'Kod iz poruke'**
+  /// **'Kod (6 cifara)'**
   String get emailCode;
+
+  /// No description provided for @emailCodeInvalid.
+  ///
+  /// In bs, this message translates to:
+  /// **'Kod ima 6 cifara.'**
+  String get emailCodeInvalid;
 
   /// No description provided for @emailConfirm.
   ///
@@ -3793,6 +3799,18 @@ abstract class AppLocalizations {
   /// In bs, this message translates to:
   /// **'Frizer'**
   String get rescheduleBarber;
+
+  /// No description provided for @oneServicePerCategory.
+  ///
+  /// In bs, this message translates to:
+  /// **'Iz svake kategorije možete odabrati jednu uslugu. Odabir druge iz iste kategorije mijenja prvu.'**
+  String get oneServicePerCategory;
+
+  /// No description provided for @serviceSwapped.
+  ///
+  /// In bs, this message translates to:
+  /// **'„{removed}“ je zamijenjena uslugom „{added}“ (ista kategorija).'**
+  String serviceSwapped(String removed, String added);
 
   /// No description provided for @currentBookingTime.
   ///
