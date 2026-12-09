@@ -137,7 +137,7 @@ public static class TimeOffClashes
         var list = string.Join("; ", clashes.Take(shown).Select(c => $"{c.ClientName}, {c.LocalStart}"));
         var more = clashes.Count > shown ? $" i još {clashes.Count - shown}" : "";
         return $"Odsustvo se preklapa s aktivnim rezervacijama ({clashes.Count}): {list}{more}. " +
-               "Pomjerite ili otkažite te termine, ili potvrdite da se odsustvo ipak doda (klijenti će biti obaviješteni).";
+               "Pomjerite ili otkažite te termine, ili potvrdite da se odsustvo ipak doda (te rezervacije se otkazuju, a klijenti dobijaju obavijest da rezerviraju novi termin).";
     }
 }
 

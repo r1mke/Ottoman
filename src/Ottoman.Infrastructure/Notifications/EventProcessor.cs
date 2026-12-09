@@ -118,11 +118,11 @@ public class EventProcessor(
                     var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.StartUtc, null, ct);
                     return MessageComposer.ReservationClosed(f, e.NoShow);
                 }
-            case nameof(ReservationAffectedByTimeOff):
+            case nameof(ReservationCancelledByTimeOff):
                 {
-                    var e = Read<ReservationAffectedByTimeOff>(json);
+                    var e = Read<ReservationCancelledByTimeOff>(json);
                     var f = await ReservationFactsAsync(e.ReservationId, e.ClientId, e.EmployeeId, e.StartUtc, null, ct);
-                    return MessageComposer.ReservationAffectedByTimeOff(f);
+                    return MessageComposer.ReservationCancelledByTimeOff(f);
                 }
             case nameof(ReservationReminderDue):
                 {

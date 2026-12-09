@@ -134,12 +134,14 @@ public class MessageComposerTests
     }
 
     [Fact]
-    public void Time_off_over_a_booking_tells_only_the_client_when_and_who()
+    public void Time_off_over_a_booking_cancels_it_and_asks_the_client_to_book_again()
     {
-        var m = MessageComposer.ReservationAffectedByTimeOff(Res).Single();
-        m.UserId.Should().Be("c1");
-        m.Kind.Should().Be("ReservationAffected");
-        m.Body.Should().Contain("07.01.2030. u 10:00").And.Contain(Barber.Name);
+        var m = MessageComposer.ReservationCancelledByTimeOff(Res);
+        var client = m.Single(x => x.UserId == "c1");
+        client.Kind.Should().Be("ReservationCancelled");
+        client.Body.Should().Contain("07.01.2030. u 10:00").And.Contain(Barber.Name)
+            .And.Contain("otkazan").And.Contain("rezervirate novi termin");
+        m.Single(x => x.UserId == "e1").Body.Should().Contain("zbog vašeg odsustva");
     }
 
     [Theory]

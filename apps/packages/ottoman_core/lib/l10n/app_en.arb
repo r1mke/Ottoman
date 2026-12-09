@@ -791,7 +791,7 @@
   "timeOffAdded": "Time off added.",
   "timeOffRemoved": "Time off removed.",
   "timeOffForceTitle": "Add the time off anyway?",
-  "timeOffForceQuestion": "The time off overlaps bookings. They stay, and the clients are notified. Add the time off anyway?",
+  "timeOffForceQuestion": "The time off overlaps bookings. Those bookings will be cancelled, and the clients are asked to book a new time. Add the time off anyway?",
   "timeOffForceConfirm": "Add anyway",
   "timeOffRemoveQuestion": "Remove the time off {range}?",
   "@timeOffRemoveQuestion": {"placeholders": {"range": {"type": "String"}}},

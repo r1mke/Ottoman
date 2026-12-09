@@ -810,7 +810,7 @@
   "timeOffAdded": "Odsustvo je dodato.",
   "timeOffRemoved": "Odsustvo je uklonjeno.",
   "timeOffForceTitle": "Dodati odsustvo ipak?",
-  "timeOffForceQuestion": "Odsustvo se preklapa s rezervacijama. One ostaju, a klijenti dobijaju obavijest. Dodati odsustvo ipak?",
+  "timeOffForceQuestion": "Odsustvo se preklapa s rezervacijama. Te rezervacije će biti otkazane, a klijenti dobijaju obavijest da rezerviraju novi termin. Dodati odsustvo ipak?",
   "timeOffForceConfirm": "Dodaj ipak",
   "timeOffRemoveQuestion": "Ukloniti odsustvo {range}?",
   "@timeOffRemoveQuestion": {"placeholders": {"range": {"type": "String"}}},

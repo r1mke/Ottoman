@@ -38,8 +38,8 @@ public record ReservationCancelled(int ReservationId, string ClientId, string Em
 /// <summary>An appointment was closed: the client came (completed) or did not (no-show).</summary>
 public record ReservationClosed(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc, bool NoShow);
 
-/// <summary>The admin added time off for the barber over this booking on purpose; the booking stays, the client is told.</summary>
-public record ReservationAffectedByTimeOff(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc);
+/// <summary>The admin added time off for the barber over this booking on purpose; the booking is cancelled and the client is told.</summary>
+public record ReservationCancelledByTimeOff(int ReservationId, string ClientId, string EmployeeId, DateTime StartUtc);
 
 /// <param name="RescheduledBy">"Admin" or "Client" (older events have none: the salon moved them).</param>
 /// <param name="AwaitsConfirmation">The new time waits for the salon to confirm it.</param>

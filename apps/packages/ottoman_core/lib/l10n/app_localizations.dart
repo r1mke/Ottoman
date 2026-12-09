@@ -4043,7 +4043,7 @@ abstract class AppLocalizations {
   /// No description provided for @timeOffForceQuestion.
   ///
   /// In bs, this message translates to:
-  /// **'Odsustvo se preklapa s rezervacijama. One ostaju, a klijenti dobijaju obavijest. Dodati odsustvo ipak?'**
+  /// **'Odsustvo se preklapa s rezervacijama. Te rezervacije će biti otkazane, a klijenti dobijaju obavijest da rezerviraju novi termin. Dodati odsustvo ipak?'**
   String get timeOffForceQuestion;
 
   /// No description provided for @timeOffForceConfirm.

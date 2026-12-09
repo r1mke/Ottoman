@@ -276,7 +276,7 @@ public class NotificationTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Time_off_over_bookings_is_refused_with_the_list_and_forcing_it_tells_the_clients()
+    public async Task Time_off_over_bookings_is_refused_with_the_list_and_forcing_it_cancels_them_and_tells_the_clients()
     {
         var admin = await Admin();
         var (clientId, clientEmail, client) = await NewClient();
@@ -307,15 +307,15 @@ public class NotificationTests(ApiFixture api)
         (await admin.GetFromJsonAsync<List<Ottoman.Application.Employees.TimeOffDto>>(url))!
             .Should().NotContain(t => t.StartUtc == from);
 
-        // Forced: stored, the booking stays as it was, and its client is told.
+        // Forced: stored, the booking is cancelled (its time is free), and its client is told to book again.
         var forced = await admin.PostAsJsonAsync(url, new Ottoman.Application.Employees.CreateTimeOffRequest(from, to, "Bolovanje", Force: true));
         forced.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await admin.GetFromJsonAsync<ReservationDto>($"/api/v1/reservations/{booking.Id}"))!.Status.Should().Be(booking.Status);
+        (await admin.GetFromJsonAsync<ReservationDto>($"/api/v1/reservations/{booking.Id}"))!.Status.Should().Be(nameof(ReservationStatus.Cancelled));
 
-        var evt = await OutboxOf(nameof(ReservationAffectedByTimeOff), p => p.Contains($"\"ReservationId\":{booking.Id},"));
+        var evt = await OutboxOf(nameof(ReservationCancelledByTimeOff), p => p.Contains($"\"ReservationId\":{booking.Id},"));
         await Process(evt);
-        (await Inbox(client)).Should().ContainSingle(n => n.Kind == "ReservationAffected");
-        Mail.Sent.Should().Contain(m => m.To == clientEmail && m.Subject == "Promjena kod vašeg termina");
+        (await Inbox(client)).Should().Contain(n => n.Kind == "ReservationCancelled" && n.Body.Contains("rezervirate novi termin"));
+        Mail.Sent.Should().Contain(m => m.To == clientEmail && m.Subject == "Termin otkazan");
 
         // Time off that touches no booking is simply added.
         var free = await admin.PostAsJsonAsync(url, new Ottoman.Application.Employees.CreateTimeOffRequest(

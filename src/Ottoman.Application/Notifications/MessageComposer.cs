@@ -223,12 +223,16 @@ public static class MessageComposer
         ];
     }
 
-    public static IReadOnlyList<Message> ReservationAffectedByTimeOff(ReservationFacts f) =>
+    /// <summary>The barber is away, so the salon cancelled the booking: the client is asked to book again.</summary>
+    public static IReadOnlyList<Message> ReservationCancelledByTimeOff(ReservationFacts f) =>
     [
-        new("Promjena kod vašeg termina",
-            $"{f.Employee.Name} neće biti u salonu u vrijeme vašeg termina ({f.LocalStart}). Salon će vas kontaktirati " +
-            "da dogovorite novo vrijeme; termin možete i otkazati u aplikaciji.",
-            "ReservationAffected", UserId: f.Client.UserId),
+        new("Termin otkazan",
+            $"Vaš termin ({f.LocalStart}, {f.Employee.Name}) je otkazan jer frizer u to vrijeme nije u salonu. " +
+            "Molimo vas da rezervirate novi termin. Hvala na razumijevanju.",
+            "ReservationCancelled", UserId: f.Client.UserId),
+        new("Termin otkazan",
+            $"Termin klijenta {f.Client.Name} ({f.LocalStart}) je otkazan zbog vašeg odsustva.",
+            "ReservationCancelled", UserId: f.Employee.UserId),
     ];
 
     /// <param name="pending">

@@ -2134,7 +2134,7 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get timeOffForceQuestion =>
-      'Odsustvo se preklapa s rezervacijama. One ostaju, a klijenti dobijaju obavijest. Dodati odsustvo ipak?';
+      'Odsustvo se preklapa s rezervacijama. Te rezervacije će biti otkazane, a klijenti dobijaju obavijest da rezerviraju novi termin. Dodati odsustvo ipak?';
 
   @override
   String get timeOffForceConfirm => 'Dodaj ipak';

@@ -447,11 +447,31 @@ public class EmployeeManagement(
 
         var t = new TimeOff { EmployeeId = id, StartUtc = start, EndUtc = end, Reason = r.Reason?.Trim() };
         db.TimeOff.Add(t);
-        // Forced over bookings: they stay (the admin moves or cancels them), and each client hears about it in the same
-        // transaction as the time off, through the outbox.
-        foreach (var c in clashes)
-            outbox.Enqueue(new ReservationAffectedByTimeOff(c.ReservationId, c.ClientId, id, c.StartUtc));
-        await db.SaveChangesAsync(ct);
+        // Forced over bookings: they are cancelled (the held time is freed) and each client is asked to book again.
+        // All of it, the notices included (outbox), is saved together with the time off.
+        if (clashes.Count > 0)
+        {
+            var ids = clashes.Select(c => c.ReservationId).ToList();
+            var now = clock.GetUtcNow().UtcDateTime;
+            var bookings = await db.Reservations.Include(x => x.Slots).Where(x => ids.Contains(x.Id)).ToListAsync(ct);
+            foreach (var b in bookings)
+            {
+                b.Status = ReservationStatus.Cancelled;
+                b.CancelledAtUtc = now;
+                b.CancelledBy = "Admin";
+                b.CancelReason = "Frizer je odsutan u to vrijeme.";
+                db.ReservationSlots.RemoveRange(b.Slots);
+                outbox.Enqueue(new ReservationCancelledByTimeOff(b.Id, b.ClientId, id, b.StartUtc));
+            }
+        }
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new TimeOffOutcome(Result<TimeOffDto>.Conflict("Neka rezervacija je u međuvremenu promijenjena. Pokušajte ponovo."), []);
+        }
         return new TimeOffOutcome(
             Result<TimeOffDto>.Ok(new TimeOffDto(t.Id, t.StartUtc, t.EndUtc, t.Reason)),
             clashes.Select(c => c.Dto).ToList());

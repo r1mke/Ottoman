@@ -2136,7 +2136,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timeOffForceQuestion =>
-      'The time off overlaps bookings. They stay, and the clients are notified. Add the time off anyway?';
+      'The time off overlaps bookings. Those bookings will be cancelled, and the clients are asked to book a new time. Add the time off anyway?';
 
   @override
   String get timeOffForceConfirm => 'Add anyway';
