@@ -15,9 +15,9 @@ Barbershop management system: appointment booking, a webshop with card payments,
 
 | Business overview | Appointments |
 |---|---|
-| ![Overview with revenue and appointment figures](docs/images/desktop-overview.png) | ![List of appointments with statuses](docs/images/desktop-appointments.png) |
+| ![Overview with revenue and appointment figures](.github/images/desktop-overview.png) | ![List of appointments with statuses](.github/images/desktop-appointments.png) |
 | **Orders** | **Reports** |
-| ![List of webshop orders](docs/images/desktop-orders.png) | ![Report of services by quantity and revenue](docs/images/desktop-reports.png) |
+| ![List of webshop orders](.github/images/desktop-orders.png) | ![Report of services by quantity and revenue](.github/images/desktop-reports.png) |
 
 - Confirm, reject, move and cancel appointments
 - Manage services, products, stock, brands, employees, working hours and time off
@@ -28,7 +28,7 @@ Barbershop management system: appointment booking, a webshop with card payments,
 
 | Choose a barber | Choose services | Pick a date | Webshop | Product and similar items |
 |---|---|---|---|---|
-| ![Barbers with ratings](docs/images/mobile-barbers.png) | ![Services with prices](docs/images/mobile-services.png) | ![Calendar with available dates](docs/images/mobile-calendar.png) | ![Products on sale](docs/images/mobile-shop.png) | ![Product page with reviews and similar products](docs/images/mobile-product.png) |
+| ![Barbers with ratings](.github/images/mobile-barbers.png) | ![Services with prices](.github/images/mobile-services.png) | ![Calendar with available dates](.github/images/mobile-calendar.png) | ![Products on sale](.github/images/mobile-shop.png) | ![Product page with reviews and similar products](.github/images/mobile-product.png) |
 
 - Book, move or cancel an appointment; only free slots are offered
 - Order products for pickup or delivery, paying by card or in cash
