@@ -10,6 +10,7 @@ using Ottoman.Application.Employees;
 using Ottoman.Application.Reservations;
 using Ottoman.Domain;
 using Ottoman.Domain.Entities;
+using Ottoman.Domain.Reservations;
 using Ottoman.Domain.Scheduling;
 using Ottoman.Infrastructure.Persistence;
 
@@ -19,7 +20,12 @@ namespace Ottoman.Api.IntegrationTests;
 internal static class Days
 {
     private static readonly object Gate = new();
-    // Close to today: some sixty dates are handed out per run and bookings are only accepted 90 days ahead.
+    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Sarajevo");
+    // Whole hours inside every barber's weekday, around the lunch break.
+    private static readonly int[] SlotHours = [9, 10, 11, 13, 14, 15, 16];
+    private static DateOnly _slotDay;
+    private static int _slot = SlotHours.Length;
+    // Close to today: some forty dates are handed out per run and bookings are only accepted 90 days ahead.
     private static DateOnly _next = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3);
 
     public static DateOnly Next()
@@ -30,9 +36,29 @@ internal static class Days
                    // never land on a DST change week: the offset would differ from what the tests assume
                    (_next.Month is 3 or 10 && _next.Day >= 24))
                 _next = _next.AddDays(1);
+            // Fail here with the reason, not later as a rejected booking in some unrelated test.
+            if (_next >= DateOnly.FromDateTime(DateTime.UtcNow).AddDays(BookingPolicy.MaxAdvanceDays))
+                throw new InvalidOperationException("The tests ran out of bookable days. Use Days.Slot() where a whole free day is not needed.");
             var day = _next;
             _next = _next.AddDays(1);
             return day;
+        }
+    }
+
+    /// <summary>
+    /// The start (UTC) of a free half hour that no other caller gets, for tests that need a booking but not a whole
+    /// empty day. Slots share days, because the booking window has fewer weekdays than there are tests.
+    /// </summary>
+    public static DateTime Slot()
+    {
+        lock (Gate)
+        {
+            if (_slot == SlotHours.Length)
+            {
+                _slotDay = Next();
+                _slot = 0;
+            }
+            return LocalTime.ToUtc(_slotDay, new TimeOnly(SlotHours[_slot++], 0), Zone);
         }
     }
 
@@ -391,9 +417,9 @@ public class ReservationTests(ApiFixture api)
         var sisanje = await ServiceId("Šišanje");
 
         for (var i = 0; i < 5; i++)
-            (await Book(client, kerim, At(Days.Next(), 10), [sisanje])).StatusCode.Should().Be(HttpStatusCode.Created);
+            (await Book(client, kerim, Days.Slot(), [sisanje])).StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var sixth = await Book(client, kerim, At(Days.Next(), 10), [sisanje]);
+        var sixth = await Book(client, kerim, Days.Slot(), [sisanje]);
         sixth.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -461,7 +487,7 @@ public class ReservationTests(ApiFixture api)
         var (kerimId, kerim) = await Employee("kerim@ottoman.local");
         var sisanje = await ServiceId("Šišanje");
 
-        (await Book(kerim, kerimId, At(Days.Next(), 10), [sisanje])).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await Book(kerim, kerimId, Days.Slot(), [sisanje])).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     // ------------------------------------------------------------ visibility
@@ -475,7 +501,7 @@ public class ReservationTests(ApiFixture api)
         var (_, tarik) = await Employee("tarik@ottoman.local");
         var admin = await Admin();
         var sisanje = await ServiceId("Šišanje");
-        var booked = await Dto(await Book(owner, kerimId, At(Days.Next(), 10), [sisanje]));
+        var booked = await Dto(await Book(owner, kerimId, Days.Slot(), [sisanje]));
         var url = $"/api/v1/reservations/{booked.Id}";
 
         (await owner.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -493,8 +519,8 @@ public class ReservationTests(ApiFixture api)
         var (_, b, _) = await NewClient();
         var kerim = await KerimId();
         var sisanje = await ServiceId("Šišanje");
-        var mine = await Dto(await Book(a, kerim, At(Days.Next(), 10), [sisanje]));
-        var theirs = await Dto(await Book(b, kerim, At(Days.Next(), 10), [sisanje]));
+        var mine = await Dto(await Book(a, kerim, Days.Slot(), [sisanje]));
+        var theirs = await Dto(await Book(b, kerim, Days.Slot(), [sisanje]));
 
         var list = (await a.GetFromJsonAsync<PagedResult<ReservationDto>>($"/api/v1/reservations?clientId={theirs.ClientId}&employeeId={kerim}"))!;
 
@@ -510,8 +536,8 @@ public class ReservationTests(ApiFixture api)
         var (kerimId, kerim) = await Employee("kerim@ottoman.local");
         var (tarikId, tarik) = await Employee("tarik@ottoman.local");
         var sisanje = await ServiceId("Šišanje");
-        var forKerim = await Dto(await Book(client, kerimId, At(Days.Next(), 10), [sisanje]));
-        var forTarik = await Dto(await Book(client, tarikId, At(Days.Next(), 10), [sisanje]));
+        var forKerim = await Dto(await Book(client, kerimId, Days.Slot(), [sisanje]));
+        var forTarik = await Dto(await Book(client, tarikId, Days.Slot(), [sisanje]));
 
         var kerimList = (await kerim.GetFromJsonAsync<PagedResult<ReservationDto>>("/api/v1/reservations?pageSize=100"))!;
         var tarikList = (await tarik.GetFromJsonAsync<PagedResult<ReservationDto>>($"/api/v1/reservations?employeeId={kerimId}&pageSize=100"))!;
@@ -589,7 +615,7 @@ public class ReservationTests(ApiFixture api)
         var (_, stranger, _) = await NewClient();
         var kerim = await KerimId();
         var sisanje = await ServiceId("Šišanje");
-        var booked = await Dto(await Book(owner, kerim, At(Days.Next(), 10), [sisanje]));
+        var booked = await Dto(await Book(owner, kerim, Days.Slot(), [sisanje]));
 
         (await stranger.PostAsJsonAsync($"/api/v1/reservations/{booked.Id}/cancel", new CancelReservationRequest(null)))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -710,7 +736,7 @@ public class ReservationTests(ApiFixture api)
         }
 
         var admin = await Admin();
-        var booked = await Dto(await Book(client, kerim, At(Days.Next(), 10), [sisanje]));
+        var booked = await Dto(await Book(client, kerim, Days.Slot(), [sisanje]));
         var tooFar = await admin.PutAsJsonAsync($"/api/v1/reservations/{booked.Id}/reschedule",
             new RescheduleReservationRequest(limit.AddDays(2)));
         tooFar.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -882,7 +908,7 @@ public class ReservationTests(ApiFixture api)
         var (_, client, _) = await NewClient();
         var kerim = await KerimId();
         var sisanje = await ServiceId("Šišanje");
-        var booked = await Dto(await Book(client, kerim, At(Days.Next(), 10), [sisanje]));
+        var booked = await Dto(await Book(client, kerim, Days.Slot(), [sisanje]));
         await client.PostAsJsonAsync($"/api/v1/reservations/{booked.Id}/cancel", new CancelReservationRequest(null));
 
         await using var scope = api.Services.CreateAsyncScope();

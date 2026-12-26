@@ -51,7 +51,7 @@ public class EdgeCaseFixTests(ApiFixture api)
         var (kerim, service) = await KerimAndService(admin);
 
         var booked = await client.PostAsJsonAsync("/api/v1/reservations",
-            new CreateReservationRequest(kerim, [service], At(Days.Next(), 14), null));
+            new CreateReservationRequest(kerim, [service], Days.Slot(), null));
         booked.StatusCode.Should().Be(HttpStatusCode.Created);
         var reservationId = (await booked.Content.ReadFromJsonAsync<ReservationDto>())!.Id;
 
@@ -73,7 +73,7 @@ public class EdgeCaseFixTests(ApiFixture api)
         (await admin.GetFromJsonAsync<ProductDto>($"/api/v1/products/{product.Id}"))!.Stock.Should().Be(5, "the held stock is back");
 
         var forBlocked = await admin.PostAsJsonAsync("/api/v1/reservations",
-            new CreateReservationRequest(kerim, [service], At(Days.Next(), 15), null, clientId));
+            new CreateReservationRequest(kerim, [service], Days.Slot(), null, clientId));
         forBlocked.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await forBlocked.Content.ReadAsStringAsync()).Should().Contain("blokiran");
     }

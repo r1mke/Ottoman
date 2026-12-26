@@ -54,7 +54,7 @@ public class ReservationConfirmationTests(ApiFixture api)
     public async Task By_default_the_system_confirms_a_booking_at_once_and_the_audit_says_so()
     {
         var (kerim, _) = await Staff("kerim@ottoman.local");
-        var dto = await Booked(await Book(await NewClient(), kerim, At(Days.Next(), 10), await Sisanje()));
+        var dto = await Booked(await Book(await NewClient(), kerim, Days.Slot(), await Sisanje()));
 
         dto.Status.Should().Be("Confirmed");
         dto.ConfirmedBy.Should().Be("System");
