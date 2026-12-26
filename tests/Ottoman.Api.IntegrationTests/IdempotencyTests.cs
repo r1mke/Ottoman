@@ -19,7 +19,6 @@ namespace Ottoman.Api.IntegrationTests;
 [Collection("api")]
 public class IdempotencyTests(ApiFixture api)
 {
-    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Sarajevo");
     private static int _seq;
 
     private async Task<HttpClient> Admin() =>
@@ -236,7 +235,7 @@ public class IdempotencyTests(ApiFixture api)
         var kerim = await api.CreateClient().LoginOk("kerim@ottoman.local", ApiFixture.DemoPassword);
         var services = (await admin.GetFromJsonAsync<List<ServiceDto>>("/api/v1/services"))!;
         var (_, client) = await NewClient();
-        var start = LocalTime.ToUtc(Days.Next(), new TimeOnly(11, 0), Zone);
+        var start = Days.Slot();
         var key = Key();
 
         HttpRequestMessage Book()

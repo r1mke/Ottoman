@@ -332,7 +332,7 @@ public class NotificationTests(ApiFixture api)
         var (clientId, clientEmail, client) = await NewClient();
         var (kerimId, _, _) = await Kerim();
         var service = (await client.GetFromJsonAsync<List<ServiceDto>>("/api/v1/services"))!.Single(s => s.Name == "Šišanje").Id;
-        var start = LocalTime.ToUtc(Days.Next(), new TimeOnly(15, 0), Zone);
+        var start = Days.Slot();
         var reservation = (await (await client.PostAsJsonAsync("/api/v1/reservations", new CreateReservationRequest(kerimId, [service], start, null, null)))
             .Content.ReadFromJsonAsync<ReservationDto>())!;
         var evt = await OutboxOf("ReservationCreated", p => p.Contains($"\"ReservationId\":{reservation.Id},"));
@@ -366,7 +366,7 @@ public class NotificationTests(ApiFixture api)
         var (_, clientEmail, client) = await NewClient();
         var (kerimId, kerimEmail, _) = await Kerim();
         var service = (await client.GetFromJsonAsync<List<ServiceDto>>("/api/v1/services"))!.Single(s => s.Name == "Šišanje").Id;
-        var start = LocalTime.ToUtc(Days.Next(), new TimeOnly(16, 0), Zone);
+        var start = Days.Slot();
         var reservation = (await (await client.PostAsJsonAsync("/api/v1/reservations", new CreateReservationRequest(kerimId, [service], start, null, null)))
             .Content.ReadFromJsonAsync<ReservationDto>())!;
         (await client.PostAsJsonAsync($"/api/v1/reservations/{reservation.Id}/cancel", new { reason = (string?)null })).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -503,7 +503,7 @@ public class NotificationTests(ApiFixture api)
         var (clientId, email, client) = await NewClient();
         var (kerimId, _, _) = await Kerim();
         var service = (await client.GetFromJsonAsync<List<ServiceDto>>("/api/v1/services"))!.Single(s => s.Name == "Šišanje").Id;
-        var start = LocalTime.ToUtc(Days.Next(), new TimeOnly(13, 0), Zone);
+        var start = Days.Slot();
         var reservation = (await (await client.PostAsJsonAsync("/api/v1/reservations", new CreateReservationRequest(kerimId, [service], start, null, null)))
             .Content.ReadFromJsonAsync<ReservationDto>())!;
 
