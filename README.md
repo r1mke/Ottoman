@@ -1,4 +1,61 @@
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="apps/packages/ottoman_core/assets/logo/logo_vertical_white.png"><img src="apps/packages/ottoman_core/assets/logo/logo_vertical_black.png" alt="Ottoman" width="200"></picture>
+</p>
+
 # Ottoman
+
+Barbershop management system: appointment booking, a webshop with card payments, reviews and recommendations, notifications and reports. Built as a university project at the Faculty of Information Technologies in Mostar.
+
+**ASP.NET Core (.NET 10) · EF Core · SQL Server · RabbitMQ · Stripe · Flutter (Windows and Android) · Docker**
+
+> The user interface is in Bosnian. Names and orders in the screenshots are demo data.
+> Upute za pokretanje na bosanskom: [Brzi početak](#brzi-početak).
+
+## Desktop app (administrators and staff)
+
+| Business overview | Appointments |
+|---|---|
+| ![Overview with revenue and appointment figures](docs/images/desktop-overview.png) | ![List of appointments with statuses](docs/images/desktop-appointments.png) |
+| **Orders** | **Reports** |
+| ![List of webshop orders](docs/images/desktop-orders.png) | ![Report of services by quantity and revenue](docs/images/desktop-reports.png) |
+
+- Confirm, reject, move and cancel appointments
+- Manage services, products, stock, brands, employees, working hours and time off
+- Track revenue and export reports
+- Moderate reviews, send announcements and search the activity log
+
+## Mobile app (clients and staff)
+
+| Choose a barber | Choose services | Pick a date | Webshop | Product and similar items |
+|---|---|---|---|---|
+| ![Barbers with ratings](docs/images/mobile-barbers.png) | ![Services with prices](docs/images/mobile-services.png) | ![Calendar with available dates](docs/images/mobile-calendar.png) | ![Products on sale](docs/images/mobile-shop.png) | ![Product page with reviews and similar products](docs/images/mobile-product.png) |
+
+- Book, move or cancel an appointment; only free slots are offered
+- Order products for pickup or delivery, paying by card or in cash
+- Review services, products and barbers
+- Get reminders and recommendations based on previous visits and purchases
+
+## Architecture
+
+```mermaid
+flowchart LR
+    D[Flutter desktop] --> API[ASP.NET Core API]
+    M[Flutter mobile] --> API
+    API --> DB[(SQL Server)]
+    API <--> S[Stripe]
+    API -- outbox --> Q[[RabbitMQ]]
+    Q --> W[Worker]
+    W --> N[E-mail, in-app and push notifications]
+```
+
+- **Reliable messaging:** events are saved to an outbox table in the same transaction as the change, then published to RabbitMQ. The worker retries failed messages and moves the rest to a dead-letter queue.
+- **Payments:** the server confirms card payments with Stripe, through a webhook and a direct check.
+- **Recommendations:** content-based (TF-IDF) with time decay, explained in [`recommender-dokumentacija.md`](recommender-dokumentacija.md).
+- **Security:** JWT authentication, role-based access, account lockout and rate limiting.
+
+---
+
+# Dokumentacija (bosanski)
 
 Sistem za upravljanje barbershopom: rezervacije termina, webshop proizvoda s plaćanjem karticom, recenzije i preporuke, obavijesti i podsjetnici, izvještaji.
 
